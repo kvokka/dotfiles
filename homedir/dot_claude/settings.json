@@ -44,7 +44,7 @@
     "pohuy@pohuy": false,
     "telemetry@builtin": false,
     "t3-run-card@loop-manager": true,
-    "loop-manager@loop-manager": true
+    "loop-manager@loop-manager": false
   },
   "extraKnownMarketplaces": {
     "loop-manager": {
