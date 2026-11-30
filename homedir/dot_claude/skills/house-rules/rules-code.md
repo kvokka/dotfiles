@@ -2,61 +2,59 @@
 
 ## Less code
 
-- Write only what the asked result needs. No stubs and no code "for later": no empty implementations, `todo!`,
-  `NotImplementedError` or the like, no unused parameters, fields, flags or extension points for future features, no
+- Write only what the asked result needs. No stubs and no code "for later": no empty implementation, no
+  not-implemented marker, no unused parameter, field, flag or extension point for a future feature, no
   generalization over a single case.
-- No mechanism without a use: every function serves real work that exists today.
+- No mechanism without a use: every function, setting, dependency and exported name serves work that exists today.
+  An operation enters an interface when a caller needs it.
 - Before a new mechanism, check whether the platform, the framework or the vendor of a tool already has it.
-- <Before the first release only:> nothing is kept for compatibility: a retired config key is an error in one line
-  that says where it is written now; a design that turns out to be a placeholder is replaced whole, its code and docs
-  cut in the same change, with no transition layer.
-- The linter runs with its default thresholds and warnings denied (`<lint command>`). Fix every diagnostic, including
-  those already present when the work began.
+- Use the current interfaces of the tools the project works with. A format or a method its vendor marks as legacy is
+  used only on the owner's request.
+- <While the owner holds that nobody depends on the product yet:> nothing is kept for compatibility. What is retired
+  is removed whole, code and documents in one change, with no transition layer; a user who still writes the old form
+  gets one line that names the new one.
 
-## Measurements
+## Checks
 
-Any measurement (time, memory, size, count, share), wherever it appears (docs, a report, a comment on a threshold in
-code), carries a visible date, a visible version or short sha of what was measured, and an invisible comment beside it,
-in one format for the whole project:
+- A rule a script can check is checked by a script in the gate, not left to the review.
+- The formatter and the linter of the project run with their defaults, and a warning fails the gate. Fix every
+  diagnostic, those present before your work too.
+- A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
+  excluded from the commit hooks by its exact path. Hand-written files keep every check.
 
-```text
-<!-- MEASURE id=<slug> date=<YYYY-MM-DD> ver=<version or sha> env=<OS and stand> src=<where from> note="<conditions; what to measure again>" -->
-```
+## Tools and dependencies
 
-In code the same marker stands in the language's comment syntax. A measurement with no marker is for the review to
-catch.
+- mise manages the external runtimes and tools of development: each has its exact version in `mise.toml`
+  (`mise use <tool>@<x.y.z>`). The packages of the language come from its own package manager.
+- Every check is a mise task, a list of plain commands. `mise run ci` is the gate, and CI runs that same task. mise is
+  a convenience of development, not a requirement of the product: the commands of a task run by hand as well.
+- `<docs/guide/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
+- A dependency is at its latest release when added, by the package manager with no version given, and the lock file
+  is in git. No update without a reason; an update is a commit of its own.
 
-## Dependencies and tools
+## <Integrations>
 
-- Everything is at its latest release when added, and pinned: the package manager adds it without a version, the lock
-  file is in git; tools have exact versions in `<tool manifest>`. No update without a reason; an update is a commit of
-  its own.
-- Dependencies have licenses compatible with the project's (`<license check>`).
-- User documentation gives the dependency versions the project verified and the configuration needed to run it.
-  Claim support for later versions only when the compatibility checks cover them. Keep developer-machine inventory,
-  local installations and private settings out of public examples.
-- Generated files owned by another tool can be excluded from the pre-commit hooks by their exact paths, and are
-  validated with the tool that writes them. Hand-written configuration and source keep every check.
+<When the product calls tools or services it does not own:>
 
-## Repository
+- A part declares the external tools it needs. One part owns each integration and holds all knowledge of that tool;
+  the rest go through it.
+- Read a tool's structured output with a parser, not by matching its text, and wait for the signal it gives, not for
+  a timer.
+- An update of such a tool is accepted by the tests of its contract, and the supported range in the documents widens
+  only on that evidence.
 
-The git rules are in `CLAUDE.md`.
+## <Data for agents>
 
-- <Public:> no research reports and no name of another private project of the owner.
-- Commit messages follow `<convention>`. Temporary logs of the work are not committed.
-- Each of `experiments/*`, `demos/*`, `examples/*` has a short README: what is there and why.
-- A cheap experiment comes before the code that leans on it. Its result is recorded in `<experiments doc>` with
-  `MEASURE` markers, and the code of a recorded experiment is deleted.
+<When the product puts data into an agent's context (a prompt, a tool result, the reply of a CLI an agent reads):>
+it is written as TOON, not JSON, for fewer tokens. JSON stays for programs that parse it, behind an explicit flag.
 
-## Releasing
+## <Releasing>
 
-A released part (a package, a plugin, an addon) has its own SemVer, a `CHANGELOG.md` and tags `<tag format>`.
+<A part released on its own (a package, a plugin) has its SemVer, a `CHANGELOG.md` and tags `<tag format>`.>
 
-1. Each user-visible change adds a note under `## Unreleased`: its effect on users and how to migrate.
-2. The next version follows from those notes: patch for a compatible fix, minor for a compatible feature, major for an
-   incompatible change of configuration, behaviour or requirements. In 0.x an incompatible change bumps minor and
-   documents the migration.
-3. The release commit sets the version in the manifest, renames `## Unreleased` to that version and updates the
-   install example.
-4. The tested commit gets an annotated tag. A published tag never moves: a correction is a new version. A part that
-   moves keeps its old tags reachable at the old place.
+- Each change a user sees adds a note under `## Unreleased`: its effect and how to migrate.
+- The version follows from the notes: patch for a compatible fix, minor for a compatible feature, major for an
+  incompatible change. In 0.x an incompatible change bumps minor.
+- The release commit sets the version and renames `## Unreleased` to it. The tested commit gets the tag.
+- A release is checked the way a user gets it: installed from the published artifact.
+- A published tag never moves: a correction is a new version.

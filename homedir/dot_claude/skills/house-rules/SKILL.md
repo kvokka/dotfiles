@@ -1,57 +1,80 @@
 ---
 name: house-rules
-description: Set up the owner's house rules for agents in a project - a CLAUDE.md pointer and docs/agents/ with the rules of work, code, tests and review, the owner's decisions and the assumptions. Run by hand, once per project.
+description: Give a project the owner's house rules for agents - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions. Run by hand, once per project.
 disable-model-invocation: true
 ---
 
 # house-rules
 
-Install the owner's rules for agents into the current project. The rules are the files next to this one:
+Write the owner's rules for agents into the current project. They are what holds in any project of the owner,
+whatever its language and whatever it is: a library, a CLI, a service. The templates lie next to this file:
 
-| File | Becomes | What is in it |
+| Template | Becomes | What is in it |
 |---|---|---|
-| [core.md](core.md) | `CLAUDE.md` | the pointer: what to read when, and the rules no task may miss |
-| [rules-work.md](rules-work.md) | `docs/agents/rules-work.md` | a session, hard parts, subagents, the owner, the report |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, measurements, dependencies, the repository, releasing |
-| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | the gate, expensive runs, frozen areas, live models, how tests are written |
-| [rules-review.md](rules-review.md) | `docs/agents/rules-review.md` | what a review checks, its strictness, its report |
-| [decisions.md](decisions.md) | `docs/agents/decisions.md` | the owner's decisions: not revisited |
-| [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices nobody owns yet, open questions, what is not verified |
+| [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, checks, tools and dependencies, integrations, data for agents, releasing |
+| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, expensive runs, how tests are written |
+| [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, the project's words, measurements, experiments |
+| [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
+| [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
+
+## What stays outside
+
+The repository holds the rules of the project. How an agent session runs is not one of them, and is not written
+into the project:
+
+- The plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) are an option of the
+  session: `dcg` (destructive commands), `conventional-commits` (commit subjects), `context-budget` (wrapping up),
+  `shell-tools` (`rg`, `ast-grep`, `toon`), `agent-mail` (several agents in one tree), `cache-warm`. This skill
+  installs none of them and copies none of their text.
+- The T3 workflows `review-loop` and `epic` carry the protocols of the coder and the reviewer: the round, the
+  report, what blocks a review, the questions to the owner. They take the project's full CI from the script `ci` of
+  `t3.json`: set it to the gate when the project runs under them.
 
 ## 1. Read the project
 
-Read what is there before writing anything: `CLAUDE.md`, `AGENTS.md`, `docs/`, the CI workflows, the task runner and
-tool manager (`mise.toml`, `Makefile`, `justfile`, `package.json` scripts), the language with its formatter and
-linter, the lock files, the license, whether the repository is public, the commit-message convention in `git log`.
+Read what is there before writing: `CLAUDE.md`, `AGENTS.md` and what they import, `docs/`, `mise.toml`, the CI
+workflows, the language with its formatter and linter, the lock files, the terms the code and the documents already
+use.
 
-An existing rule file is merged into, never overwritten: keep every project rule, drop only what a house rule now
-says in the same words. A second run updates the house-rule sections in place and leaves the project's own ones.
+- What the project already has is used where it is: a glossary, a record of decisions (an ADR directory), a
+  development guide. The pointer links to it, and no second one is made.
+- An existing rule file is merged into, never overwritten: every rule of the project stays, and only what a house
+  rule now says in the same words goes. Where a house rule and a rule of the project disagree, the project's stays
+  and the owner is asked.
+- A second run brings the house rules up to date, leaves the project's own, and adds nothing twice.
 
 ## 2. Ask the owner, in one round
 
-Ask only what the repository cannot tell; offer what you found as the default:
+Find the facts in the repository first. Ask only what it cannot tell, and offer what you found as the default:
 
-- the gate: the one command that checks a change before handoff, and where it runs (locally, CI on a pull request);
-- the expensive or slow runs that happen only on request (acceptance scenarios, live models, demos, load stands),
-  and the directories that are frozen;
-- the critical parts whose design comes before their code;
-- whether the product is released or has users (the compatibility rule applies only before a release);
-- the language of the product (default English) and of reports and questions to the owner;
-- where decisions, questions and notes for the owner go: issue comments, pull request comments, a file;
-- the branch flow and the commit-message convention;
-- the decisions the owner already holds for this project, to seed `decisions.md`.
+- the gate, when it is not `mise run ci` yet: which commands make it up;
+- the expensive runs that happen only on request (acceptance scenarios, live models, demos, load tests), and the
+  directories that change only on request;
+- whether anybody depends on the product yet: the rule against compatibility holds only until then;
+- whether the product feeds data to agents, and whether a part of it is released on its own;
+- the language of the product (English by default) and of reports to the owner;
+- the branch flow;
+- the decisions the owner already holds for this project, and the names in the glossary that are the owner's.
 
 ## 3. Write the files
 
-- Fill every `<placeholder>` with the project's real command, path or name. A rule or section with nothing to apply
-  to here (no live models, no released parts, no stateful core, a private repository, no tool manager) is left out,
-  not kept "for later". A `<condition:>` prefix is either dropped with its rule or dropped as satisfied.
-- Rules specific to the project (its boundaries, its fixtures, its tools) go into the same `docs/agents/` files under
-  their own headings, next to the house rules. Its own release process replaces the generic one in `rules-code.md`.
-- Under `AGENTS.md` conventions the text of `core.md` lives in `AGENTS.md`, and `CLAUDE.md` holds `@AGENTS.md`.
-- Everything is in the product language. No absolute paths of this machine, no secrets.
+- Fill each `<placeholder>` with the project's real command, path or name. A rule or a section in `<...>` that has
+  nothing to apply to here is left out, not kept "for later"; one that applies loses the brackets.
+- This is an install of documents: it moves no tool, edits no CI and invents no command. A project without
+  `mise.toml`, or with another tool manager, gets mise only when the owner agrees; until then the rules name the
+  commands the project really has.
+- `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
+  name the owner did not give goes to `assumptions.md`.
+- What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)
+  goes into the same `docs/agents/` files under headings of its own.
+- Where the project keeps its rules in `AGENTS.md`, the text of the pointer goes there and `CLAUDE.md` holds
+  `@AGENTS.md`.
 
-## 4. Hand over
+## 4. Check and hand over
 
-Commit the result as one change by the project's branch flow. Report which rules were left out and why, and which
-project rules were kept.
+Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI, and no
+`<placeholder>` is left.
+
+Commit the result as one change by the project's branch flow. Report which rules were left out and why, which rules
+of the project were kept, and what waits for the owner.

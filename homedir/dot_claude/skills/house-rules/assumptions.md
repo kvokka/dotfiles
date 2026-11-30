@@ -1,19 +1,19 @@
 # Assumptions and open questions
 
-An assumption is a choice the author of a design or an implementer made where the owner said nothing. It holds until
-the owner corrects it. An agent may replace one with a reason, but never silently: the change comes with the reason
-said to the owner, an edit of this file and of the product document, in the same change. What the owner decided is
-in [decisions.md](decisions.md) and is not replaced at all.
+An assumption is a choice the author of a design or an implementer made where the owner said nothing: a behaviour, a
+name, a number. It holds until the owner corrects it. An agent may replace one with a reason, never silently: the
+reason is told to the owner, and this file and the product document change in the same change. What the owner
+decided is in [decisions.md](decisions.md) and is not replaced at all.
 
 The behaviour itself is described in the document named under each heading; this file only marks it as assumed.
 
 ## Waiting for the owner
 
-| What | State |
+| What | What holds meanwhile |
 |---|---|
-| <question> | <what holds meanwhile, and who chose it> |
+| <question> | <the choice in force, and who made it> |
 
-## <Area> — [<doc>](../<doc>.md)
+## <Area> — [<document>](../<document>.md)
 
 - <assumption>
 
@@ -21,8 +21,10 @@ The behaviour itself is described in the document named under each heading; this
 
 The code does not lean on anything here without an experiment first.
 
-- <what is believed and not checked; how to check it>
+- <what is believed and not checked>
 
 ## Risks the owner accepted
 
-- <risk>
+| Risk | What holds it back |
+|---|---|
+| <risk> | <the check, the rule or the limit> |

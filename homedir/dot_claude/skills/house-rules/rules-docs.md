@@ -1,0 +1,54 @@
+# Documentation rules
+
+## What `docs/` holds
+
+| Document | What is in it |
+|---|---|
+| `docs/overview.md` | one page: what the project is, what shapes it, the glossary, what it leaves out and why |
+| `docs/README.md` | the map: every document and what is in it |
+| the guides and references | how to use the product, how it works inside |
+| `docs/agents/` | the rules of work on the repository |
+
+- `docs/` says how the product works now, in the present tense. It holds no history: no "was", no "since", no
+  number of an issue, an iteration or a commit. History is in git, in the changelog and in the record of experiments.
+- Behaviour that changes is changed in `docs/` in the same commit.
+- A fact is written in one place, next to what it describes; every other document links to it and does not retell it.
+- An edit does not weaken a statement because that was easier: a statement goes when the behaviour went, and "must"
+  does not become "may".
+- A guarantee a document states names the test that shows it, or says that none does yet.
+- What the project leaves out is listed in the overview with the reason, and is absent from the code altogether.
+  A roadmap is a hint, not a list of work.
+- User documentation gives the versions the project verified. Later versions are claimed only when a check covers
+  them. Examples, logs and fixtures are portable: no inventory of a developer's machine, no private settings.
+
+## The project's words
+
+- The glossary in `docs/overview.md` holds the project's terms. Identifiers, documents, the texts of the CLI and of
+  errors, and commit messages use a term in exactly its meaning there.
+- One thing has one name: no synonyms, and no second meaning for a word that is taken.
+- A new concept gets its term in the glossary in the change that brings it.
+- The project takes a word of its own where the word of a tool or of a vendor would mislead a reader or an agent,
+  and translates at the edge where that tool is called.
+- A rename is whole: code, documents and messages in one change, with no alias left behind.
+- A name a user sees (a command, a setting, a term) is the owner's to give. One an implementer chose is recorded as
+  an [assumption](assumptions.md).
+
+## Measurements
+
+Any measured number (time, memory, size, count, share), wherever it stands (a document, a report, a comment on a
+threshold in code), carries a visible date and a visible version or short sha of what was measured, and beside it an
+invisible comment in one format for the whole project:
+
+```text
+<!-- MEASURE id=<slug> date=<YYYY-MM-DD> ver=<version or sha> env=<OS and machine> src=<the command> note="<conditions; when to measure again>" -->
+```
+
+In code the marker stands in the language's comment syntax. A number an implementer proposed and did not measure is
+an [assumption](assumptions.md).
+
+## Experiments
+
+- A cheap experiment comes before the code that leans on its answer.
+- Its result is recorded in `<docs/design/experiments.md>` with `MEASURE` markers, and the code of a recorded
+  experiment is deleted.
+- Each directory of `experiments/` and `examples/` has a short README: what is there and why.
