@@ -1,5 +1,5 @@
 # Completions of the agent tools: Gas City and Beads only while mise's `gc` env
-# is on (miserc.toml), then deja and t3.
+# is on (miserc.toml), then t3.
 
 if mise_active gc; then
   # `gc` is Gas City here, not oh-my-zsh's git alias for `git commit --verbose`.
@@ -9,10 +9,6 @@ fi
 
 if mise_active bd; then
   eval "$(bd completion zsh)"
-fi
-
-if mise_active deja; then
-  eval "$(deja completion zsh)"
 fi
 
 # t3 takes ~0.7 s to print its completions, so they are cached per t3 version.

@@ -14,7 +14,6 @@ agy = "1.5"                    # aqua:google-antigravity/antigravity-cli
 pi = "1.5.0"
 
 "npm:tokscale" = "latest"
-"npm:@vshulcz/deja-vu" = "0.24.1"
 
 "github:Dicklesworthstone/repo_updater" = { version = "1.7.0", asset_pattern = "ru" }
 "github:Dicklesworthstone/storage_ballast_helper" = "0.7.16"
@@ -28,20 +27,6 @@ DO_NOT_TRACK = "1"
 # agy updates its own binary in place on start, inside mise's install dir, so
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"
-# deja's semantic tier: voyage-4-large through MongoDB's Voyage endpoint. Voyage
-# does not take deja's `input_type` values, so the prefixes stand in for it and
-# match its vectors. The model and the passage prefix name the sidecar: changing
-# either embeds the whole history again. The key is not set here but in fnox,
-# as DEJA_EMBED_KEY over MONGODB_API_KEY: a template here would run fnox on
-# every mise call, and mise runs it without its own tools on PATH, so fnox is
-# not found and every config of $HOME fails to load.
-DEJA_EMBED_URL = "https://ai.mongodb.com/v1/embeddings"
-DEJA_EMBED_MODEL = "voyage-4-large"
-DEJA_EMBED_QUERY_PREFIX = "Represent the query for retrieving supporting documents: "
-DEJA_EMBED_PASSAGE_PREFIX = "Represent the document for retrieval: "
-DEJA_NO_UPDATE_NOTICE = "1"
-# No other DEJA_* hook switch is set on purpose: none made the hooks more useful,
-# for subagents least (~/.config/deja/README.md, Hooks and subagents).
 
 # Daily at 13:00: upload the whole usage history to tokscale.ai. Not `tokscale
 # autosubmit enable`: its scheduler is a systemd user timer or a crontab, both
@@ -51,16 +36,6 @@ DEJA_NO_UPDATE_NOTICE = "1"
 run = "exec fnox exec -- tokscale submit"
 dir = "~"
 cron = { schedule = "0 0 13 * * *", retrigger = "finish" }
-
-# Hourly: embed what is new since the last run. A run adds only new records but
-# reads and rewrites the whole sidecar, so it is not worth running more often:
-# lexical search finds a new session before it has vectors. `mise x` puts the
-# DEJA_EMBED_* of [env] in front of deja, since a run with another model replaces
-# every vector.
-[daemons.deja-embed]
-run = "exec fnox exec -- mise x -- deja embed"
-dir = "~"
-cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
 # sbh deletes a candidate only after a sweep of /proc shows that no process
 # holds a file open in it or works in it; one process it cannot read holds the
