@@ -1,17 +1,53 @@
 # ~/.t3
 
 T3 Code's home. chezmoi (kvokka/dotfiles, `homedir/dot_t3/`) writes everything here except the state T3 keeps
-itself. This file lists what chezmoi cannot do, and how the coder profiles keep their plugins running.
+itself. This file describes the server, the coder profiles and the manual steps chezmoi cannot do. The workflows
+have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`, `program`) and
+[`workflows/review-loop/README.md`](workflows/review-loop/README.md).
 
 ## Layout
 
-- `userdata/`: T3's settings (chezmoi merges its pinned keys into the file T3 rewrites) and themes.
+- `userdata/`: T3's settings and themes. T3 rewrites `settings.json` itself, so chezmoi's `modify_` template
+  merges its pinned keys into the current file. The text generator's `baseUrl` is rendered from
+  `.my_cli_llm_proxy.url`: T3 expands no variables in its settings. Secrets stay in `userdata/secrets`.
 - `claude-coder/`: the Claude provider instance. `settings.json` goes to Claude with `--settings`, `plugin/` holds
   its subagents (`coder:expert`, `coder:helper`) and goes with `--plugin-dir`, as an absolute path: T3 expands `~`
   only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
   and `bin/codex-trusted`, which T3 runs instead of `codex`.
-- `workflows/`: T3 workflows (`review-loop`).
+- `workflows/`: T3 workflows. T3 loads the top-level files only; `lib/` holds what they share, and a folder named
+  as a workflow holds its prompts and its README.
+
+## The server
+
+- **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
+  `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773, and a client pairs with `t3 pair`. `fnox exec`
+  gives the server and every agent it starts the secrets of the fnox profile, so a new secret reaches them after
+  `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
+  which stops the agent turns under way.
+- Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
+  which the daemon does not run).
+- **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
+
+## The coder profiles
+
+`claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
+work alone; the workflows run on them.
+
+- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail. A variable a plugin reads
+  goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
+- **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
+  comma is enough) and runs the session on the user settings alone.
+- **A short prompt cache**, to keep cache writes cheap: 5 minutes for Claude (`promptCacheTtl`,
+  `subagentPromptCacheTtl`), 30 minutes for Codex (the API's own, no setting). The `cache-warm` plugin tells the
+  agents the lifetime from `CACHE_WARM_TTL` (Codex's `environment` sets 30, Claude takes the plugin's default of 5):
+  keep it equal to the real one.
+- **Subagents:** each profile has an `expert` on a stronger model and a `helper` on a cheaper one, whose report the
+  caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`
+  (`coder:expert`, `coder:helper`), Codex's the roles of `codex-coder/agents/`. Codex tells its agents not to pick a
+  model in `spawn_agent`, so a role's model is fixed in its file.
+- **Ponytail** runs for the coder and the subagents that write code (`PONYTAIL_SUBAGENT_MATCHER` of each profile);
+  the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
 
 ## Manual steps, once per machine
 
