@@ -12,8 +12,8 @@ whatever its language and whatever it is: a library, a CLI, a service. The templ
 | Template | Becomes | What is in it |
 |---|---|---|
 | [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, checks, tools and dependencies, integrations, data for agents, releasing |
-| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, expensive runs, how tests are written |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, comments, checks, commit hooks, tools and dependencies, CI, integrations, interfaces, logs, data for agents, releasing |
+| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
@@ -49,10 +49,11 @@ use.
 Find the facts in the repository first. Ask only what it cannot tell, and offer what you found as the default:
 
 - the gate, when it is not `mise run ci` yet: which commands make it up;
-- the expensive runs that happen only on request (acceptance scenarios, live models, demos, load tests), and the
-  directories that change only on request;
+- the expensive runs that happen only on request (live models, demos, load tests), and the directories that change
+  only on request;
 - whether anybody depends on the product yet: the rule against compatibility holds only until then;
-- whether the product feeds data to agents, and whether a part of it is released on its own;
+- whether the product feeds data to agents, writes logs, has parts that exchange data, and whether a part of it is
+  released on its own;
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;
 - the decisions the owner already holds for this project, and the names in the glossary that are the owner's.
@@ -63,7 +64,8 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   nothing to apply to here is left out, not kept "for later"; one that applies loses the brackets.
 - This is an install of documents: it moves no tool, edits no CI and invents no command. A project without
   `mise.toml`, or with another tool manager, gets mise only when the owner agrees; until then the rules name the
-  commands the project really has.
+  commands the project really has. Where its hooks, tasks or CI differ from the rules, the report names the
+  difference for the owner.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
 - What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)
