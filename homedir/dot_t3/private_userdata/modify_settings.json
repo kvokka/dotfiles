@@ -38,6 +38,7 @@
         "model" "claude-opus-5-5"
         "options" (list (dict "id" "effort" "value" "high")))
       "idleCompaction" "off"
+      "defaultAutoPull" true
       "workflowsEnabled" true
       "addProjectBaseDirectory" "~/proj/work"
       "providerInstances" (dict
