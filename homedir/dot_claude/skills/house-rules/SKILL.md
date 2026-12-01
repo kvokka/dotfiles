@@ -1,13 +1,20 @@
 ---
 name: house-rules
-description: Give a project the owner's house rules for agents - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository.
+description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository.
 disable-model-invocation: true
 ---
 
 # house-rules
 
-Write the owner's rules for agents into the current project. They are what holds in any project of the owner,
-whatever its language and whatever it is: a library, a CLI, a service. The templates lie next to this file:
+Bootstrap the current project with the principles the owner builds every project by: the part of its requirements
+that is the same whatever its language and whatever it is, a library, a CLI or a service.
+
+They are kept as a skill only because one place is easier for the owner to maintain. The skill is not where they
+hold: it writes them into the project, and from then on they are the project's own, in its words and with its
+commands, beside the task the project is really there for (its goal, its PRD). The agents that work on the project
+read its documents and never this skill, and no document of the project names it.
+
+The templates lie next to this file:
 
 | Template | Becomes | What is in it |
 |---|---|---|
@@ -17,7 +24,7 @@ whatever its language and whatever it is: a library, a CLI, a service. The templ
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
-| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, a task and its repository, the root, shared rules and checks, secrets and access, infrastructure, the stand for QA, checkouts |
+| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, what several repositories need, a task and its repository, the root, shared rules and checks, secrets and access, infrastructure, the stand, checkouts |
 
 ## What stays outside
 

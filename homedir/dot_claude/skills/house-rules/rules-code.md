@@ -100,6 +100,8 @@ History is in git.
   description is stale. A format that one part writes and another reads is described by the part that receives and
   validates it.
 - A consumer derives its types and clients from that description and never copies a shape by hand.
+- An interface has a version from its first commit, stated in its description. One version is served and read: an
+  older one is supported only on the owner's word.
 
 ## <Logs>
 
@@ -107,7 +109,7 @@ History is in git.
 a severity, a body that is the same text every time that line is written, and attributes for what varies (an id, a
 count, an outcome). Nothing is interpolated into the body. An entry written inside a request carries its trace and
 span ids, and an entry of a failure carries the exception. Every signal names its service, the version of it and
-the environment it runs in. Logs an agent reads reach it converted to TOON.
+the environment it runs in. No secret is written to a log. Logs an agent reads reach it converted to TOON.
 
 ## <Secrets>
 
@@ -118,6 +120,8 @@ the environment it runs in. Logs an agent reads reach it converted to TOON.
 - An agent adds the key and the code that reads it, never the value, and does not decrypt the store or print a
   secret.
 - A key the owner has not filled is a question to the owner: no placeholder value is invented.
+- <Where the store is in this repository:> the gate checks it: every value is encrypted, and no decrypted copy lies
+  in the tree.
 - An access that is refused is not widened to make the command pass. The report names who called and which right is
   missing, and the request for it goes to whoever gave the task.
 - A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not

@@ -16,6 +16,19 @@ What holds in every repository of <system>. These rules and [the overview](overv
 - A new repository needs a boundary of its own: its own people, its own rhythm of releases, its own requirements of
   security, its own runtime or scale. A subject that only grew large stays where it is.
 
+## What several repositories need
+
+- What two or more repositories need has one owner: a part of the system of its own, which the others use through
+  its interface, at a version. Nobody writes it a second time and nobody copies it. <The setup of telemetry is the
+  example: one package, which every service calls.>
+- Two things bring a part out: the same thing written in several places, and a component that carries a complexity
+  which is not its subject. Often it is both. An extraction is measured by what stays behind: the components it was
+  taken from are simpler after it.
+- The boundary is one of responsibility, and it is settled before the place. A module of its own inside a
+  repository is often enough; a repository of its own needs [more than that](#who-owns-what).
+- Whoever plans work across repositories looks for both, and gives the shared thing to its one owner in the plan
+  instead of a copy to each repository.
+
 ## A task and its repository
 
 - A task changes one repository, and a pull request carries no change of another.
@@ -24,6 +37,11 @@ What holds in every repository of <system>. These rules and [the overview](overv
 - Work that turns out to need a neighbour does not widen. Read the neighbour's code first: most questions end
   there. What the neighbour has to do is a request to it (<the board of an epic | an issue in that repository>),
   never an edit of yours there, and the work that does not wait for the answer goes on.
+- A neighbour's code is read to write your side for it, not to debug or repair it. A task that reaches for a
+  neighbour's tests, CI or deployment has left its repository: it stops there and tells whoever gave it.
+- The system is put together last, as a step of its own, once the work in every repository has ended (<the stand
+  of an epic>). A task of one repository builds up to its interfaces and brings no neighbour up to try its part
+  against it: the run is left to finish, and what the whole shows comes back as tasks.
 
 ## The root
 
@@ -67,17 +85,28 @@ What holds in every repository of <system>. These rules and [the overview](overv
   done by hand is a closed list in `<document>`.>
 - It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
   Nothing it needs exists only in a console or on one machine.
+- A secret the infrastructure code passes on stays out of its state and its plans.
 - What assembles the system (an environment, a stand) names each service by a commit, never by a branch.
 
-## <The stand for QA>
+## <The stand>
 
-<When the system is judged while it runs (the QA of an epic):>
+<When the system is brought up whole (after the work of an epic):>
 
+- What the system must do is held by end-to-end tests, in the repository that owns the behaviour. The stand holds
+  nothing: it is where the report of the work is gathered and where the cause of a failure is found.
+- QA is the gathering of that report, not manual testing: it walks the criteria as a user would and records what
+  the running system shows, in pictures and recordings, for the architect and the owner. What it finds is feedback.
+  What has to hold from then on gets an end-to-end test in the repository that owes the fix.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
-- QA pulls that handle and takes no other step to deploy: it gets a running system, the addresses and the logins,
-  and judges what it sees. Code is prepared for that: what a deployment needs is in the command, not in an
+- Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
+  addresses and the logins. Code is prepared for that: what a deployment needs is in the command, not in an
   instruction to its caller.
+- A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
+  carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
+  Taking it down removes all of it.
+- A stand that shows a failure is not taken down and built again for a guess: it goes as it is to the architect,
+  who finds the cause on it before any fix is given.
 - The command returns when the system answers from outside (a health check, the first page), not when its own steps
   have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
 
