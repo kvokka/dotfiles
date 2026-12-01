@@ -24,11 +24,14 @@
 - A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
   store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
   layers inside, and is not split because it grew.
-- The core holds what the product does, and names no edge: no vendor, tool, transport or frontend. What it needs
+- The core holds what the product does, and names no edge: no vendor, tool, transport or way in. What it needs
   from outside it declares as an interface, which an edge implements.
+- This holds whatever the product is: a service, a CLI, a user interface. What several vendors may give (a second
+  factor of login, payments, maps) is reached through one interface the product declares openly, with an adapter
+  per vendor that answers in its terms. The code that uses it calls no vendor.
 - The interfaces and the types that cross them are a part of their own, the contract. The edges and the test
   doubles depend on the contract and never on the core: each of them builds without it.
-- A frontend (an HTTP API, a CLI, an MCP server) is an edge over the one core. It translates its protocol and
+- A way in (an HTTP API, a CLI, an MCP server) is an edge over the one core. It translates its protocol and
   decides nothing.
 - The core keeps mechanisms. Policy (when to retry, what to refuse) lives in the configuration.
 - One place names the concrete implementations: the root of the build, in one table. A new implementation is a new
@@ -38,15 +41,17 @@
 - The gate checks the boundaries; they are not kept by agreement: which part may depend on which, that the core
   names no edge, that no exported name and no dependency is unused. An operation one part must own (starting a
   process, the network, the clock) is denied by the linter everywhere else.
-- Each interface has one suite of contract tests, which every implementation of it passes. The test doubles are a
-  part of their own, which is not shipped.
+- Each interface has one suite of contract tests, which every implementation of it passes.
+- An edge has a test double only where the real thing cannot run in a test: a remote service of a third party.
+  What runs locally and in CI (a database) is tested as it is, with no double:
+  [how tests are written](rules-tests.md#how-tests-are-written). The test doubles are a part of their own, which
+  is not shipped.
 - A new product starts with its skeleton: the thinnest path through every part, with its end-to-end test, the gate
   and CI, before any part grows. It shows that the boundaries hold before anything is built on them.
 - A task names the part it changes. It is worked on with that part and the contract: the rest is not read for it.
 
 This is more code at the start, and the one place where code is written before a second case: an interface at an
-edge has one implementation, and its test double is the second. It buys that a part is understood and changed
-alone. Inside a part everything stays under [Less code](#less-code).
+edge may have a single implementation. It buys that a part is understood and changed alone. Inside a part everything stays under [Less code](#less-code).
 
 ## Comments
 
