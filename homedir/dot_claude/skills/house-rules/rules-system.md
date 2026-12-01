@@ -28,7 +28,7 @@ What holds in every repository of <system>. These rules and [the overview](overv
 ## The root
 
 - The root composes the system: it names the repositories and holds what they share (these rules, the map, the
-  design, the roadmap, the shared checks). It holds no code of a service and deploys nothing.
+  design, the roadmap, the shared checks). It holds no code of a service.
 - It holds only what two or more repositories need. What one repository needs lives in that repository.
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
 
@@ -48,19 +48,38 @@ What holds in every repository of <system>. These rules and [the overview](overv
 - What differs between repositories is an input of the check. A call that gives none fails: it does not skip.
 - A repository holds the workflows it runs and calls no workflow of another repository.
 
-## <Secrets>
+## Secrets and access
 
-<The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of its
-own.>
+- <The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of
+  its own.>
+- A request for more access goes to the architect of the system, who may already hold the owner's decision on it and
+  asks the owner where none exists.
 
 ## <Infrastructure>
 
-<When the system has resources in a cloud:>
+<When the system runs on resources of its own (a cloud, servers):>
 
-- A service owns the code that manages its own resources, in its repository. What the system shares is in
-  `<the infrastructure repository>`.
+- Infrastructure is code, and a layer of the system like any other: every resource is described in a repository and
+  changed through it. Work on it is routine, given and done as tasks like the rest, not a one-off by hand.
+- [The overview](overview.md) says who owns the infrastructure and where it is applied from. A service owns the code
+  of its own resources, in its repository. What the system shares is in `<the root | the infrastructure repository>`.
+- It is applied from that one place, never from a developer's machine and never by an agent's hand. <What may be
+  done by hand is a closed list in `<document>`.>
+- It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
+  Nothing it needs exists only in a console or on one machine.
 - What assembles the system (an environment, a stand) names each service by a commit, never by a branch.
-- What may be done by hand is a closed list in `<document>`. Everything else is changed through the code.
+
+## <The stand for QA>
+
+<When the system is judged while it runs (the QA of an epic):>
+
+- One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
+  `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
+- QA pulls that handle and takes no other step to deploy: it gets a running system, the addresses and the logins,
+  and judges what it sees. Code is prepared for that: what a deployment needs is in the command, not in an
+  instruction to its caller.
+- The command returns when the system answers from outside (a health check, the first page), not when its own steps
+  have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
 
 ## Checkouts
 

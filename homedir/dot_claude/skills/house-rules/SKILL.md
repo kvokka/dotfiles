@@ -17,7 +17,7 @@ whatever its language and whatever it is: a library, a CLI, a service. The templ
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
-| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, a task and its repository, the root, shared rules and checks, secrets, infrastructure, checkouts |
+| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, a task and its repository, the root, shared rules and checks, secrets and access, infrastructure, the stand for QA, checkouts |
 
 ## What stays outside
 
@@ -77,7 +77,8 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;
 - whether the repository is one of a system, which repository is the root, and which area this one owns; in the
-  root: the area of each repository, where the secrets of the system live, whether it has resources in a cloud;
+  root: the area of each repository, where the secrets of the system live, who owns its infrastructure and where
+  that is applied from;
 - the decisions the owner already holds for this project, and the names in the glossary that are the owner's.
 
 ## 3. Write the files
@@ -92,7 +93,7 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   name the owner did not give goes to `assumptions.md`.
 - In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
   repositories`, the map: each repository and the one area it owns, the same repositories under the same names as
-  in `epic.json`. Its glossary holds the terms that cross repositories; a term of one repository stays in that
+  in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms that cross repositories; a term of one repository stays in that
   repository's own. In the root's pointer `<root>/docs/system/` is plain `docs/system/`, and the paragraph that says
   where the root is goes.
 - What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)

@@ -52,6 +52,8 @@
   is shown on the parts assembled.
 - <What a user sees is checked as it renders: a claim about a page needs a look at the page, not only at its code.>
 - <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
+- <A way in made for tests (a login for an automated caller, a test endpoint) exists only in the build of the test
+  stand. The ordinary build has no such path at all, and the description of the interface does not name it.>
 - A test waits for an event, not for time. A flaky test is a defect, fixed by its cause and never by a longer timeout.
 - The test runner runs the files in a random order and prints the seed. A suite that fails in one order only has a
   test that leaves state behind: that test puts it back, and no seed is pinned.

@@ -118,6 +118,8 @@ the environment it runs in. Logs an agent reads reach it converted to TOON.
 - An agent adds the key and the code that reads it, never the value, and does not decrypt the store or print a
   secret.
 - A key the owner has not filled is a question to the owner: no placeholder value is invented.
+- An access that is refused is not widened to make the command pass. The report names who called and which right is
+  missing, and the request for it goes to whoever gave the task.
 - A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not
   protect what was already read.
 
