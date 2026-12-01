@@ -24,16 +24,17 @@ A big reference is read by section: `grep -n '^##' <file>`, then that section.
 - **The truth is the code and `docs/`.** A document that differs from the code is a defect, fixed in the same
   change: where the document states an owner's decision the code is wrong, otherwise the document is.
 - **Do no more than asked.** New work comes from the owner. No stubs and no code "for later"; less code is better.
+  A defect you find on the way is fixed in the same change and reported; a feature beyond the request is not built.
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
-- **The gate is `mise run ci`.** Once, on the committed HEAD, before the work is handed over. While you work, only
-  the targeted tests of what you touch.
+- **The gate is `mise run ci`, and it runs between your runs**: in the review loop and in CI. While you work, run
+  only the unit tests your change may affect. Lint and formatting are not your loop: the gate fixes and reports them.
 - **<The expensive runs> only on the owner's explicit request.** They are not run on your own judgement and are
   not a condition of "done".
 - **Language.** The product is in <English>: code, identifiers, comments, documentation, messages of the CLI and of
   errors, CI, commits. Reports and questions to the owner are in <the owner's language>.
 - **The owner.** A choice you may make is made and told to the owner; it does not stop the work, and finishing the
   work does not make it the owner's. A question is for what no choice of yours settles, and reads on its own: what is
-  at stake and what the options are.
+  at stake and what the options are. An issue, a pull request or a run is named by its full URL, not by `#<number>`.
 
 ## Tools and context
 

@@ -13,6 +13,8 @@
   number of an issue, an iteration or a commit. History is in git, in the changelog and in the record of experiments.
 - Behaviour that changes is changed in `docs/` in the same commit.
 - A fact is written in one place, next to what it describes; every other document links to it and does not retell it.
+- A document is written so that an update edits only the line it changes: no count of the items of a list ("three
+  options:"), no sentence that restates what a list or a table beside it already says.
 - An edit does not weaken a statement because that was easier: a statement goes when the behaviour went, and "must"
   does not become "may".
 - A guarantee a document states names the test that shows it, or says that none does yet.

@@ -5,6 +5,8 @@
 - Write only what the asked result needs. No stubs and no code "for later": no empty implementation, no
   not-implemented marker, no unused parameter, field, flag or extension point for a future feature, no
   generalization over a single case.
+- A defect of the existing code that you find on the way is fixed in the same change and named in the report. A
+  repair is not work beyond the request; a new feature is.
 - No mechanism without a use: every function, setting, dependency and exported name serves work that exists today.
   An operation enters an interface when a caller needs it.
 - Before a new mechanism, check whether the platform, the framework or the vendor of a tool already has it.
@@ -14,23 +16,68 @@
   is removed whole, code and documents in one change, with no transition layer; a user who still writes the old form
   gets one line that names the new one.
 
+## Comments
+
+A comment says why: the constraint, the trap or the reason for a choice that the code cannot show. It describes the
+code as it is, and holds no history: no issue number, no version that fixed something, no "was" or "until".
+History is in git.
+
 ## Checks
 
 - A rule a script can check is checked by a script in the gate, not left to the review.
-- The formatter and the linter of the project run with their defaults, and a warning fails the gate. Fix every
-  diagnostic, those present before your work too.
+- A check or a test that has nothing to check fails and names what is missing: an absent fixture, tool or input, an
+  empty report. It never skips and never passes.
+- The linters and formatters of the language run with their defaults: <rumdl for Markdown, Biome and fallow for
+  TypeScript, ruff and ty for Python, rustfmt and clippy for Rust>. A rule switched off carries its reason where it
+  is switched off; a suppression on one line names the rule and the reason. A warning fails the gate, and every
+  diagnostic the gate reports is fixed, those present before your work too.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
-  excluded from the commit hooks by its exact path. Hand-written files keep every check.
+  excluded from the hooks by its exact path. Hand-written files keep every check.
+
+## Commit hooks
+
+[prek](https://github.com/j178/prek) runs the hooks, from two files:
+
+- `.pre-commit-config.yaml` is the git hook, and holds only the guards: what must never enter a commit (secrets by
+  gitleaks, private keys, large files, merge markers). A guard changes no file.
+- `.pre-commit-lint.yaml` holds the linters, the formatters and the fixers (trailing whitespace, the end of a file).
+  It is not a git hook: the gate runs it over the whole repository (`prek run --all-files --config
+  .pre-commit-lint.yaml`). A commit that fails it is allowed, and its fixes come between runs: an agent does not
+  spend its context on formatting while it works.
+- A check runs in one place: a hook, or a task of the gate, never both.
+- A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- <tool>`, so the
+  version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
+- CI scans for secrets every commit a push or a pull request adds, merge resolutions and secrets removed by a later
+  commit included. A history it cannot read whole fails the scan.
 
 ## Tools and dependencies
 
 - mise manages the external runtimes and tools of development: each has its exact version in `mise.toml`
   (`mise use <tool>@<x.y.z>`). The packages of the language come from its own package manager.
-- Every check is a mise task, a list of plain commands. `mise run ci` is the gate, and CI runs that same task. mise is
-  a convenience of development, not a requirement of the product: the commands of a task run by hand as well.
+- A version is stated once: a tool's in `mise.toml`, a package's in the manifest of its package manager. No
+  document, script, test or check repeats it or checks the version of the tool it finds. A project starts with no
+  `mise.lock`.
+- Every check is a mise task, a list of plain commands. mise is a convenience of development, not a requirement of
+  the product: the commands of a task run by hand as well. The tasks have the same names in every project:
+
+  | Task | What it runs |
+  |---|---|
+  | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook |
+  | `test:unit` | the unit tests |
+  | `test:e2e` | the end-to-end and acceptance tests |
+  | `lint` | `.pre-commit-lint.yaml` over the whole repository |
+  | `build` | the build, where the project has one |
+  | `ci` | the gate: all of the above that the project has; CI runs this same task |
+
 - `<docs/guide/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
 - A dependency is at its latest release when added, by the package manager with no version given, and the lock file
   is in git. No update without a reason; an update is a commit of its own.
+
+## CI
+
+- What CI takes from outside (an action, an image) is pinned by a tag or a commit SHA, never by a branch.
+- A workflow grants the least `permissions` it needs, every job has a `timeout-minutes`, and a new push cancels the
+  run it supersedes (`concurrency` with `cancel-in-progress`).
 
 ## <Integrations>
 
@@ -42,6 +89,22 @@
   a timer.
 - An update of such a tool is accepted by the tests of its contract, and the supported range in the documents widens
   only on that evidence.
+
+## <Interfaces between parts>
+
+<When parts of the product exchange data (a service and its client, two services):>
+
+- The part that serves an interface generates its description from the code and commits it; the gate fails when the
+  description is stale. A format that one part writes and another reads is described by the part that receives and
+  validates it.
+- A consumer derives its types and clients from that description and never copies a shape by hand.
+
+## <Logs>
+
+<When the product writes logs:> a log entry is one structured record in the shape of the OpenTelemetry log model:
+a severity, a body that is the same text every time that line is written, and attributes for what varies (an id, a
+count, an outcome). Nothing is interpolated into the body. An entry written inside a request carries its trace and
+span ids, and an entry of a failure carries the exception. Logs an agent reads reach it converted to TOON.
 
 ## <Data for agents>
 
