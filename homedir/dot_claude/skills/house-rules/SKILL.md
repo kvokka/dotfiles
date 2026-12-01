@@ -93,9 +93,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   name the owner did not give goes to `assumptions.md`.
 - In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
   repositories`, the map: each repository and the one area it owns, the same repositories under the same names as
-  in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms that cross repositories; a term of one repository stays in that
-  repository's own. In the root's pointer `<root>/docs/system/` is plain `docs/system/`, and the paragraph that says
-  where the root is goes.
+  in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms
+  that cross repositories; a term of one repository stays in that repository's own. In the root's pointer
+  `<root>/docs/system/` is plain `docs/system/`, and the paragraph that says where the root is goes.
 - What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)
   goes into the same `docs/agents/` files under headings of its own.
 - Where the project keeps its rules in `AGENTS.md`, the text of the pointer goes there and `CLAUDE.md` holds
