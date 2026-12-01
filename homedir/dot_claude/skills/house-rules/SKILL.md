@@ -1,6 +1,6 @@
 ---
 name: house-rules
-description: Give a project the owner's house rules for agents - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions. Run by hand, once per project.
+description: Give a project the owner's house rules for agents - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository.
 disable-model-invocation: true
 ---
 
@@ -12,11 +12,12 @@ whatever its language and whatever it is: a library, a CLI, a service. The templ
 | Template | Becomes | What is in it |
 |---|---|---|
 | [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, comments, checks, commit hooks, tools and dependencies, CI, integrations, interfaces, logs, data for agents, releasing |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, comments, checks, commit hooks, tools and dependencies, CI, integrations, interfaces, logs, secrets, data for agents, releasing |
 | [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, expensive runs, how tests are written |
-| [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, the project's words, measurements, experiments |
+| [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
+| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, a task and its repository, the root, shared rules and checks, secrets and access, infrastructure, the stand for QA, checkouts |
 
 ## What stays outside
 
@@ -31,11 +32,30 @@ into the project:
   report, what blocks a review, the questions to the owner. They take the project's full CI from the script `ci` of
   `t3.json`: set it to the gate when the project runs under them.
 
+## A system of repositories
+
+Several repositories may make one system. One of them is its root: it names the others (for the T3 workflow `epic`,
+in its `epic.json`) and holds what they share. The documents are then of two kinds:
+
+| Kind | Where | What is in it |
+|---|---|---|
+| a repository's own | `docs/` and `docs/agents/` of every repository, the root included | what this repository is, its rules, its decisions and assumptions |
+| shared | `docs/system/` of the root, and nowhere else | `overview.md`: what the system is, the repositories and the area each owns, the terms that cross repositories; `rules.md`: what holds in every repository |
+
+- The skill runs in each repository, and each gets the pointer and `docs/agents/` like any project.
+- In the root it also writes `docs/system/`. What is the root's alone stays in the root's own documents: a shared
+  document holds nothing that only one repository needs.
+- In any other repository it writes no shared document. The pointer names the root and where its checkout is, and
+  `docs/overview.md` names the area this repository owns, in the words of the map.
+- A rule the owner gives for every repository goes to `docs/system/rules.md` under a heading of its own. A decision
+  of the owner for the whole system is recorded in the root's `decisions.md`, which links there.
+
 ## 1. Read the project
 
 Read what is there before writing: `CLAUDE.md`, `AGENTS.md` and what they import, `docs/`, `mise.toml`, the CI
 workflows, the language with its formatter and linter, the lock files, the terms the code and the documents already
-use.
+use. An `epic.json` here makes this repository the root of a system; one in a checkout beside it that names this
+repository makes it one of that system.
 
 - What the project already has is used where it is: a glossary, a record of decisions (an ADR directory), a
   development guide. The pointer links to it, and no second one is made.
@@ -56,6 +76,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   released on its own;
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;
+- whether the repository is one of a system, which repository is the root, and which area this one owns; in the
+  root: the area of each repository, where the secrets of the system live, who owns its infrastructure and where
+  that is applied from;
 - the decisions the owner already holds for this project, and the names in the glossary that are the owner's.
 
 ## 3. Write the files
@@ -68,6 +91,11 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   difference for the owner.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
+- In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
+  repositories`, the map: each repository and the one area it owns, the same repositories under the same names as
+  in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms
+  that cross repositories; a term of one repository stays in that repository's own. In the root's pointer
+  `<root>/docs/system/` is plain `docs/system/`, and the paragraph that says where the root is goes.
 - What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)
   goes into the same `docs/agents/` files under headings of its own.
 - Where the project keeps its rules in `AGENTS.md`, the text of the pointer goes there and `CLAUDE.md` holds
@@ -76,7 +104,8 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 ## 4. Check and hand over
 
 Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI, and no
-`<placeholder>` is left.
+`<placeholder>` is left. In a repository of a system, the path the pointer gives for the root holds its
+`docs/system/rules.md`; where it does not yet, the report says that the root is to be set up first.
 
 Commit the result as one change by the project's branch flow. Report which rules were left out and why, which rules
 of the project were kept, and what waits for the owner.

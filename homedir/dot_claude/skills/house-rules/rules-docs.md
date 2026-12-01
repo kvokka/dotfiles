@@ -11,6 +11,8 @@
 
 - `docs/` says how the product works now, in the present tense. It holds no history: no "was", no "since", no
   number of an issue, an iteration or a commit. History is in git, in the changelog and in the record of experiments.
+- A document names nothing by the label of a plan ("D8", "Q3", "phase 2"): the plan goes, and the label points at
+  nothing. A statement that needs its source links to it.
 - Behaviour that changes is changed in `docs/` in the same commit.
 - A fact is written in one place, next to what it describes; every other document links to it and does not retell it.
 - A document is written so that an update edits only the line it changes: no count of the items of a list ("three
@@ -22,6 +24,14 @@
   A roadmap is a hint, not a list of work.
 - User documentation gives the versions the project verified. Later versions are claimed only when a check covers
   them. Examples, logs and fixtures are portable: no inventory of a developer's machine, no private settings.
+
+## Documents an agent reads
+
+- `CLAUDE.md` holds what changes a decision in any task, and the pointers. Detail lives in the document next to what
+  it describes, and its pointer says when to read it: a file name alone is no reason to open a file.
+- A document opens with one line that says what is in it.
+- A rule stays with its exception, and a term with its definition. A document is split where a reader needs one
+  part without the other, never because it grew long.
 
 ## The project's words
 
