@@ -7,6 +7,8 @@ model_auto_compact_token_limit = 600_000
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 web_search = "cached"
+# A project may keep its rules for agents in CLAUDE.md alone: the reviewer of a loop judges by them.
+project_doc_fallback_filenames = ["CLAUDE.md"]
 model_provider = "myproxy"
 
 [model_providers.myproxy]
