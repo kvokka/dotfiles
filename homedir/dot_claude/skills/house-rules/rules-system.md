@@ -41,7 +41,8 @@ What holds in every repository of <system>. These rules and [the overview](overv
   neighbour's tests, CI or deployment has left its repository: it stops there and tells whoever gave it.
 - The system is put together last, as a step of its own, once the work in every repository has ended (<the stand
   of an epic>). A task of one repository builds up to its interfaces and brings no neighbour up to try its part
-  against it: the run is left to finish, and what the whole shows comes back as tasks.
+  against it: the run is left to finish, and what the whole shows comes back as tasks. <The repository that holds
+  the stand is the exception: a start of the whole is its own end-to-end test, under a stand name of its own.>
 
 ## The root
 
@@ -52,6 +53,8 @@ What holds in every repository of <system>. These rules and [the overview](overv
   each gave and taught, and those ahead. It alone holds a plan and its history, and no other document names a
   milestone.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
+- <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
+  shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
 - <The root's own code (the stand, the shared checks) is changed like any repository's: under an epic the root is
   one of the repositories, `root` in `epic.json`, with a task and its gate. The architect of an epic changes only
   the root's documents.>
@@ -96,8 +99,10 @@ What holds in every repository of <system>. These rules and [the overview](overv
   changed through it. Work on it is routine, given and done as tasks like the rest, not a one-off by hand.
 - [The overview](overview.md) says who owns the infrastructure and where it is applied from. A service owns the code
   of its own resources, in its repository. What the system shares is in `<the root | the infrastructure repository>`.
-- It is applied from that one place, never from a developer's machine and never by an agent's hand. <What may be
-  done by hand is a closed list in `<document>`.>
+- It is applied from that one place, by the commands of its code, which an agent runs like any other. Nothing is
+  changed in a console. <What has to be done by hand is a closed list in `<document>`.>
+- The gate checks the code without applying it: its format and its validity. Applying it is the step of the
+  stand.
 - It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
   Nothing it needs exists only in a console or on one machine.
 - A secret the infrastructure code passes on stays out of its state and its plans.
@@ -114,6 +119,8 @@ What holds in every repository of <system>. These rules and [the overview](overv
   What has to hold from then on gets an end-to-end test in the repository that owes the fix.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
+- <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
+  state of its own, and taking it down destroys what it applied.>
 - Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
   addresses and the logins. Code is prepared for that: what a deployment needs is in the command, not in an
   instruction to its caller. The command prints the addresses and the logins last: the end of its output is all
