@@ -24,7 +24,7 @@ The templates lie next to this file:
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
-| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, what several repositories need, a task and its repository, the root, shared rules and checks, secrets and access, infrastructure, the stand, checkouts |
+| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, what several repositories need, a task and its repository, the root, acceptance, shared rules and checks, secrets and access, infrastructure, the stand, checkouts |
 
 ## What stays outside
 
@@ -36,8 +36,8 @@ into the project:
   `shell-tools` (`rg`, `ast-grep`, `toon`), `agent-mail` (several agents in one tree), `cache-warm`. This skill
   installs none of them and copies none of their text.
 - The T3 workflows `review-loop` and `epic` carry the protocols of the coder and the reviewer: the round, the
-  report, what blocks a review, the questions to the owner. They take the project's full CI from the script `ci` of
-  `t3.json`: set it to the gate when the project runs under them.
+  report, what blocks a review, the questions to the owner. What they take from the project (`t3.json`, and in the
+  root of a system `epic.json`) is written in [step 3](#3-write-the-files).
 
 ## A system of repositories
 
@@ -99,6 +99,10 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   `mise.toml`, or with another tool manager, gets mise only when the owner agrees; until then the rules name the
   commands the project really has. Where its hooks, tasks or CI differ from the rules, the report names the
   difference for the owner.
+- `t3.json` is no document, and is written all the same: the T3 workflows work on the project through it. Its
+  script `ci` gets the command of the gate, and its script `setup`, with `runOnWorktreeCreate`, the task that makes
+  a checkout ready, once the project has that task: a script that fails there stops the run that made the worktree.
+  In a product with no code yet `ci` names the gate before it exists: the first round of the skeleton builds it.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
 - `docs/architecture.md` gets the map of the parts: as the code has them, or, for a product with no code yet, as
@@ -107,10 +111,16 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 - `docs/acceptance.md` gets the criteria the project's goal gives, numbered, each with the check that shows it or
   the word that none does yet. A criterion the owner did not state goes to `assumptions.md`.
 - In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
-  repositories`, the map: each repository and the one area it owns, the same repositories under the same names as
-  in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms
-  that cross repositories; a term of one repository stays in that repository's own. In the root's pointer
-  `<root>/docs/system/` is plain `docs/system/`, and the paragraph that says where the root is goes.
+  repositories`, the map: each repository and the one area it owns. It names who owns the infrastructure and where
+  that is applied from. Its glossary holds the terms that cross repositories; a term of one repository stays in
+  that repository's own. In the root's pointer `<root>/docs/system/` is plain `docs/system/`, and the paragraph
+  that says where the root is goes.
+- In the root, `epic.json` names the repositories of the map under the same names, each with its path and, as
+  `about`, its area in the words of the map; where the file is missing, it is written from the map. A root that
+  holds code of its own (the stand, the shared checks) names itself there, as `root` with the path `.`: an epic
+  then changes that code through the root's own task and gate.
+- In the root, `docs/acceptance.md` holds the criteria the system is accepted by, and each names the
+  repositories that own its behaviour.
 - What belongs to this project alone (its boundaries, its fixtures, its critical parts, the rules of its language)
   goes into the same `docs/agents/` files under headings of its own.
 - Where the project keeps its rules in `AGENTS.md`, the text of the pointer goes there and `CLAUDE.md` holds
@@ -118,8 +128,10 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 
 ## 4. Check and hand over
 
-Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI, and no
-`<placeholder>` is left. In a repository of a system, the path the pointer gives for the root holds its
+Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI (in a product
+with no code yet, it is a task of the table of `rules-code.md`, which the skeleton builds), `t3.json` parses as
+strict JSON, and no `<placeholder>` is left. In the root of a system, `epic.json` and the map name the same
+repositories. In a repository of a system, the path the pointer gives for the root holds its
 `docs/system/rules.md`; where it does not yet, the report says that the root is to be set up first.
 
 Commit the result as one change by the project's branch flow. Report which rules were left out and why, which rules

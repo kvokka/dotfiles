@@ -48,7 +48,22 @@ What holds in every repository of <system>. These rules and [the overview](overv
 - The root composes the system: it names the repositories and holds what they share (these rules, the map, the
   design, the roadmap, the shared checks). It holds no code of a service.
 - It holds only what two or more repositories need. What one repository needs lives in that repository.
+- <The roadmap (`<docs/roadmap.md>`) is the memory of a program between its milestones: those done, with what
+  each gave and taught, and those ahead. It alone holds a plan and its history, and no other document names a
+  milestone.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
+- <The root's own code (the stand, the shared checks) is changed like any repository's: under an epic the root is
+  one of the repositories, `root` in `epic.json`, with a task and its gate. The architect of an epic changes only
+  the root's documents.>
+
+## Acceptance
+
+- The criteria the system is accepted by are the root's [`docs/acceptance.md`](../acceptance.md): numbered, one
+  outcome each, as a user checks it on the system running whole.
+- A criterion there names the repositories that own the behaviour. Their end-to-end tests hold it, and each names
+  the scenario in its own `docs/acceptance.md`.
+- <An epic is planned, walked by QA and reported by these criteria, under their numbers: its architect adds the
+  criteria of its feature there before the work starts.>
 
 ## Shared rules and documents
 
@@ -70,8 +85,8 @@ What holds in every repository of <system>. These rules and [the overview](overv
 
 - <The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of
   its own.>
-- A request for more access goes to the architect of the system, who may already hold the owner's decision on it and
-  asks the owner where none exists.
+- A request for more access is a question to the owner, unless the root's `decisions.md` already holds the owner's
+  answer to it.
 
 ## <Infrastructure>
 
@@ -86,7 +101,7 @@ What holds in every repository of <system>. These rules and [the overview](overv
 - It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
   Nothing it needs exists only in a console or on one machine.
 - A secret the infrastructure code passes on stays out of its state and its plans.
-- What assembles the system (an environment, a stand) names each service by a commit, never by a branch.
+- What assembles the system (an environment) names each service by a commit, never by a branch.
 
 ## <The stand>
 
@@ -101,7 +116,12 @@ What holds in every repository of <system>. These rules and [the overview](overv
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
 - Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
   addresses and the logins. Code is prepared for that: what a deployment needs is in the command, not in an
-  instruction to its caller.
+  instruction to its caller. The command prints the addresses and the logins last: the end of its output is all
+  its caller reads.
+- <The command starts in the root's worktree with a bare environment: the name of the stand, the worktree of the
+  root and of every repository (`EPIC_ROOT`, `EPIC_REPO_<NAME>`) and a folder for the evidence (`EPIC_EVIDENCE`).
+  It runs each service from the worktree it is given, as it is, and loads itself what else it needs, a secret
+  included.>
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
   Taking it down removes all of it.

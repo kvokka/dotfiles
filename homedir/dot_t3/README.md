@@ -46,6 +46,9 @@ work alone; the workflows run on them.
   caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`
   (`coder:expert`, `coder:helper`), Codex's the roles of `codex-coder/agents/`. Codex tells its agents not to pick a
   model in `spawn_agent`, so a role's model is fixed in its file.
+- **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
+  `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
+  harness judges by the rules a coder on the other was given.
 - **Ponytail** runs for the coder and the subagents that write code (`PONYTAIL_SUBAGENT_MATCHER` of each profile);
   the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
 

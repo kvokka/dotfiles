@@ -77,8 +77,8 @@ History is in git.
 - `.pre-commit-lint.yaml` holds the linters, the formatters and the fixers (trailing whitespace, the end of a file).
   It is not a git hook: the gate runs it over the whole repository (`prek run --all-files --config
   .pre-commit-lint.yaml`). A commit that fails it is allowed, and its fixes come between runs: an agent does not
-  spend its context on formatting while it works. The fixers correct what they can by themselves. What they
-  report and could not correct is the next run's work.
+  spend its context on formatting while it works. The fixers correct what they can by themselves, and the review
+  loop commits what they corrected. What they report and could not correct is the next run's work.
 - A check runs in one place: a hook, or a task of the gate, never both.
 - A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- <tool>`, so the
   version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
@@ -105,6 +105,8 @@ History is in git.
   | `build` | the build, where the project has one |
   | `ci` | the gate: all of the above that the project has but the load tests; CI runs this same task |
 
+- <`t3.json` gives the T3 workflows two of these tasks and repeats no command of theirs: its script `ci` is
+  `mise run ci`, and its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree.>
 - The gate is made of subtasks, `ci:<check>`, one per check. It runs every one of them and reports every failure,
   not the first, and the whole has a limit of time.
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
