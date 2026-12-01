@@ -19,8 +19,8 @@ The templates lie next to this file:
 | Template | Becomes | What is in it |
 |---|---|---|
 | [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, comments, checks, commit hooks, tools and dependencies, CI, integrations, interfaces, logs, secrets, data for agents, releasing |
-| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, expensive runs, how tests are written |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets, data for agents, releasing |
+| [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, acceptance, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
@@ -79,8 +79,11 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 - the expensive runs that happen only on request (live models, demos, load tests), and the directories that change
   only on request;
 - whether anybody depends on the product yet: the rule against compatibility holds only until then;
-- whether the product feeds data to agents, writes logs, has parts that exchange data, and whether a part of it is
-  released on its own;
+- whether the product feeds data to agents, writes logs, reads settings, keeps data from one version to the next,
+  has parts that exchange data, and whether a part of it is released on its own;
+- the parts of the product and the area each owns; for a product with no code yet, the edges it will have: the
+  ways in, the external tools, the stores;
+- the budgets of time of the unit, end-to-end and acceptance tests and of the gate;
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;
 - whether the repository is one of a system, which repository is the root, and which area this one owns; in the
@@ -98,6 +101,11 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   difference for the owner.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
+- `docs/architecture.md` gets the map of the parts: as the code has them, or, for a product with no code yet, as
+  the owner named them. Where the code does not follow the boundaries of the rules, the report says where: the
+  skill moves no code.
+- `docs/acceptance.md` gets the criteria the project's goal gives, numbered, each with the check that shows it or
+  the word that none does yet. A criterion the owner did not state goes to `assumptions.md`.
 - In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
   repositories`, the map: each repository and the one area it owns, the same repositories under the same names as
   in `epic.json`. It names who owns the infrastructure and where that is applied from. Its glossary holds the terms
