@@ -1,6 +1,6 @@
 ---
 name: house-rules
-description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository; in the root of a new system, once for all of its repositories.
+description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share; for a product with no code yet, also its goal in PRD.md, from the owner's idea. Run by hand, once per repository; in the root of a new system, once for all of its repositories.
 disable-model-invocation: true
 ---
 
@@ -83,7 +83,8 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   only on request;
 - whether anybody depends on the product yet: the rule against compatibility holds only until then;
 - whether the product feeds data to agents, writes logs, reads settings, keeps data from one version to the next,
-  has parts that exchange data, and whether a part of it is released on its own;
+  has parts that exchange data, and whether a part of it is released on its own; for a product with no code yet,
+  which of these it will have;
 - the parts of the product and the area each owns; for a product with no code yet, the edges it will have: the
   ways in, the external tools, the stores;
 - the budgets of time of the unit, end-to-end and acceptance tests and of the gate;
@@ -97,7 +98,14 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 ## 3. Write the files
 
 - Fill each `<placeholder>` with the project's real command, path or name. A rule or a section in `<...>` that has
-  nothing to apply to here is left out, not kept "for later"; one that applies loses the brackets.
+  nothing to apply to here is left out, not kept "for later"; one that applies loses the brackets. In a product
+  with no code yet, a section stays for what the owner says the product will have: its rules hold from the first
+  code of that kind.
+- A product with no code yet gets its goal written down first, in `PRD.md` at the top of the repository (of the
+  root, in a system): what the product is for, who uses it, what they do with it and what it leaves out. It comes
+  from the owner's idea, however short. What the idea does not say is filled in and not asked: it is marked
+  there as assumed and listed in `assumptions.md`, for the owner to correct. `docs/overview.md` and the criteria
+  of `docs/acceptance.md` follow from it, and it is the `goal` of the T3 workflow `program`.
 - This is an install of documents: it moves no tool, edits no CI and invents no command. A project without
   `mise.toml`, or with another tool manager, gets mise only when the owner agrees; until then the rules name the
   commands the project really has. Where its hooks, tasks or CI differ from the rules, the report names the
