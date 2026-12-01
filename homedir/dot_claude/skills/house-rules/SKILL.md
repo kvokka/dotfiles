@@ -1,6 +1,6 @@
 ---
 name: house-rules
-description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository.
+description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share. Run by hand, once per repository; in the root of a new system, once for all of its repositories.
 disable-model-invocation: true
 ---
 
@@ -49,7 +49,10 @@ in its `epic.json`) and holds what they share. The documents are then of two kin
 | a repository's own | `docs/` and `docs/agents/` of every repository, the root included | what this repository is, its rules, its decisions and assumptions |
 | shared | `docs/system/` of the root, and nowhere else | `overview.md`: what the system is, the repositories and the area each owns, the terms that cross repositories; `rules.md`: what holds in every repository |
 
-- The skill runs in each repository, and each gets the pointer and `docs/agents/` like any project.
+- A system is set up from its root. One run there writes the root's documents and then, in the checkout of each
+  repository of the map, that repository's own (the pointer and `docs/agents/`, like any project), from the one
+  round of the owner's answers. From then on a repository's documents are its own and change with it. A
+  repository that joins later gets a run of its own.
 - In the root it also writes `docs/system/`. What is the root's alone stays in the root's own documents: a shared
   document holds nothing that only one repository needs.
 - In any other repository it writes no shared document. The pointer names the root and where its checkout is, and

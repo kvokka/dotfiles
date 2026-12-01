@@ -60,9 +60,10 @@ History is in git.
 - A check or a test that has nothing to check fails and names what is missing: an absent fixture, tool or input, an
   empty report. It never skips and never passes.
 - The linters and formatters of the language run with their defaults: <rumdl for Markdown, Biome and fallow for
-  TypeScript, ruff and ty for Python, rustfmt and clippy for Rust>. A rule switched off carries its reason where it
-  is switched off; a suppression on one line names the rule and the reason. A warning fails the gate, and every
-  diagnostic the gate reports is fixed, those present before your work too.
+  TypeScript, ruff and ty for Python, rustfmt and clippy for Rust, `terraform fmt` and `terraform validate` for
+  Terraform>. A rule switched off carries its reason where it is switched off; a suppression on one line names
+  the rule and the reason. A warning fails the gate, and every diagnostic the gate reports is fixed, those
+  present before your work too.
 - The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
   print left behind.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
