@@ -89,6 +89,8 @@ History is in git.
   a timer.
 - An update of such a tool is accepted by the tests of its contract, and the supported range in the documents widens
   only on that evidence.
+- A step that creates something outside the repository (an issue, a pull request, a resource, a release) may run
+  twice and makes nothing twice: it looks for what it made before it creates.
 
 ## <Interfaces between parts>
 
@@ -104,7 +106,20 @@ History is in git.
 <When the product writes logs:> a log entry is one structured record in the shape of the OpenTelemetry log model:
 a severity, a body that is the same text every time that line is written, and attributes for what varies (an id, a
 count, an outcome). Nothing is interpolated into the body. An entry written inside a request carries its trace and
-span ids, and an entry of a failure carries the exception. Logs an agent reads reach it converted to TOON.
+span ids, and an entry of a failure carries the exception. Every signal names its service, the version of it and
+the environment it runs in. Logs an agent reads reach it converted to TOON.
+
+## <Secrets>
+
+<When the product needs credentials:>
+
+- A secret is a key in `<the store of secrets>`, and the name of the key is the environment variable its consumer
+  reads.
+- An agent adds the key and the code that reads it, never the value, and does not decrypt the store or print a
+  secret.
+- A key the owner has not filled is a question to the owner: no placeholder value is invented.
+- A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not
+  protect what was already read.
 
 ## <Data for agents>
 

@@ -16,8 +16,13 @@ repository are in `docs/agents/`. This file is a pointer: read what the task nee
 | Run or write tests | `docs/agents/rules-tests.md` |
 | Write documentation, name a thing | `docs/agents/rules-docs.md` |
 | Change a behaviour, a setting or an interface | `docs/agents/decisions.md` (the owner's, not revisited) and `docs/agents/assumptions.md` (may change, with a recorded reason) |
+| <Touch what crosses this repository: a neighbour, an interface between repositories, a shared check> | <`<root>/docs/system/overview.md` (who owns what) and `<root>/docs/system/rules.md`> |
 
 A big reference is read by section: `grep -n '^##' <file>`, then that section.
+
+<This repository is one of the system <system> and owns <its area>. The root of the system is the repository
+`<root>`, checked out beside this one: `"$(git rev-parse --path-format=absolute --git-common-dir)/../<../root>"`,
+from a worktree as well. Under an epic the task names the root's worktree: read that one.>
 
 ## Main
 
@@ -25,6 +30,8 @@ A big reference is read by section: `grep -n '^##' <file>`, then that section.
   change: where the document states an owner's decision the code is wrong, otherwise the document is.
 - **Do no more than asked.** New work comes from the owner. No stubs and no code "for later"; less code is better.
   A defect you find on the way is fixed in the same change and reported; a feature beyond the request is not built.
+- <**This repository only.** A task changes this repository and no other. What a neighbour has to do is a request
+  to it, never an edit of yours there.>
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
 - **The gate is `mise run ci`, and it runs between your runs**: in the review loop and in CI. While you work, run
   only the unit tests your change may affect. Lint and formatting are not your loop: the gate fixes and reports them.
@@ -34,7 +41,8 @@ A big reference is read by section: `grep -n '^##' <file>`, then that section.
   errors, CI, commits. Reports and questions to the owner are in <the owner's language>.
 - **The owner.** A choice you may make is made and told to the owner; it does not stop the work, and finishing the
   work does not make it the owner's. A question is for what no choice of yours settles, and reads on its own: what is
-  at stake and what the options are. An issue, a pull request or a run is named by its full URL, not by `#<number>`.
+  at stake and what the options are. Questions are numbered, and the numbers go on through the session. An issue, a
+  pull request or a run is named by its full URL, not by `#<number>`.
 
 ## Tools and context
 
@@ -47,5 +55,6 @@ A big reference is read by section: `grep -n '^##' <file>`, then that section.
 <Work goes in `<default branch>`. | Work goes in a branch and a pull request against `<default branch>`.> A commit
 is one finished change. Hooks are not bypassed (`--no-verify`). Uncommitted changes you did not make are someone's
 work: they are not reverted, stashed or committed without a word. No secrets and no absolute paths of a developer's
-machine go into the repository.
+machine go into the repository. <The checkout of the repository stays on `<default branch>`: a branch lives in a
+`git worktree`.>
 ```

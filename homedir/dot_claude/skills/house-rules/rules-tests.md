@@ -48,6 +48,10 @@
 - An integration is tested against the real thing where that runs locally. A fake stands in only for what is
   unavailable, costly or has to fail on demand: it is scripted or replays real recordings, and does nothing the real
   system does not do. A test asserts the behaviour of the component, not the script of its fake.
+- A fake, a generated client or an interface that is only planned does not show that the parts work together: that
+  is shown on the parts assembled.
+- <What a user sees is checked as it renders: a claim about a page needs a look at the page, not only at its code.>
+- <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
 - A test waits for an event, not for time. A flaky test is a defect, fixed by its cause and never by a longer timeout.
 - The test runner runs the files in a random order and prints the seed. A suite that fails in one order only has a
   test that leaves state behind: that test puts it back, and no seed is pinned.
