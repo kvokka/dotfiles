@@ -24,9 +24,15 @@
 
 ## Kinds of tests
 
-- End-to-end and acceptance tests weigh the most: they show that the system works assembled and did not break.
-  Unit tests show one piece, and are the fast loop of development.
-- The two are run apart (`test:unit`, `test:e2e`), so the loop of development never waits for the whole system.
+- End-to-end and acceptance tests carry the weight: they run the scenarios a user goes through, on the product
+  assembled, and hold its behaviour. A behaviour is covered there first.
+- A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
+  and corrected, code whose intent a test has to explain or hold in place. No share of covered lines is a goal, and
+  no test is written to raise one.
+- A test is a signal to its reader: what it holds matters, or is so on purpose, however odd it looks. A test that
+  holds nothing anyone needs weakens that signal and is not written.
+- The two kinds are run apart (`test:unit`, `test:e2e`), so the loop of development never waits for the whole
+  system.
 
 ## <Expensive runs>
 
@@ -44,7 +50,8 @@
 ## How tests are written
 
 - A user path that changes has an end-to-end or acceptance test; one that has none gets it in the same change.
-- A fixed defect gets a test that fails on the code before the fix and passes after it.
+- A fixed defect gets a test that fails on the code before the fix and passes after it. A behaviour the owner
+  corrected gets a test that holds the correction.
 - An integration is tested against the real thing where that runs locally. A fake stands in only for what is
   unavailable, costly or has to fail on demand: it is scripted or replays real recordings, and does nothing the real
   system does not do. A test asserts the behaviour of the component, not the script of its fake.
