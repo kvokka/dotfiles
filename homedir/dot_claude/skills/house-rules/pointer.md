@@ -11,6 +11,8 @@ repository are in `docs/agents/`. This file is a pointer: read what the task nee
 | Task | Read |
 |---|---|
 | Understand the project | `docs/overview.md`: one page, with the glossary |
+| Find the part a task changes, add a part or an interface | `docs/architecture.md`: the parts and their boundaries |
+| See what is done and what a check holds | `docs/acceptance.md`: the criteria, numbered |
 | Find a document | `docs/README.md`: the map |
 | Write or review code | `docs/agents/rules-code.md` |
 | Run or write tests | `docs/agents/rules-tests.md` |

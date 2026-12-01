@@ -4,7 +4,8 @@
 
 - Write only what the asked result needs. No stubs and no code "for later": no empty implementation, no
   not-implemented marker, no unused parameter, field, flag or extension point for a future feature, no
-  generalization over a single case.
+  generalization over a single case. The one exception is an interface at
+  [a boundary of the product](#parts-and-boundaries).
 - A defect of the existing code that you find on the way is fixed in the same change and named in the report. A
   repair is not work beyond the request; a new feature is.
 - No mechanism without a use: every function, setting, dependency and exported name serves work that exists today.
@@ -15,6 +16,37 @@
 - <While the owner holds that nobody depends on the product yet:> nothing is kept for compatibility. What is retired
   is removed whole, code and documents in one change, with no transition layer; a user who still writes the old form
   gets one line that names the new one.
+
+## Parts and boundaries
+
+- The product is built of parts (<a crate, a package, a member of the workspace>), and each owns one area: no area
+  belongs to two. `docs/architecture.md` holds the map: each part, the area it owns, what to read about it.
+- A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
+  store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
+  layers inside, and is not split because it grew.
+- The core holds what the product does, and names no edge: no vendor, tool, transport or frontend. What it needs
+  from outside it declares as an interface, which an edge implements.
+- The interfaces and the types that cross them are a part of their own, the contract. The edges and the test
+  doubles depend on the contract and never on the core: each of them builds without it.
+- A frontend (an HTTP API, a CLI, an MCP server) is an edge over the one core. It translates its protocol and
+  decides nothing.
+- The core keeps mechanisms. Policy (when to retry, what to refuse) lives in the configuration.
+- One place names the concrete implementations: the root of the build, in one table. A new implementation is a new
+  part and one row there.
+- A part needs nothing of the repository around it but the dependencies it declares, and has its own README and
+  tests: moving it to a repository of its own changes only how it is declared.
+- The gate checks the boundaries; they are not kept by agreement: which part may depend on which, that the core
+  names no edge, that no exported name and no dependency is unused. An operation one part must own (starting a
+  process, the network, the clock) is denied by the linter everywhere else.
+- Each interface has one suite of contract tests, which every implementation of it passes. The test doubles are a
+  part of their own, which is not shipped.
+- A new product starts with its skeleton: the thinnest path through every part, with its end-to-end test, the gate
+  and CI, before any part grows. It shows that the boundaries hold before anything is built on them.
+- A task names the part it changes. It is worked on with that part and the contract: the rest is not read for it.
+
+This is more code at the start, and the one place where code is written before a second case: an interface at an
+edge has one implementation, and its test double is the second. It buys that a part is understood and changed
+alone. Inside a part everything stays under [Less code](#less-code).
 
 ## Comments
 
@@ -31,6 +63,8 @@ History is in git.
   TypeScript, ruff and ty for Python, rustfmt and clippy for Rust>. A rule switched off carries its reason where it
   is switched off; a suppression on one line names the rule and the reason. A warning fails the gate, and every
   diagnostic the gate reports is fixed, those present before your work too.
+- The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
+  print left behind.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
   excluded from the hooks by its exact path. Hand-written files keep every check.
 
@@ -43,7 +77,8 @@ History is in git.
 - `.pre-commit-lint.yaml` holds the linters, the formatters and the fixers (trailing whitespace, the end of a file).
   It is not a git hook: the gate runs it over the whole repository (`prek run --all-files --config
   .pre-commit-lint.yaml`). A commit that fails it is allowed, and its fixes come between runs: an agent does not
-  spend its context on formatting while it works.
+  spend its context on formatting while it works. The fixers correct what they can by themselves. What they
+  report and could not correct is the next run's work.
 - A check runs in one place: a hook, or a task of the gate, never both.
 - A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- <tool>`, so the
   version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
@@ -65,10 +100,16 @@ History is in git.
   | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook |
   | `test:unit` | the unit tests |
   | `test:e2e` | the end-to-end and acceptance tests |
+  | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | `.pre-commit-lint.yaml` over the whole repository |
   | `build` | the build, where the project has one |
-  | `ci` | the gate: all of the above that the project has; CI runs this same task |
+  | `ci` | the gate: all of the above that the project has but the load tests; CI runs this same task |
 
+- The gate is made of subtasks, `ci:<check>`, one per check. It runs every one of them and reports every failure,
+  not the first, and the whole has a limit of time.
+- The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
+  runs from outside: the CI of the forge, an application that reviews a pull request with agents of its own. What
+  those report is feedback of the gate like the rest: the next run's work.
 - `<docs/guide/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
 - A dependency is at its latest release when added, by the package manager with no version given, and the lock file
   is in git. No update without a reason; an update is a commit of its own.
@@ -78,6 +119,18 @@ History is in git.
 - What CI takes from outside (an action, an image) is pinned by a tag or a commit SHA, never by a branch.
 - A workflow grants the least `permissions` it needs, every job has a `timeout-minutes`, and a new push cancels the
   run it supersedes (`concurrency` with `cancel-in-progress`).
+
+## Errors
+
+- An error says in one line what failed and what its reader does next.
+- An error is not swallowed: it is handled where something can be done about it, or it reaches the user. No empty
+  handler, and no default value in place of a failure.
+
+## Security
+
+- Input is checked where it crosses a boundary of trust (a request, a file, the answer of an external tool), by the
+  part that receives it. Inside that boundary data is trusted and not checked again.
+- The gate checks the dependencies against the known vulnerabilities.
 
 ## <Integrations>
 
@@ -91,6 +144,8 @@ History is in git.
   only on that evidence.
 - A step that creates something outside the repository (an issue, a pull request, a resource, a release) may run
   twice and makes nothing twice: it looks for what it made before it creates.
+- The product checks its environment in one place (<the command `doctor`>): the tools it needs and the access it
+  has. No other command asks whether a tool is installed: it calls the tool and passes its error on.
 
 ## <Interfaces between parts>
 
@@ -102,6 +157,18 @@ History is in git.
 - A consumer derives its types and clients from that description and never copies a shape by hand.
 - An interface has a version from its first commit, stated in its description. One version is served and read: an
   older one is supported only on the owner's word.
+
+## <Configuration>
+
+<When the product reads settings:>
+
+- A setting has one home. A second file or source of settings needs the owner's decision.
+- An unknown key is an error of loading that names the key. It is never ignored.
+
+## <Persistent state>
+
+<When the product keeps data from one version to the next:> a change to the shape of the stored data comes with its
+migration, in the same change. The migration is tested on data the version before wrote.
 
 ## <Logs>
 

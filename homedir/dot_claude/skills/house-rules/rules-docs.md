@@ -5,6 +5,8 @@
 | Document | What is in it |
 |---|---|
 | `docs/overview.md` | one page: what the project is, what shapes it, the glossary, what it leaves out and why |
+| `docs/architecture.md` | the parts of the product: the area each owns, which depends on which, the path of a request through them |
+| `docs/acceptance.md` | the criteria the product is accepted by, numbered, each with the check that shows it |
 | `docs/README.md` | the map: every document and what is in it |
 | the guides and references | how to use the product, how it works inside |
 | `docs/agents/` | the rules of work on the repository |

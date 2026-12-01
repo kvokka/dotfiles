@@ -14,6 +14,9 @@
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - The suite and each test have a time limit in the configuration of the test runner; a test that reaches it fails.
+- Each kind of test has a budget of time of its own (the unit tests, the end-to-end tests, the acceptance tests),
+  set where its runner is configured and listed in `<docs/guide/development.md>`. A kind that runs over its budget
+  fails the gate.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
   explicit limit: the tool's own timeout or `timeout <seconds> <command>`. A limit that fired is a finding: write
   down what hung, and do not repeat the command without a limit.
@@ -33,6 +36,19 @@
   holds nothing anyone needs weakens that signal and is not written.
 - The two kinds are run apart (`test:unit`, `test:e2e`), so the loop of development never waits for the whole
   system.
+- A load test is a kind of its own (`test:load`). It is never an acceptance test and shows no criterion: it runs
+  only when the owner asks, and never in the gate.
+
+## Acceptance
+
+- `docs/acceptance.md` lists the criteria the product is accepted by, derived from its goal: numbered, one outcome
+  each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
+  did not state is recorded as an [assumption](assumptions.md).
+- A criterion names the automatic check that shows it (a scenario of `test:e2e`). One that has no check yet says
+  so, and is not done.
+- The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
+- A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
+- A report of the acceptance tests has a line for every criterion, run or not.
 
 ## <Expensive runs>
 
@@ -61,6 +77,7 @@
 - <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
 - <A way in made for tests (a login for an automated caller, a test endpoint) exists only in the build of the test
   stand. The ordinary build has no such path at all, and the description of the interface does not name it.>
+- Code takes the time from a clock it is given, and a test moves that clock: it does not sleep.
 - A test waits for an event, not for time. A flaky test is a defect, fixed by its cause and never by a longer timeout.
 - The test runner runs the files in a random order and prints the seed. A suite that fails in one order only has a
   test that leaves state behind: that test puts it back, and no seed is pinned.
