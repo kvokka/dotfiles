@@ -1,0 +1,104 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "agent_buffer_font_size": 16.0,
+  "git_panel": {
+    "group_by": "staging"
+  },
+  "cli_default_open_behavior": "new_window",
+  "auto_install_extensions": {
+    "terraform": true,
+    "toml": true,
+    "git-firefly": true,
+    "dockerfile": true,
+    "codebook": true,
+    "harper": true,
+    "html": true,
+  },
+  "terminal": {
+    "font_size": 16.0,
+    "font_family": "MesloLGS NF",
+  },
+  "telemetry": {
+    "diagnostics": true,
+    "metrics": false,
+  },
+  "project_panel": {
+    "dock": "left",
+    "git_status": true,
+  },
+  "outline_panel": {
+    "dock": "left",
+    "git_status": true,
+  },
+  "agent": {
+    "commit_message_model": {
+      "provider": "openai-subscribed",
+      "model": "gpt-6-luna",
+      "enable_thinking": false,
+    },
+    "enabled": true,
+    "button": true,
+    "favorite_models": [
+      {
+        "provider": "openai-subscribed",
+        "model": "gpt-6.1-terra",
+        "enable_thinking": true,
+        "effort": "medium",
+      },
+      {
+        "provider": "openai-subscribed",
+        "model": "gpt-6.2-sol",
+        "enable_thinking": true,
+        "effort": "medium",
+      },
+      {
+        "provider": "openai-subscribed",
+        "model": "gpt-6.2-astra",
+        "enable_thinking": true,
+        "effort": "medium",
+      },
+      {
+        "provider": "openai-subscribed",
+        "model": "gpt-6-luna",
+        "enable_thinking": true,
+        "effort": "medium",
+      },
+    ],
+    "model_parameters": [],
+  },
+  "tabs": {
+    "git_status": true,
+  },
+  "minimap": {
+    "show": "always",
+  },
+  "autosave": "on_focus_change",
+  "buffer_font_fallbacks": ["Hack Nerd Font", "Menlo", "Monaco", "Courier New"],
+  "buffer_font_family": "MesloLGS NF",
+  "file_types": {
+    "markdown": ["*.mdc"],
+    "plaintext": [".config/mise/micerc.toml", "**/dot_config/mise/micerc.toml"],
+    "helm-template": ["charts/*.yaml", "charts/*.yml"],
+  },
+  "show_whitespaces": "all",
+  "ensure_final_newline_on_save": true,
+  "remove_trailing_whitespace_on_save": false,
+  "format_on_save": "on",
+  "soft_wrap": "editor_width",
+  "tab_size": 2,
+  "base_keymap": "VSCode",
+  "ui_font_size": 17.0,
+  "buffer_font_size": 16.0,
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "Ayu Dark",
+  },
+}
