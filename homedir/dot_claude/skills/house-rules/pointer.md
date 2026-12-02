@@ -56,7 +56,7 @@ from a worktree as well. Under an epic the task names the root's worktree: read 
 
 <Work goes in `<default branch>`. | Work goes in a branch and a pull request against `<default branch>`.> A commit
 is one finished change. Hooks are not bypassed (`--no-verify`). Uncommitted changes you did not make are someone's
-work: they are not reverted, stashed or committed without a word. No secrets and no absolute paths of a developer's
-machine go into the repository. A file git ignores is not disposable: no `git clean` and no deleting by a pattern
+work: they are not reverted, stashed or committed without a word. No secret goes into the repository but encrypted in
+its store, and no absolute path of a developer's machine. A file git ignores is not disposable: no `git clean` and no deleting by a pattern
 for a clean tree. <The checkout of the repository stays on `<default branch>`: a branch lives in a `git worktree`.>
 ```
