@@ -86,8 +86,8 @@ an update of those plugins needs no approval. A plugin that is not installed is 
 untrusted all the same, Codex is not started: the session fails with `codex-trusted: codex is not started` and the
 cause on stderr. Fix the cause, or trust the hooks by hand with `CODEX_HOME=~/.t3/codex-coder codex`, then `/hooks`.
 
-- The trust lives in `[hooks.state]` of `codex-coder/config.toml`, which `codex-trusted` writes. The config template
-  pins none: pinned hashes go stale with the next plugin update. So a chezmoi apply drops the trust, the next start
-  writes it again, and `chezmoi diff` shows those entries in between.
+- The trust lives in `[hooks.state]` of `codex-coder/config.toml`, which `codex-trusted` writes. The config is a
+  chezmoi modify-template that pins none (pinned hashes go stale with the next plugin update) and keeps the entries
+  it finds, so a chezmoi apply leaves the trust in place.
 - A plugin from another marketplace goes into `config.toml` (the marketplace and the plugin) and its marketplace into
   `CODEX_TRUSTED_MARKETPLACES`; without the latter, its hooks wait for an approval in `/hooks`.

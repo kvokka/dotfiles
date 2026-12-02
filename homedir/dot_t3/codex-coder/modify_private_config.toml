@@ -1,3 +1,4 @@
+{{- /* chezmoi:modify-template */ -}}
 # CODEX_HOME of the T3 provider instance codex-coder: the host's provider and model, plus kvokka-harness-plugins.
 model = "gpt-6.2-sol"
 model_context_window = 600_000
@@ -32,16 +33,6 @@ memories = false
 max_threads = 15
 max_depth = 2
 
-{{ $codex_active_repos := list
-  "proj/work"
-  ".dotfiles"  -}}
-
-{{ range $codex_active_repos -}}
-[projects."/home/ubuntu/proj/work/{{ . }}"]
-trust_level = "trusted"
-
-{{ end }}
-
 [marketplaces.kvokka-harness-plugins]
 source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
@@ -70,3 +61,14 @@ source = "https://github.com/DietrichGebert/ponytail.git"
 
 [plugins."ponytail@ponytail"]
 enabled = true
+{{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
+       rewrites the file without asking. The projects listed here are trusted on top. */ -}}
+{{- $cur := fromToml .chezmoi.stdin -}}
+{{- $projects := dig "projects" dict $cur -}}
+{{- range list "proj/work" ".dotfiles" }}{{ $_ := set $projects (joinPath $.chezmoi.homeDir .) (dict "trust_level" "trusted") }}{{ end -}}
+{{- range $path, $v := $projects }}
+[projects.{{ $path | quote }}]
+{{ toToml $v }}{{ end -}}
+{{- range $hook, $v := dig "hooks" "state" dict $cur }}
+[hooks.state.{{ $hook | quote }}]
+{{ toToml $v }}{{ end -}}
