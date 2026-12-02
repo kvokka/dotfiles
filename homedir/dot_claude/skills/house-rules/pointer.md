@@ -18,13 +18,15 @@ repository are in `docs/agents/`. This file is a pointer: read what the task nee
 | Run or write tests | `docs/agents/rules-tests.md` |
 | Write documentation, name a thing | `docs/agents/rules-docs.md` |
 | Change a behaviour, a setting or an interface | `docs/agents/decisions.md` (the owner's, not revisited) and `docs/agents/assumptions.md` (may change, with a recorded reason) |
-| <Touch what crosses this repository: a neighbour, an interface between repositories, a shared check> | <`<root>/docs/system/overview.md` (who owns what) and `<root>/docs/system/rules.md`> |
+| <Any task> | <`<root>/docs/system/rules.md` and `<root>/docs/system/overview.md` (who owns what): they bind every task here> |
+| <Work of a kind the system keeps rules for: a secret, a shared check, the stand, ...> | <the topic of `<root>/docs/system/rules/` whose line `When:` it comes under: `grep -m1 '^When:' <root>/docs/system/rules/*.md`> |
 
 A big reference is read by section: `grep -n '^##' <file>`, then that section.
 
 <This repository is one of the system <system> and owns <its area>. The root of the system is the repository
 `<root>`, checked out beside this one: `"$(git rev-parse --path-format=absolute --git-common-dir)/../<../root>"`,
-from a worktree as well. Under an epic the task names the root's worktree: read that one.>
+from a worktree as well. Under an epic the task holds the rules of the system it comes under, and the topics it
+does not hold are read in the root's worktree it names.>
 
 ## Main
 

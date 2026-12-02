@@ -24,7 +24,8 @@ The templates lie next to this file:
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
-| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | who owns what, what several repositories need, a task and its repository, the root, acceptance, shared rules and checks, secrets and access, infrastructure, the stand, checkouts |
+| [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | what binds every task: who owns what, what several repositories need, a task and its repository, the root, acceptance, shared rules, checkouts |
+| [rules-system-topics.md](rules-system-topics.md) | `docs/system/rules/<topic>.md`, one per section, in the root of a system only | what binds work of one kind, each with its line `When:`: shared checks, secrets and access, infrastructure, the stand |
 
 ## What stays outside
 
@@ -47,7 +48,7 @@ in its `epic.json`) and holds what they share. The documents are then of two kin
 | Kind | Where | What is in it |
 |---|---|---|
 | a repository's own | `docs/` and `docs/agents/` of every repository, the root included | what this repository is, its rules, its decisions and assumptions |
-| shared | `docs/system/` of the root, and nowhere else | `overview.md`: what the system is, the repositories and the area each owns, the terms that cross repositories; `rules.md`: what holds in every repository |
+| shared | `docs/system/` of the root, and nowhere else | `overview.md`: what the system is, the repositories and the area each owns, the terms that cross repositories; `rules.md`: what binds every task in every repository; `rules/<topic>.md`: what binds work of one kind, from its line `When:` |
 
 - A system is set up from its root. One run there writes the root's documents and then, in the checkout of each
   repository of the map, that repository's own (the pointer and `docs/agents/`, like any project), from the one
@@ -57,7 +58,10 @@ in its `epic.json`) and holds what they share. The documents are then of two kin
   document holds nothing that only one repository needs.
 - In any other repository it writes no shared document. The pointer names the root and where its checkout is, and
   `docs/overview.md` names the area this repository owns, in the words of the map.
-- A rule the owner gives for every repository goes to `docs/system/rules.md` under a heading of its own. A decision
+- A rule the owner gives for every repository goes to `docs/system/rules.md` under a heading of its own, or, when it
+  binds only work of one kind, to the topic of `docs/system/rules/` for that kind (a new one, with its `When:`
+  line, when none fits). The T3 workflow `epic` puts `rules.md` and `overview.md` whole into every task, and a
+  topic into the tasks its architect names for it. A decision
   of the owner for the whole system is recorded in the root's `decisions.md`, which links there.
 
 ## 1. Read the project

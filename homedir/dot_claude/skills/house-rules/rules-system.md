@@ -1,7 +1,9 @@
 # System rules
 
-What holds in every repository of <system>. These rules and [the overview](overview.md) are written in the root,
-`<root>`, and read from there: no repository keeps a copy.
+What holds for every task in every repository of <system>. These rules, [the overview](overview.md) and the topics
+of [`rules/`](rules/), each binding the work its line `When:` names, are written in the root, `<root>`, and read
+from there: no repository keeps a copy. <Under an epic they come in the task: these and the overview whole, a topic
+whole when the architect gives it to the task.>
 
 ## Who owns what
 
@@ -72,77 +74,13 @@ What holds in every repository of <system>. These rules and [the overview](overv
 
 - A rule or a fact that holds across repositories is written once, in `docs/system/` of the root. A repository
   links to it and does not retell it in its own files.
+- A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
+  topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
+  root needs is in the root's own `docs/agents/`, not here.
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
   A repository's document that contradicts a shared rule is the one corrected. Between two documents of equal
   standing no order of precedence is invented: it is a question to the owner.
-
-## Shared checks
-
-- A check that has to give the same answer in several repositories lives once, in the root. Each repository calls
-  it there and holds no copy, and no workflow restates its rule.
-- What differs between repositories is an input of the check. A call that gives none fails: it does not skip.
-- A repository holds the workflows it runs and calls no workflow of another repository.
-
-## Secrets and access
-
-- <The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of
-  its own. The rules of the store are in that repository's `docs/agents/rules-code.md`.>
-- A credential a task needs is a task of the store's repository, for its structure: the line of the inventory, the
-  mirror. The owner putting in its value is a question at the root, never a criterion of a task's acceptance.
-- A new environment variable comes in one change with the code that reads it, in the repository of its consumer.
-- CI reads another repository of the system by one read-only identity, through one shared action. The identity of a
-  service is never that one.
-- A request for more access is a question to the owner, unless the root's `decisions.md` already holds the owner's
-  answer to it.
-
-## <Infrastructure>
-
-<When the system runs on resources of its own (a cloud, servers):>
-
-- Infrastructure is code, and a layer of the system like any other: every resource is described in a repository and
-  changed through it. Work on it is routine, given and done as tasks like the rest, not a one-off by hand.
-- [The overview](overview.md) says who owns the infrastructure and where it is applied from. A service owns the code
-  of its own resources, in its repository. What the system shares is in `<the root | the infrastructure repository>`.
-- It is applied from that one place, by the commands of its code, which an agent runs like any other. Nothing is
-  changed in a console. <What has to be done by hand is a closed list in `<document>`.>
-- The gate checks the code without applying it: its format and its validity. Applying it is the step of the
-  stand.
-- It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
-  Nothing it needs exists only in a console or on one machine.
-- A secret the infrastructure code passes on stays out of its state and its plans. Its identities need no key: CI is
-  trusted by the provider through OIDC, and no key of a service account exists.
-- What assembles the system (an environment) names each service by a commit, never by a branch.
-
-## <The stand>
-
-<When the system is brought up whole (after the work of an epic):>
-
-- What the system must do is held by end-to-end tests, in the repository that owns the behaviour. The stand holds
-  nothing: it is where the report of the work is gathered and where the cause of a failure is found.
-- QA is the gathering of that report, not manual testing: it walks the criteria as a user would and records what
-  the running system shows, in pictures and recordings, for the architect and the owner. What it finds is feedback.
-  What has to hold from then on gets an end-to-end test in the repository that owes the fix.
-- One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
-  `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
-- <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
-  state of its own, and taking it down destroys what it applied.>
-- Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
-  addresses and the logins. Code is prepared for that: what a deployment needs is in the command, not in an
-  instruction to its caller. The command prints the addresses and the logins last: the end of its output is all
-  its caller reads.
-- <The command starts in the root's worktree with a bare environment: the name of the stand, the worktree of the
-  root and of every repository (`EPIC_ROOT`, `EPIC_REPO_<NAME>`) and a folder for the evidence (`EPIC_EVIDENCE`).
-  It runs each service from the worktree it is given, as it is, and loads itself what else it needs, a secret
-  included.>
-- A stand carries synthetic data only: no data and no credential of production reaches it.
-- A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
-  carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
-  Taking it down removes all of it.
-- A stand that shows a failure is not taken down and built again for a guess: it goes as it is to the architect,
-  who finds the cause on it before any fix is given.
-- The command returns when the system answers from outside (a health check, the first page), not when its own steps
-  have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
 
 ## Checkouts
 
