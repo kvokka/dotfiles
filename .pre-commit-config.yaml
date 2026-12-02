@@ -7,7 +7,7 @@ repos:
       - id: check-added-large-files
       - id: check-yaml
       - id: check-toml
-        exclude: ^homedir/dot_config/mise/miserc.toml$
+        exclude: ^homedir/(dot_config/mise/miserc\.toml|.*/modify_[^/]*\.toml)$  # chezmoi modify-templates
       - id: mixed-line-ending
       - id: end-of-file-fixer
       - id: trailing-whitespace

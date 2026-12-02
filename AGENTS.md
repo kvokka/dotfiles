@@ -54,7 +54,7 @@ This file holds the rules an agent must not miss and points to where the details
 - A hook shared by Claude Code, Codex and agy lists each client's tool name in its matcher (`Bash|run_command`). OpenCode takes no command hooks; the fw:init template brings dcg's own OpenCode plugin.
 - agy takes a PreToolUse hook that prints nothing as a deny, so a hook that stays silent on agy's input gets the matcher `Bash`, never `run_command`.
 - dcg's hook self-heal is off (`self_heal_hook = false` in `homedir/dot_config/dcg/config.toml`): on every call dcg would register itself in `~/.claude/settings.json` and guard every session again.
-- After `~/.codex/hooks.json` changes, Codex skips the changed hooks until they are approved once in Codex; then copy its new `[hooks.state]` entries into `homedir/dot_codex/private_config.toml.tmpl`.
+- After `~/.codex/hooks.json` changes, Codex skips the changed hooks until they are approved once in Codex. Both Codex configs (`homedir/dot_codex/modify_private_config.toml`, `homedir/dot_t3/codex-coder/modify_private_config.toml`) are chezmoi modify-templates: an apply keeps the `[projects]` and `[hooks.state]` tables Codex writes there, so they are never copied into the source.
 
 ## T3 Code
 

@@ -1,3 +1,4 @@
+{{- /* chezmoi:modify-template */ -}}
 suppress_unstable_features_warning = true # stub default_mode_request_user_input
 model = "gpt-6.2-sol"
 model_context_window = 600_000
@@ -68,14 +69,14 @@ enabled = true
 
 [plugins."t3-run-card@loop-manager"]
 enabled = true
-
-{{ $codex_active_repos := list
-  "proj/work"
-  "proj/work/loop-manager"
-  ".dotfiles"  -}}
-
-{{ range $codex_active_repos -}}
-[projects."/home/ubuntu/proj/work/{{ . }}"]
-trust_level = "trusted"
-
-{{ end }}
+{{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
+       rewrites the file without asking. The projects listed here are trusted on top. */ -}}
+{{- $cur := fromToml .chezmoi.stdin -}}
+{{- $projects := dig "projects" dict $cur -}}
+{{- range list "proj/work" "proj/work/loop-manager" ".dotfiles" }}{{ $_ := set $projects (joinPath $.chezmoi.homeDir .) (dict "trust_level" "trusted") }}{{ end -}}
+{{- range $path, $v := $projects }}
+[projects.{{ $path | quote }}]
+{{ toToml $v }}{{ end -}}
+{{- range $hook, $v := dig "hooks" "state" dict $cur }}
+[hooks.state.{{ $hook | quote }}]
+{{ toToml $v }}{{ end -}}
