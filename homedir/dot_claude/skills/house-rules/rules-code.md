@@ -79,7 +79,8 @@ History is in git.
 [prek](https://github.com/j178/prek) runs the hooks, from two files:
 
 - `.pre-commit-config.yaml` is the git hook, and holds only the guards: what must never enter a commit (secrets by
-  gitleaks, private keys, large files, merge markers). A guard changes no file.
+  gitleaks, private keys, large files, merge markers, <the check of the [secret store](#secret-store)>). A guard
+  changes no file.
 - `.pre-commit-lint.yaml` holds the linters, the formatters and the fixers (trailing whitespace, the end of a file).
   It is not a git hook: the gate runs it over the whole repository (`prek run --all-files --config
   .pre-commit-lint.yaml`). A commit that fails it is allowed, and its fixes come between runs: an agent does not
@@ -127,6 +128,11 @@ History is in git.
 - What CI takes from outside (an action, an image) is pinned by a tag or a commit SHA, never by a branch.
 - A workflow grants the least `permissions` it needs, every job has a `timeout-minutes`, and a new push cancels the
   run it supersedes (`concurrency` with `cancel-in-progress`).
+- <Where CI reads the [secret store](#secret-store):> it decrypts by its OIDC identity and holds no secret of its
+  own. Each value is registered as a mask before it reaches the environment of a step.
+- <Where runners are shared:> only the workspace is fresh. A step that writes state outside it (a credential helper,
+  the configuration of git or of a CLI) removes its own earlier entries first, and never writes a credential into
+  the name of a key, where a newer entry cannot replace it.
 
 ## Errors
 
@@ -190,17 +196,67 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
 
 <When the product needs credentials:>
 
-- A secret is a key in `<the store of secrets>`, and the name of the key is the environment variable its consumer
-  reads.
-- An agent adds the key and the code that reads it, never the value, and does not decrypt the store or print a
-  secret.
-- A key the owner has not filled is a question to the owner: no placeholder value is invented.
-- <Where the store is in this repository:> the gate checks it: every value is encrypted, and no decrypted copy lies
-  in the tree.
+- A secret is a value that opens something beyond a developer's machine. A value of local development (the password
+  of a local database, a key a test double accepts) opens nothing and is no secret: it is plain text in the
+  repository, named as a value of development.
+- What grants nothing by itself is no secret either (the id of an application, the name of an organization, the
+  public key of a recipient, the name of a KMS key): it stays in the code, where a reviewer reads it in a diff.
+- No secret is made where an identity will do. Where a platform proves who calls (OIDC, workload identity), the
+  access is granted to that identity and no key is created. <The gate checks that no key of a service account
+  exists.>
+- A credential has one use: the identity of a service is not borrowed by CI or by another service.
+- The name of a secret is the environment variable its consumer reads, everywhere: in the store, in a secret
+  manager, in the code. No table maps one name to another.
+- A secret reaches a command through its environment or through a file removed when the command exits, never as an
+  argument: the arguments of a process are readable on its machine, and the output of a run may be published.
+- Nothing of a secret is shown: not in a log, a report, an evidence or a command quoted, and not the prefix, the
+  length or a digest of it. No command prints a whole environment. A child process gets the credentials it is given
+  by name, not the environment of its parent.
 - An access that is refused is not widened to make the command pass. The report names who called and which right is
   missing, and the request for it goes to whoever gave the task.
 - A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not
   protect what was already read.
+- <A product that runs on a developer's machine only keeps no store: what it needs of a developer's own account (the
+  key of a provider) it reads from a variable, `<docs/guide/development.md>` says where to get it, and the developer
+  keeps it outside the repository (fnox is the default).>
+
+## <Secret store>
+
+<When the product runs in a cloud, the CI that deploys it included:>
+
+- Every credential the deployed product and its automation need is a key in one store, encrypted with SOPS and
+  committed in `<repository>` under `secrets/`. No secret lives in source or in the settings of a forge: no Actions
+  secret and no Actions variable.
+- The store is set up with the skeleton: `.sops.yaml`, a directory per scope, `secrets/README.md`, an inventory per
+  directory and the check of the store. The owner gets the list of the values to put in.
+- A directory is a scope. `.sops.yaml` encrypts it to that scope's KMS key and to two offline age recipients, which
+  the owner holds, so the store is read without the cloud too. A right to decrypt is granted on one scope's key,
+  never on all.
+- A file holds one consumer's values, one flat `NAME: value` line each. A value that spans lines travels in
+  base64, so a value can be masked as a whole. A store file has no comments: SOPS encrypts them too.
+- `secrets/README.md` describes the layout and is the runbook: reading, changing and rotating a value, adding a
+  recipient. `secrets/<scope>/inventory.toml` names for every key its file, its consumer, the root that publishes it,
+  where the owner takes the value and the command that puts it in, the date it was put and how long it may stand.
+- The values are the owner's alone. The identity an agent works with holds no right to decrypt: no grant on a KMS
+  key and no age identity on its machine. What decrypts is the environment the product runs in (CI by its OIDC
+  identity, a runtime through the cloud's secret manager) and the owner. An agent runs no `sops` and changes no
+  file of the store: the store is where the owner grants access, and an agent that reaches for it stops there.
+- An agent adds the line of the inventory and the code that reads the key; the owner puts the value in by that
+  line's instruction. Until then the check fails and names the key and the instruction: the work waits for the
+  owner, and no placeholder value is invented.
+- Each consumer decrypts for itself, and the check of the store needs no private key. It is a guard of the git hook:
+  every value is encrypted, the store and the inventories agree both ways, each file is encrypted to
+  exactly the recipients `.sops.yaml` declares, no decrypted copy lies in the tree. It warns 30 days before a value
+  must be rotated and fails after. Whether a value is right is a question to the owner.
+- A value is checked for its form before it is delivered. The refusal names the key, the file, what the value has to
+  be, the command that makes it and the command that puts it in the store, and nothing of the value itself. These
+  checks have unit tests: what a deployment refuses is shown without one.
+- Infrastructure code carries a value and never keeps it: it comes in through an ephemeral variable and leaves
+  through a write-only attribute, so the state and the plans hold none. A wiring that would keep it is wrong.
+- A runtime that cannot decrypt reads a copy in the cloud's secret manager: one root mirrors a file, one secret per
+  key, named after the key. A rotation is visible in the plan.
+- A leaked identity that decrypts the store means every credential the store holds is replaced at its provider: git
+  keeps the old ciphertext.
 
 ## <Data for agents>
 

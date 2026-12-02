@@ -19,7 +19,7 @@ The templates lie next to this file:
 | Template | Becomes | What is in it |
 |---|---|---|
 | [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets, data for agents, releasing |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets and their store, data for agents, releasing |
 | [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, acceptance, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
@@ -82,6 +82,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 - the expensive runs that happen only on request (live models, demos, load tests), and the directories that change
   only on request;
 - whether anybody depends on the product yet: the rule against compatibility holds only until then;
+- whether the product runs in a cloud: its secrets are then a SOPS store, with a KMS key per scope and the owner's
+  two age recipients, and the owner gets the list of the values to put in; one that runs on a developer's machine
+  only keeps no store;
 - whether the product feeds data to agents, writes logs, reads settings, keeps data from one version to the next,
   has parts that exchange data, and whether a part of it is released on its own; for a product with no code yet,
   which of these it will have;

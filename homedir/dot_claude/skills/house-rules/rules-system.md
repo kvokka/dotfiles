@@ -87,7 +87,12 @@ What holds in every repository of <system>. These rules and [the overview](overv
 ## Secrets and access
 
 - <The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of
-  its own.>
+  its own. The rules of the store are in that repository's `docs/agents/rules-code.md`.>
+- A credential a task needs is a task of the store's repository, for its structure: the line of the inventory, the
+  mirror. The owner putting in its value is a question at the root, never a criterion of a task's acceptance.
+- A new environment variable comes in one change with the code that reads it, in the repository of its consumer.
+- CI reads another repository of the system by one read-only identity, through one shared action. The identity of a
+  service is never that one.
 - A request for more access is a question to the owner, unless the root's `decisions.md` already holds the owner's
   answer to it.
 
@@ -105,7 +110,8 @@ What holds in every repository of <system>. These rules and [the overview](overv
   stand.
 - It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.
   Nothing it needs exists only in a console or on one machine.
-- A secret the infrastructure code passes on stays out of its state and its plans.
+- A secret the infrastructure code passes on stays out of its state and its plans. Its identities need no key: CI is
+  trusted by the provider through OIDC, and no key of a service account exists.
 - What assembles the system (an environment) names each service by a commit, never by a branch.
 
 ## <The stand>
@@ -129,6 +135,7 @@ What holds in every repository of <system>. These rules and [the overview](overv
   root and of every repository (`EPIC_ROOT`, `EPIC_REPO_<NAME>`) and a folder for the evidence (`EPIC_EVIDENCE`).
   It runs each service from the worktree it is given, as it is, and loads itself what else it needs, a secret
   included.>
+- A stand carries synthetic data only: no data and no credential of production reaches it.
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
   Taking it down removes all of it.
