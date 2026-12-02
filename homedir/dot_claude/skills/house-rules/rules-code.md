@@ -64,11 +64,13 @@ History is in git.
 - A rule a script can check is checked by a script in the gate, not left to the review.
 - A check or a test that has nothing to check fails and names what is missing: an absent fixture, tool or input, an
   empty report. It never skips and never passes.
-- The linters and formatters of the language run with their defaults: <rumdl for Markdown, Biome and fallow for
-  TypeScript, ruff and ty for Python, rustfmt and clippy for Rust, `terraform fmt` and `terraform validate` for
-  Terraform>. A rule switched off carries its reason where it is switched off; a suppression on one line names
-  the rule and the reason. A warning fails the gate, and every diagnostic the gate reports is fixed, those
-  present before your work too.
+- The linters and formatters of the language run with every rule they carry, not only the recommended set: <rumdl
+  for Markdown, Biome and fallow for TypeScript, ruff (`select = ["ALL"]`) and ty for Python, rustfmt and clippy for
+  Rust, `terraform fmt` and `terraform validate` for Terraform>. A rule is switched off, or suppressed on a line,
+  only with the owner's word: an agent that finds one in its way proposes it with the reason, since the need is
+  often a sign that the code went the wrong way. A rule switched off carries its reason where it is switched off; a
+  suppression on one line names the rule and the reason. A warning fails the gate, and every diagnostic the gate
+  reports is fixed, those present before your work too.
 - The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
   print left behind.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
@@ -104,7 +106,7 @@ History is in git.
 
   | Task | What it runs |
   |---|---|
-  | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook |
+  | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
   | `test:unit` | the unit tests |
   | `test:e2e` | the end-to-end and acceptance tests |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
