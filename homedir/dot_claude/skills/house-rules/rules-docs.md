@@ -17,8 +17,14 @@
   nothing. A statement that needs its source links to it.
 - Behaviour that changes is changed in `docs/` in the same commit.
 - A fact is written in one place, next to what it describes; every other document links to it and does not retell it.
-- A document is written so that an update edits only the line it changes: no count of the items of a list ("three
-  options:"), no sentence that restates what a list or a table beside it already says.
+- A document is written so that an update edits only the line it changes: no sentence that restates what a list or
+  a table beside it already says.
+- A document, a comment or a prompt carries no label of the state it describes: no version or tag of the thing it
+  documents ("the code, version 10", "as of v2"), no count of the items it goes on to list ("three options:", "the
+  four hooks"). The text says what is there now: the version is in the code and the count is the list. A label of
+  this kind tells a reader nothing and is one more place to edit with every change, which no search finds. A
+  version is named only where behaviour depends on it (a tool whose older release lacks what the project uses), at
+  the one place that enforces it.
 - An edit does not weaken a statement because that was easier: a statement goes when the behaviour went, and "must"
   does not become "may".
 - A guarantee a document states names the test that shows it, or says that none does yet.

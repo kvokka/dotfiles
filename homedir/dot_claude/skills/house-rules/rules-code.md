@@ -80,7 +80,7 @@ History is in git.
 
 ## Commit hooks
 
-[prek](https://github.com/j178/prek) runs the hooks, from two files:
+[prek](https://github.com/j178/prek) runs the hooks, from these files:
 
 - `.pre-commit-config.yaml` is the git hook, and holds only the guards: what must never enter a commit (secrets by
   gitleaks, private keys, large files, merge markers, <the check of the [secret store](#secret-store)>). A guard
