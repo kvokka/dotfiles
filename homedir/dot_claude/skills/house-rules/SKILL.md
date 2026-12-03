@@ -24,6 +24,7 @@ The templates lie next to this file:
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
+| [bootstrap.md](bootstrap.md) | `docs/guide/bootstrap.md`, for a product that runs in a cloud, in the repository of its infrastructure | the closed list of what the owner does by hand: the account of the cloud, the age keys, the first apply, the first value |
 | [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | what binds every task: who owns what, what several repositories need, a task and its repository, the root, acceptance, shared rules, checkouts |
 | [rules-system-topics.md](rules-system-topics.md) | `docs/system/rules/<topic>.md`, one per section, in the root of a system only | what binds work of one kind, each with its line `When:`: shared checks, secrets and access, infrastructure, the stand |
 
@@ -86,9 +87,14 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 - the expensive runs that happen only on request (live models, demos, load tests), and the directories that change
   only on request;
 - whether anybody depends on the product yet: the rule against compatibility holds only until then;
-- whether the product runs in a cloud: its secrets are then a SOPS store, with a KMS key per scope and the owner's
-  two age recipients, and the owner gets the list of the values to put in; one that runs on a developer's machine
-  only keeps no store;
+- whether the product runs in a cloud, which provider and which account (a project of GCP, say): its secrets are
+  then a SOPS store, with a KMS key per scope and the owner's two age recipients, on infrastructure code that CI
+  applies; one that runs on a developer's machine only keeps no store. For a product in a cloud also:
+  - the public keys of the owner's two age recipients (`age1...`), or the word that the owner makes them by
+    [the bootstrap](bootstrap.md) first;
+  - every credential the product will need, each with the place the owner takes it from: what its CI and its
+    deployment use, what its services read at runtime, what the stand of an epic needs (a key of a live model, a
+    login for the tests). Asked now, they are known before the first code that reads them;
 - whether the product feeds data to agents, writes logs, reads settings, keeps data from one version to the next,
   has parts that exchange data, and whether a part of it is released on its own; for a product with no code yet,
   which of these it will have;
@@ -121,6 +127,13 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   script `ci` gets the command of the gate, and its script `setup`, with `runOnWorktreeCreate`, the task that makes
   a checkout ready, once the project has that task: a script that fails there stops the run that made the worktree.
   In a product with no code yet `ci` names the gate before it exists: the first round of the skeleton builds it.
+- A product that runs in a cloud gets, in the repository that holds its infrastructure, the start of its store:
+  `docs/guide/bootstrap.md` from [bootstrap.md](bootstrap.md), and `secrets/<scope>/inventory.toml` with a line for
+  every credential the owner named, a scope per consumer (CI, a service, the stand). The rest of the store, the
+  infrastructure code under it and the task `infra:bootstrap` are the first step of the skeleton, which
+  `docs/acceptance.md` holds as a criterion: the owner puts in the first value, the check of the store passes, and a
+  smoke test shows that each consumer's identity holds the right to decrypt its scope, with nothing decrypted. The
+  report names the steps of the bootstrap that wait for the owner.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
 - `docs/architecture.md` gets the map of the parts: as the code has them, or, for a product with no code yet, as
@@ -148,9 +161,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 
 Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI (in a product
 with no code yet, it is a task of the table of `rules-code.md`, which the skeleton builds), `t3.json` parses as
-strict JSON, and no `<placeholder>` is left. In the root of a system, `epic.json` and the map name the same
-repositories. In a repository of a system, the path the pointer gives for the root holds its
-`docs/system/rules.md`; where it does not yet, the report says that the root is to be set up first.
+strict JSON, every `inventory.toml` parses as TOML, and no `<placeholder>` is left. In the root of a system,
+`epic.json` and the map name the same repositories. In a repository of a system, the path the pointer gives for the
+root holds its `docs/system/rules.md`; where it does not yet, the report says that the root is to be set up first.
 
 Commit the result as one change by the project's branch flow. Report which rules were left out and why, which rules
 of the project were kept, and what waits for the owner.
