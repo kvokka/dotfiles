@@ -66,11 +66,13 @@ History is in git.
   empty report. It never skips and never passes.
 - The linters and formatters of the language run with every rule they carry, not only the recommended set: <rumdl
   for Markdown, Biome and fallow for TypeScript, ruff (`select = ["ALL"]`) and ty for Python, rustfmt and clippy for
-  Rust, `terraform fmt` and `terraform validate` for Terraform>. A rule is switched off, or suppressed on a line,
-  only with the owner's word: an agent that finds one in its way proposes it with the reason, since the need is
-  often a sign that the code went the wrong way. A rule switched off carries its reason where it is switched off; a
-  suppression on one line names the rule and the reason. A warning fails the gate, and every diagnostic the gate
-  reports is fixed, those present before your work too.
+  Rust, `terraform fmt` and `terraform validate` for Terraform>. A rule in the way is first a sign that the code
+  went the wrong way: the code changes. A rule is switched off, or suppressed on a line, only where no code could
+  satisfy it here (two rules that exclude each other, a rule for a framework the project lacks, a shape a tool
+  demands). That is an assumption, not a question: it is listed in [assumptions.md](assumptions.md) for the owner
+  to confirm, and the work goes on. A rule switched off carries its reason where it is switched off; a suppression
+  on one line names the rule and the reason. A warning fails the gate, and every diagnostic the gate reports is
+  fixed, those present before your work too.
 - The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
   print left behind.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
