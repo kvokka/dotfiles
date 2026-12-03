@@ -44,7 +44,7 @@ into the project:
 ## A system of repositories
 
 Several repositories may make one system. One of them is its root: it names the others (for the T3 workflow `epic`,
-in its `epic.json`) and holds what they share. The documents are then of two kinds:
+in its `epic.json`) and holds what they share. The documents are then of these kinds:
 
 | Kind | Where | What is in it |
 |---|---|---|
