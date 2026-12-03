@@ -25,6 +25,10 @@ This file holds the rules an agent must not miss and points to where the details
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
 - CI smoke checks are `mise --version`, `mise bootstrap status`, `~/.local/share/mise/shims/chezmoi --version`, and `~/.local/share/mise/shims/chezmoi data`.
 
+## Asking The Owner
+
+- Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
+
 ## Verification
 
 - Repo-local pre-commit config is `.pre-commit-config.yaml`; run hooks with:
@@ -64,7 +68,7 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
 - `homedir/dot_t3/claude-coder/settings.json` is strict JSON: Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
 - The `expert` and `helper` subagents keep the same text in `homedir/dot_t3/claude-coder/plugin/agents/` and `homedir/dot_t3/codex-coder/agents/`. `CACHE_WARM_TTL` stays equal to each profile's real prompt cache lifetime.
-- The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change. Raise a workflow's `version` when its body changes; a change of `lib/` needs a restart of the `t3` daemon.
+- The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change. Raise a workflow's `version` when its body changes; a change of `lib/` needs a restart of the `t3` daemon. Never keep a copy of an old version (a second file, a list of versions): T3 takes the change only once no run of the old version is unfinished, so name those runs for the owner and how to start each again ("Changing the workflows" in `homedir/dot_t3/workflows/epic/README.md`).
 - The skills `epic` and `review-loop` start runs from a chat; `homedir/dot_claude/skills/` and `homedir/dot_agents/skills/` hold the same text.
 
 ## Local Dev Compose
