@@ -37,7 +37,7 @@
     "conventional-commits@kvokka-harness-plugins": true,
     "context-budget@kvokka-harness-plugins": true,
     "shell-tools@kvokka-harness-plugins": true,
-    "agent-mail@kvokka-harness-plugins": true,
+    "agent-mail@kvokka-harness-plugins": false,
     "cache-warm@kvokka-harness-plugins": true
   },
   "extraKnownMarketplaces": {

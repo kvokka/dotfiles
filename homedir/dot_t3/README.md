@@ -34,7 +34,8 @@ have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`, 
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail. A variable a plugin reads
+- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `agent-mail`: the
+  sessions of a workflow work alone and have no one to write to. A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
   comma is enough) and runs the session on the user settings alone.
