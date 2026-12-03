@@ -43,9 +43,11 @@ does not hold are read in the root's worktree it names.>
   not a condition of "done".
 - **Language.** The product is in <English>: code, identifiers, comments, documentation, messages of the CLI and of
   errors, CI, commits. Reports and questions to the owner are in <the owner's language>.
-- **The owner.** A choice you may make is made and told to the owner; it does not stop the work, and finishing the
-  work does not make it the owner's. A question is for what no choice of yours settles, and reads on its own: what is
-  at stake and what the options are. Questions are numbered, and the numbers go on through the session. An issue, a
+- **The owner.** A choice you may make is made, listed in `docs/agents/assumptions.md` with its reason and told to
+  the owner; it does not stop the work, and finishing the work does not make it the owner's. The owner's decision
+  outweighs it: an assumption of an agent before you is a guess you may replace with a reason, a decision is not. A
+  question is only for what stops the work: a decision no choice of yours settles, or what only the owner can give
+  (a secret, an access). It reads on its own: what is at stake and what the options are. Questions are numbered, and the numbers go on through the session. An issue, a
   pull request or a run is named by its full URL, not by `#<number>`.
 
 ## Tools and context

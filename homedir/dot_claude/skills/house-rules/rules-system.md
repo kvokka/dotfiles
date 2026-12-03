@@ -80,7 +80,7 @@ whole when the architect gives it to the task.>
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
   A repository's document that contradicts a shared rule is the one corrected. Between two documents of equal
-  standing no order of precedence is invented: it is a question to the owner.
+  standing no order of precedence is invented: the reading taken meanwhile is an assumption, listed for the owner.
 
 ## Checkouts
 
