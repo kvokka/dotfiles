@@ -50,8 +50,10 @@ When: work on a resource the system runs on, or on the code that describes or ap
   changed through it. Work on it is routine, given and done as tasks like the rest, not a one-off by hand.
 - [The overview](../overview.md) says who owns the infrastructure and where it is applied from. A service owns the code
   of its own resources, in its repository. What the system shares is in `<the root | the infrastructure repository>`.
-- It is applied from that one place, by the commands of its code, which an agent runs like any other. Nothing is
-  changed in a console. <What has to be done by hand is a closed list in `<document>`.>
+- It is applied from that one place by CI, wherever it runs, by an identity of its own: no person's login applies
+  it, and nothing is changed in a console. What the owner does by hand, once, before CI can apply (the account of the
+  cloud, the age keys, the first apply) is the closed list of `docs/guide/bootstrap.md` in
+  `<the root | the infrastructure repository>`.
 - The gate checks the code without applying it: its format and its validity. Applying it is the step of the
   stand.
 - It is built to move: the code alone brings the whole of it up on other hardware, at least at the same provider.

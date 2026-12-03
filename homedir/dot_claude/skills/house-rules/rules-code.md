@@ -112,6 +112,7 @@ History is in git.
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | `.pre-commit-lint.yaml` over the whole repository |
   | `build` | the build, where the project has one |
+  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
   | `ci` | the gate: all of the above that the project has but the load tests; CI runs this same task |
 
 - <`t3.json` gives the T3 workflows two of these tasks and repeats no command of theirs: its script `ci` is
@@ -229,8 +230,14 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
 - Every credential the deployed product and its automation need is a key in one store, encrypted with SOPS and
   committed in `<repository>` under `secrets/`. No secret lives in source or in the settings of a forge: no Actions
   secret and no Actions variable.
-- The store is set up with the skeleton: `.sops.yaml`, a directory per scope, `secrets/README.md`, an inventory per
-  directory and the check of the store. The owner gets the list of the values to put in.
+- The store is the first step of the skeleton: `.sops.yaml`, a directory per scope, `secrets/README.md`, the check
+  of the store and the infrastructure code it stands on (the bucket of the state, a KMS key per scope, the identity
+  CI is trusted by). The inventories come before it, with the credentials the owner named when the project
+  started. The step is done when the owner has put in the first value and a smoke test shows that each consumer's
+  identity holds the right to decrypt its scope, with nothing decrypted.
+- CI applies the infrastructure, wherever it runs, by an identity of its own: no person's login applies it. The
+  owner's applies it once, before CI can: the closed list of [the bootstrap](../guide/bootstrap.md) says how, and
+  everything not on it is code.
 - A directory is a scope. `.sops.yaml` encrypts it to that scope's KMS key and to two offline age recipients, which
   the owner holds, so the store is read without the cloud too. A right to decrypt is granted on one scope's key,
   never on all.
