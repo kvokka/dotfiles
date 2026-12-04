@@ -38,6 +38,11 @@
 - `CLAUDE.md` holds what changes a decision in any task, and the pointers. Detail lives in the document next to what
   it describes, and its pointer says when to read it: a file name alone is no reason to open a file.
 - A document opens with one line that says what is in it.
+- A document an agent reads holds rules and what the project is, not what a session ran into while it worked (a
+  command a tool refused, a check that failed for a reason outside the task). A list of such findings is read by
+  every session after and looked through by none: it only grows. What the code cannot show at the place it bites is
+  [a comment](rules-code.md#comments) there. A trap of the tools is told in the session's report<: in a review
+  loop as `til` of its result, and the loop shows the next sessions the traps that repeat>.
 - A rule stays with its exception, and a term with its definition. A document is split where a reader needs one
   part without the other, never because it grew long.
 
