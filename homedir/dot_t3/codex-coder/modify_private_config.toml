@@ -38,7 +38,7 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."dcg@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."conventional-commits@kvokka-harness-plugins"]
 enabled = true

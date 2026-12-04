@@ -33,7 +33,7 @@
   "enabledPlugins": {
     "ponytail@ponytail": true,
     "telemetry@builtin": false,
-    "dcg@kvokka-harness-plugins": true,
+    "dcg@kvokka-harness-plugins": false,
     "conventional-commits@kvokka-harness-plugins": true,
     "context-budget@kvokka-harness-plugins": true,
     "shell-tools@kvokka-harness-plugins": true,
