@@ -10,7 +10,8 @@ if [[ -z $DOCKER_SOCK_OWNED && $GITHUB_ACTIONS != "true" && $CI != "true" && -f 
 fi
 export EDITOR="nvim"
 {{- else }}
-export EDITOR="code -w"
+export EDITOR="zed --wait"
+export VISUAL="zed --wait"
 {{- end }}
 export MY_CLI_LLM_PROXY_HOST={{ .my_cli_llm_proxy.host | quote }}
 export MY_CLI_LLM_PROXY_URL={{ .my_cli_llm_proxy.url | quote }}
