@@ -4,13 +4,14 @@
 
 | When | What | Command |
 |---|---|---|
-| while you work | the unit tests your change may affect | `mise run test:unit -- <filter>` |
-| between runs: the review loop, CI | **the gate**: lint, the unit, end-to-end and acceptance tests | `mise run ci` |
+| while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- <filter>`, `mise run test:acceptance -- <filter>` |
+| between runs: the review loop, CI | **the gate**: lint, the unit and acceptance tests | `mise run ci` |
+| when the system is put together, or the owner asks | the end-to-end tests, where the project has them | `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
-- While you work you run the unit tests your change may affect, and fix what they show. You do not run the gate: it
-  runs between runs, and what it finds on your commit is the next run's work. A red commit may reach the review; the
-  reviewer reads why.
+- While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are
+  fast enough to run as you go. You do not run the gate: it runs between runs, and what it finds on your commit is
+  the next run's work. A red commit may reach the review; the reviewer reads why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
@@ -18,10 +19,18 @@
 - You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
   not make is handed over, not waited for: in a review loop you name it in `checks` of your result, and the loop
   makes it between the runs.
-- The suite and each test have a time limit in the configuration of the test runner; a test that reaches it fails.
-- Each kind of test has a budget of time of its own (the unit tests, the end-to-end tests, the acceptance tests),
-  set where its runner is configured and listed in `<docs/guide/development.md>`. A kind that runs over its budget
-  fails the gate.
+- Time is a budget. The gate runs on every round of work, so a slow test is paid for again each round, and a test
+  too slow to run while you work is no help while you work. Two variables of the project's environment set the
+  budget, and the test runner, the gate, CI and the review loop all read them:
+
+  | Variable | Default | What it limits |
+  |---|---|---|
+  | `TEST_BUDGET_SECONDS` | `20` | one test of the gate: a test that reaches it fails |
+  | `CI_BUDGET_SECONDS` | `300` | the whole gate: a run that reaches it is stopped, and is red |
+
+  `mise.toml` sets one (`[env]`) only where the project departs from the default. The budget is the owner's: an
+  agent never raises it. Work that does not fit makes the tests faster, or tells the owner what does not fit and
+  why.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
   explicit limit: the tool's own timeout or `timeout <seconds> <command>`. A limit that fired is a finding: write
   down what hung, and do not repeat the command without a limit.
@@ -32,15 +41,23 @@
 
 ## Kinds of tests
 
-- End-to-end and acceptance tests carry the weight: they run the scenarios a user goes through, on the product
-  assembled, and hold its behaviour. A behaviour is covered there first.
+- Acceptance tests carry the weight: they run the scenarios a user goes through and hold the product's behaviour.
+  A behaviour is covered there first. An acceptance test knows the product from inside: it assembles the product
+  in its own process, drives it through its ways in (the handler of a request, a command), holds the clock, and
+  gives it a double for everything outside it. So a scenario takes as long as its code takes, not as long as a
+  deployment.
+- An end-to-end test runs the product as it is deployed: its real processes, with the real tools and services
+  around it. It is for what nothing cheaper shows: a feature that crosses several repositories and needs the
+  whole system up, or what has to be checked and has no other check. It is slow, so it is never in the gate and
+  never the first cover of a behaviour: a scenario an acceptance test can hold is not written as an end-to-end
+  test.
 - A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
   and corrected, code whose intent a test has to explain or hold in place. No share of covered lines is a goal, and
   no test is written to raise one.
 - A test is a signal to its reader: what it holds matters, or is so on purpose, however odd it looks. A test that
   holds nothing anyone needs weakens that signal and is not written.
-- The two kinds are run apart (`test:unit`, `test:e2e`), so the loop of development never waits for the whole
-  system.
+- The kinds are run apart (`test:unit`, `test:acceptance`, `test:e2e`), so the loop of development never waits for
+  the whole system.
 - A load test is a kind of its own (`test:load`). It is never an acceptance test and shows no criterion: it runs
   only when the owner asks, and never in the gate.
 
@@ -49,8 +66,8 @@
 - `docs/acceptance.md` lists the criteria the product is accepted by, derived from its goal: numbered, one outcome
   each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
   did not state is recorded as an [assumption](assumptions.md).
-- A criterion names the automatic check that shows it (a scenario of `test:e2e`). One that has no check yet says
-  so, and is not done.
+- A criterion names the automatic check that shows it (a scenario of `test:acceptance`). One that has no check yet
+  says so, and is not done.
 - The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
 - A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
 - A report of the acceptance tests has a line for every criterion, run or not.
@@ -70,20 +87,32 @@
 
 ## How tests are written
 
-- A user path that changes has an end-to-end or acceptance test; one that has none gets it in the same change.
+- A user path that changes has an acceptance test; one that has none gets it in the same change.
 - A fixed defect gets a test that fails on the code before the fix and passes after it. A behaviour the owner
   corrected gets a test that holds the correction.
-- An integration is tested against the real thing where that runs locally. A fake stands in only for what is
-  unavailable, costly or has to fail on demand: it is scripted or replays real recordings, and does nothing the real
-  system does not do. A test asserts the behaviour of the component, not the script of its fake.
+- An integration is tested against the real thing where that runs locally within the limit of a test (a database,
+  a file system). A fake stands in for what does not: what is remote, costs money, takes long (a build, a
+  deployment, a cloud) or has to fail on demand. It is scripted from the documentation of the real thing or
+  replays recordings of it, and does nothing the real thing does not do. A test asserts the behaviour of the
+  component, not the script of its fake.
+- The real thing behind a fake is relied on to work as its documentation says: no test here shows that a container
+  engine runs containers or that an infrastructure tool applies a plan. When a release of it works otherwise, the
+  product and the fake are brought to that release.
 - A fake, a generated client or an interface that is only planned does not show that the parts work together: that
   is shown on the parts assembled.
 - <What a user sees is checked as it renders: a claim about a page needs a look at the page, not only at its code.>
 - <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
 - <A way in made for tests (a login for an automated caller, a test endpoint) exists only in the build of the test
   stand. The ordinary build has no such path at all, and the description of the interface does not name it.>
-- Code takes the time from a clock it is given, and a test moves that clock: it does not sleep.
+- Code takes the time from a clock it is given, and a test moves that clock. Every wait of the product reads it: a
+  lifetime, an interval, a retry, a timeout, a schedule. A test never sleeps and never waits for real time to
+  pass; code that a test could cover only by waiting is changed until the test can move its time.
 - A test waits for an event, not for time. A flaky test is a defect, fixed by its cause and never by a longer timeout.
+- A run of the tests is quiet: a passing test prints its result and its time, and nothing else. Debug output (a
+  `print`, a `console.log`, a dump) is taken out before the commit, the product's own logs are captured and shown
+  only for a test that fails, and a warning (of the compiler, of the runner, of a deprecation) is fixed at its
+  cause. The gate's whole output goes to the reviewer and to the next agent: a line of noise there is read by
+  them, or hides the line that matters.
 - The test runner runs the files in a random order and prints the seed. A suite that fails in one order only has a
   test that leaves state behind: that test puts it back, and no seed is pinned.
 - A test keeps away from a developer's real state: the home directory, real configuration, the repository's own

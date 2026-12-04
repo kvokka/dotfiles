@@ -45,7 +45,7 @@ work alone; the workflows run on them.
   `subagentPromptCacheTtl`), 30 minutes for Codex (the API's own, no setting). The `cache-warm` plugin tells the
   agents the lifetime from `CACHE_WARM_TTL` (Codex's `environment` sets 30, Claude takes the plugin's default of 5):
   keep it equal to the real one. In a workflow the plugin's rule is for what only the session can drive (a
-  subagent, a service it probes): a run whose output it would only read (a slow test, a build) it hands to the loop,
+  subagent, a service it probes): a run whose output it would only read (a suite, a build) it hands to the loop,
   which makes it between the sessions (`workflows/review-loop/README.md`, "A round").
 - **Subagents:** each profile has an `expert` on a stronger model and a `helper` on a cheaper one, whose report the
   caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`

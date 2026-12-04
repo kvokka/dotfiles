@@ -100,7 +100,8 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   which of these it will have;
 - the parts of the product and the area each owns; for a product with no code yet, the edges it will have: the
   ways in, the external tools, the stores;
-- the budgets of time of the unit, end-to-end and acceptance tests and of the gate;
+- the budgets of time of a test and of the gate, where they depart from the defaults (`TEST_BUDGET_SECONDS`,
+  `CI_BUDGET_SECONDS`);
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;
 - whether the repository is one of a system, which repository is the root, and which area this one owns; in the
