@@ -13,6 +13,11 @@
   reviewer reads why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
+- The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
+  test did there, and how long it takes, is read in the gate's output, not found out by running it again.
+- You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
+  not make is handed over, not waited for: in a review loop you name it in `checks` of your result, and the loop
+  makes it between the runs.
 - The suite and each test have a time limit in the configuration of the test runner; a test that reaches it fails.
 - Each kind of test has a budget of time of its own (the unit tests, the end-to-end tests, the acceptance tests),
   set where its runner is configured and listed in `<docs/guide/development.md>`. A kind that runs over its budget

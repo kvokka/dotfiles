@@ -34,15 +34,19 @@ have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`, 
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `agent-mail`: the
-  sessions of a workflow work alone and have no one to write to. A variable a plugin reads
+- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `agent-mail` (the
+  sessions of a workflow work alone and have no one to write to) and `dcg` (it judges a command by its words, so it
+  refuses a session its own scratch files, its own containers and a file whose text names a deletion, and an
+  unattended session has no one to ask). A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
   comma is enough) and runs the session on the user settings alone.
 - **A short prompt cache**, to keep cache writes cheap: 5 minutes for Claude (`promptCacheTtl`,
   `subagentPromptCacheTtl`), 30 minutes for Codex (the API's own, no setting). The `cache-warm` plugin tells the
   agents the lifetime from `CACHE_WARM_TTL` (Codex's `environment` sets 30, Claude takes the plugin's default of 5):
-  keep it equal to the real one.
+  keep it equal to the real one. In a workflow the plugin's rule is for what only the session can drive (a
+  subagent, a service it probes): a run whose output it would only read (a slow test, a build) it hands to the loop,
+  which makes it between the sessions (`workflows/review-loop/README.md`, "A round").
 - **Subagents:** each profile has an `expert` on a stronger model and a `helper` on a cheaper one, whose report the
   caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`
   (`coder:expert`, `coder:helper`), Codex's the roles of `codex-coder/agents/`. Codex tells its agents not to pick a
