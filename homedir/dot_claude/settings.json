@@ -7,12 +7,7 @@
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "permissions": {
-    "deny": [
-      "EndConversation",
-      "NotebookEdit",
-      "DesignSync",
-      "Agent(statusline-setup)"
-    ],
+    "deny": ["NotebookEdit", "Agent(statusline-setup)"],
     "defaultMode": "auto"
   },
   "model": "opus",
@@ -44,7 +39,7 @@
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,
     "telemetry@builtin": false,
-    "t3-run-card@loop-manager": true,
+    "t3-run-card@loop-manager": false,
     "loop-manager@loop-manager": false
   },
   "extraKnownMarketplaces": {

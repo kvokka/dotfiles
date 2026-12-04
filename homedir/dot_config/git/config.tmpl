@@ -126,6 +126,9 @@ useRelativePaths = true
 	# bd (beads) refuses to run without it; checked by `gc doctor` beads-role
 	role = maintainer
 
+[safe]
+  directory = {{ .chezmoi.homeDir }}/.dotfiles
+
 {{ if eq .chezmoi.os "darwin" }}
 [filter "plist"]
     clean = plutil -convert xml1 -o - %f
