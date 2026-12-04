@@ -42,11 +42,12 @@
   names no edge, that no exported name and no dependency is unused. An operation one part must own (starting a
   process, the network, the clock) is denied by the linter everywhere else.
 - Each interface has one suite of contract tests, which every implementation of it passes.
-- An edge has a test double only where the real thing cannot run in a test: a remote service of a third party.
-  What runs locally and in CI (a database) is tested as it is, with no double:
+- An edge has a test double only where the real thing cannot run within the limit of a test: a remote service of a
+  third party, a cloud, a tool that builds or deploys. What runs locally within it (a database) is tested as it
+  is, with no double:
   [how tests are written](rules-tests.md#how-tests-are-written). The test doubles are a part of their own, which
   is not shipped.
-- A new product starts with its skeleton: the thinnest path through every part, with its end-to-end test, the gate
+- A new product starts with its skeleton: the thinnest path through every part, with its acceptance test, the gate
   and CI, before any part grows. It shows that the boundaries hold before anything is built on them.
 - A task names the part it changes. It is worked on with that part and the contract: the rest is not read for it.
 
@@ -110,17 +111,18 @@ History is in git.
   |---|---|
   | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
   | `test:unit` | the unit tests |
-  | `test:e2e` | the end-to-end and acceptance tests |
+  | `test:acceptance` | the acceptance tests |
+  | `test:e2e` | the end-to-end tests, where the project has them; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | `.pre-commit-lint.yaml` over the whole repository |
   | `build` | the build, where the project has one |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
-  | `ci` | the gate: all of the above that the project has but the load tests; CI runs this same task |
+  | `ci` | the gate: all of the above that the project has but the end-to-end and load tests; CI runs this same task |
 
 - <`t3.json` gives the T3 workflows two of these tasks and repeats no command of theirs: its script `ci` is
   `mise run ci`, and its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree.>
 - The gate is made of subtasks, `ci:<check>`, one per check. It runs every one of them and reports every failure,
-  not the first, and the whole has a limit of time.
+  not the first, and the whole stops at `CI_BUDGET_SECONDS` ([the budget](rules-tests.md#what-to-run-and-when)).
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
   runs from outside: the CI of the forge, an application that reviews a pull request with agents of its own. What
   those report is feedback of the gate like the rest: the next run's work.

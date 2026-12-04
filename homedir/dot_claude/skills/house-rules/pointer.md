@@ -38,7 +38,7 @@ does not hold are read in the root's worktree it names.>
   to it, never an edit of yours there.>
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
 - **The gate is `mise run ci`, and it runs between your runs**: in the review loop and in CI. While you work, run
-  only the unit tests your change may affect. Lint and formatting are not your loop: the gate fixes and reports them.
+  only the unit and acceptance tests your change may affect. Lint and formatting are not your loop: the gate fixes and reports them.
 - **<The expensive runs> only on the owner's explicit request.** They are not run on your own judgement and are
   not a condition of "done".
 - **Language.** The product is in <English>: code, identifiers, comments, documentation, messages of the CLI and of

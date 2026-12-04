@@ -65,7 +65,7 @@ whole when the architect gives it to the task.>
 
 - The criteria the system is accepted by are the root's [`docs/acceptance.md`](../acceptance.md): numbered, one
   outcome each, as a user checks it on the system running whole.
-- A criterion there names the repositories that own the behaviour. Their end-to-end tests hold it, and each names
+- A criterion there names the repositories that own the behaviour. Their acceptance tests hold it, and each names
   the scenario in its own `docs/acceptance.md`.
 - <An epic is planned, walked by QA and reported by these criteria, under their numbers: its architect adds the
   criteria of its feature there before the work starts.>
