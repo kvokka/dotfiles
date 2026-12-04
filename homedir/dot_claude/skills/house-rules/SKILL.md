@@ -40,6 +40,8 @@ into the project:
 - The T3 workflows `review-loop` and `epic` carry the protocols of the coder and the reviewer: the round, the
   report, what blocks a review, the questions to the owner. What they take from the project (`t3.json`, and in the
   root of a system `epic.json`) is written in [step 3](#3-write-the-files).
+- The traps sessions fall into run after run are the review loop's too: it counts what the coders report and shows
+  the next sessions the ones that repeat, from T3's store. No document of the project collects them.
 
 ## A system of repositories
 

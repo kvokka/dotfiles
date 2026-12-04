@@ -77,6 +77,9 @@ whole when the architect gives it to the task.>
 - A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
   topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
   root needs is in the root's own `docs/agents/`, not here.
+- This file goes whole into every task, so a line here costs every session its reading. What one session ran into
+  while it worked is no shared rule and is not added here: [the documents an agent
+  reads](../agents/rules-docs.md#documents-an-agent-reads) say where it goes.
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
   A repository's document that contradicts a shared rule is the one corrected. Between two documents of equal
