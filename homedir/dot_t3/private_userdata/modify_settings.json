@@ -13,6 +13,10 @@
   mergeOverwrite never overwrites with a false value, so the pinned
   "enabled" false only holds while the UI leaves it off.
 
+  The coder profiles, which the workflows run on, pin "usageAccess": with it
+  unset T3 asks in its UI before it reads their usage and sign-in. The other
+  instances leave the answer to that question.
+
   t3 expands "~" in the --settings of launchArgs, which it reads itself, but
   passes --plugin-dir to Claude as it is, and Claude does not expand it.
 */ -}}
@@ -53,11 +57,13 @@
         "claude-coder" (dict
           "driver" "claudeAgent"
           "displayName" "Claude coder"
+          "usageAccess" "allowed"
           "config" (dict "launchArgs" (printf "--settings ~/.t3/claude-coder/settings.json --plugin-dir %s"
             (joinPath .chezmoi.homeDir ".t3/claude-coder/plugin"))))
         "codex-coder" (dict
           "driver" "codex"
           "displayName" "Codex coder"
+          "usageAccess" "allowed"
           "config" (dict
             "homePath" "~/.t3/codex-coder"
             "binaryPath" "~/.t3/codex-coder/bin/codex-trusted")

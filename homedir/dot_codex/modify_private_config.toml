@@ -69,6 +69,15 @@ enabled = true
 
 [plugins."t3-run-card@loop-manager"]
 enabled = true
+
+# T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
+# MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
+[[hooks.PreToolUse]]
+matcher = "mcp__t3_code__t3_mcp_server_update"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
 {{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
        rewrites the file without asking. The projects listed here are trusted on top. */ -}}
 {{- $cur := fromToml .chezmoi.stdin -}}
@@ -77,6 +86,10 @@ enabled = true
 {{- range $path, $v := $projects }}
 [projects.{{ $path | quote }}]
 {{ toToml $v }}{{ end -}}
-{{- range $hook, $v := dig "hooks" "state" dict $cur }}
+{{- /* The hook above is ours: its hash is of its declaration alone, so it is pinned (a plugin's is not). Change the
+       hook and the hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
+{{- $state := dig "hooks" "state" dict $cur -}}
+{{- $_ := set $state (printf "%s:pre_tool_use:0:0" (joinPath .chezmoi.homeDir ".codex/config.toml")) (dict "trusted_hash" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622") -}}
+{{- range $hook, $v := $state }}
 [hooks.state.{{ $hook | quote }}]
 {{ toToml $v }}{{ end -}}

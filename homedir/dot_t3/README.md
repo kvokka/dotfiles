@@ -92,7 +92,8 @@ untrusted all the same, Codex is not started: the session fails with `codex-trus
 cause on stderr. Fix the cause, or trust the hooks by hand with `CODEX_HOME=~/.t3/codex-coder codex`, then `/hooks`.
 
 - The trust lives in `[hooks.state]` of `codex-coder/config.toml`, which `codex-trusted` writes. The config is a
-  chezmoi modify-template that pins none (pinned hashes go stale with the next plugin update) and keeps the entries
-  it finds, so a chezmoi apply leaves the trust in place.
+  chezmoi modify-template that pins no plugin's hash (it goes stale with the next plugin update) and keeps the entries
+  it finds, so a chezmoi apply leaves the trust in place. It pins the hash of its own hook alone, the one that
+  refuses `t3_mcp_server_update`: that hash changes only with the hook's declaration.
 - A plugin from another marketplace goes into `config.toml` (the marketplace and the plugin) and its marketplace into
   `CODEX_TRUSTED_MARKETPLACES`; without the latter, its hooks wait for an approval in `/hooks`.
