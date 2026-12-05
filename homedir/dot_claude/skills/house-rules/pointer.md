@@ -34,6 +34,11 @@ does not hold are read in the root's worktree it names.>
   change: where the document states an owner's decision the code is wrong, otherwise the document is.
 - **Do no more than asked.** New work comes from the owner. No stubs and no code "for later"; less code is better.
   A defect you find on the way is fixed in the same change and reported; a feature beyond the request is not built.
+- **A fault stays in sight until its cause is fixed.** What shows that something does not work (a message that
+  never came, an empty or wrong output, a red check, an error in a log) is the evidence, and it is left as it is.
+  Making it look right by hand (posting what a broken step lost, rewriting a result, silencing an error, loosening a
+  check) is no repair: it hides the fault from whoever fixes it next. Finding a fault, report it and change nothing
+  around it; repair the cause, or put anything in place of what the fault lost, only when the owner asks for it.
 - <**This repository only.** A task changes this repository and no other. What a neighbour has to do is a request
   to it, never an edit of yours there.>
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
