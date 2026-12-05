@@ -24,7 +24,8 @@ have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`, 
   `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773, and a client pairs with `t3 pair`. `fnox exec`
   gives the server and every agent it starts the secrets of the fnox profile, so a new secret reaches them after
   `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
-  which stops the agent turns under way.
+  which stops the agent turns under way. A restart also retires every unfinished run of a workflow version the files
+  no longer define ("Changing the workflows" in `workflows/epic/README.md`).
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
