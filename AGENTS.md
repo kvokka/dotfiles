@@ -11,6 +11,11 @@ This file holds the rules an agent must not miss and points to where the details
 - `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`, and dcg refuses a force push.
 - The repository's own agent hooks (dcg) are the `fw:init` template's, at the repository root outside the chezmoi source root: `.claude/settings.json`, `.codex/hooks.json` and `.agents/hooks.json` (agy); `.opencode/plugins/dcg-guard.js` and `opencode.json` for OpenCode. Keep them in step with `homedir/dot_config/fw/templates/`.
 
+## A Fault Stays Visible
+
+- What shows that something does not work (a message that never came, an empty or wrong output, a red check, an error in a log, a run's journal) is the evidence, and it is left as it is until its cause is fixed. Making it look right by hand (posting on an issue or a thread what a broken step lost, rewriting a result, silencing an error, loosening a check) is no repair: it hides the fault from whoever fixes it next, and is forbidden.
+- Finding a fault, report it and change nothing around it. Repair the cause, or put anything in place of what the fault lost, only when the owner asks for that in so many words; asked to find out why, you find out and report.
+
 ## Setup And CI
 
 - README install command:
