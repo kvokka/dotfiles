@@ -11,7 +11,8 @@
     "deny": [
       "EndConversation",
       "NotebookEdit",
-      "DesignSync"
+      "DesignSync",
+      "mcp__t3-code__t3_mcp_server_update"
     ],
     "defaultMode": "auto"
   },

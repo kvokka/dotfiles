@@ -7,7 +7,7 @@
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "permissions": {
-    "deny": ["NotebookEdit", "Agent(statusline-setup)"],
+    "deny": ["NotebookEdit", "Agent(statusline-setup)", "mcp__t3-code__t3_mcp_server_update"],
     "defaultMode": "auto"
   },
   "model": "opus",
