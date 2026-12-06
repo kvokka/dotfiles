@@ -51,9 +51,10 @@ whole when the architect gives it to the task.>
 - The root composes the system: it names the repositories and holds what they share (these rules, the map, the
   design, the roadmap, the shared checks). It holds no code of a service.
 - It holds only what two or more repositories need. What one repository needs lives in that repository.
-- <The roadmap (`<docs/roadmap.md>`) is the memory of a program between its milestones: those done, with what
-  each gave and taught, and those ahead. It alone holds a plan and its history, and no other document names a
-  milestone.>
+- <The roadmap (`<docs/roadmap.md>`) is the memory of a program between its milestones: those done, one line
+  each, what still binds the work ahead, and those ahead. It alone holds a plan and its history, and no other
+  document names a milestone. A decision of the owner is recorded in [`decisions.md`](../agents/decisions.md): the
+  roadmap links to the one that bounds a milestone and does not retell it.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
 - <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
   shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
@@ -74,15 +75,16 @@ whole when the architect gives it to the task.>
 
 - A rule or a fact that holds across repositories is written once, in `docs/system/` of the root. A repository
   links to it and does not retell it in its own files.
-- [The overview](overview.md) is the map and nothing else: the repositories and the area each owns, the map of the
-  documents (each with what is in it and when to read it), and the glossary of the terms that cross repositories.
+- [The overview](overview.md) is the map of the system and nothing else: the repositories and the area each owns,
+  and the glossary of the terms that cross repositories. The documents of a repository are listed in its own
+  pointer (`CLAUDE.md`), by its [`rules-docs.md`](../agents/rules-docs.md#documents-an-agent-reads), and not here.
   How a feature works (its messages, the order of its checks, the shapes it exchanges, a walk through it on the
   stand) is never in it, and the history of the milestones is the roadmap's.
 - A feature is described in the documents of the repository that owns it, by that repository's
   [`rules-docs.md`](../agents/rules-docs.md#what-docs-holds) (its `docs/architecture.md`, guides and references),
   in the same change as the behaviour; where the root is the system's only repository, in the root's own `docs/`.
   A feature that crosses repositories is described by each in its part, an interface by the repository that serves
-  it. The map of the documents links there.
+  it.
 - A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
   topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
   root needs is in the root's own `docs/agents/`, not here.

@@ -20,7 +20,7 @@
 ## Parts and boundaries
 
 - The product is built of parts (<a crate, a package, a member of the workspace>), and each owns one area: no area
-  belongs to two. `docs/architecture.md` holds the map: each part, the area it owns, what to read about it.
+  belongs to two. `docs/architecture.md` holds the map of the parts: each part and the area it owns.
 - A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
   store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
   layers inside, and is not split because it grew.
