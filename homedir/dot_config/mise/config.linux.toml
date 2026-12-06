@@ -15,9 +15,9 @@ pi = "1.5.0"
 
 "npm:tokscale" = "latest"
 
-"github:Dicklesworthstone/repo_updater" = { version = "1.7.0", asset_pattern = "ru" }
-"github:Dicklesworthstone/storage_ballast_helper" = "0.7.16"
-"github:Dicklesworthstone/destructive_command_guard" = "0.17.1"
+"github:Dicklesworthstone/repo_updater" = { version = "1.7.1", asset_pattern = "ru" }
+"github:Dicklesworthstone/storage_ballast_helper" = "0.8.0"
+"github:Dicklesworthstone/destructive_command_guard" = "0.18.1"
 "github:Dicklesworthstone/beads_rust" = "0.7.6"
 "github:Dicklesworthstone/beads_viewer" = "0.28.0"
 "github:Dicklesworthstone/mcp_agent_mail_rust" = "0.3.41"
