@@ -19,7 +19,7 @@ The templates lie next to this file:
 | Template | Becomes | What is in it |
 |---|---|---|
 | [pointer.md](pointer.md) | `CLAUDE.md` | the map of the documents, each with when to read it, and the rules no task may miss |
-| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets and their store, data for agents, releasing |
+| [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, the length of a file, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets and their store, data for agents, releasing |
 | [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, acceptance, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
 | [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |

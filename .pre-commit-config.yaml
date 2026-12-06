@@ -28,3 +28,13 @@ repos:
     rev: v0.2.37
     hooks:
       - id: rumdl-fmt
+  - repo: local
+    hooks:
+      - id: max-lines
+        name: a file holds at most 500 lines
+        language: system
+        types: [text]
+        entry: >-
+          bash -c 'for f; do n=$(wc -l < "$f"); [ "$n" -le 500 ] || { echo "$f: $n lines, at most 500: split it by what it holds"; bad=1; }; done; exit "${bad:-0}"' --
+        # ntm's whole reference config, every default a commented line: the owner reads it as one file (AGENTS.md)
+        exclude: ^homedir/dot_config/ntm/config\.toml$

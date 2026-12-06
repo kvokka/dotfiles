@@ -53,7 +53,8 @@
   [a comment](rules-code.md#comments) there. A trap of the tools is told in the session's report<: in a review
   loop as `til` of its result, and the loop shows the next sessions the traps that repeat>.
 - A rule stays with its exception, and a term with its definition. A document is split where a reader needs one
-  part without the other, never because it grew long.
+  part without the other, and holds at most 500 lines as code does: [the length of a
+  file](rules-code.md#the-length-of-a-file) names the exceptions.
 
 ## The project's words
 

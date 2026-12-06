@@ -44,6 +44,7 @@ names.>
   around it; repair the cause, or put anything in place of what the fault lost, only when the owner asks for it.
 - <**This repository only.** A task changes this repository and no other. What a neighbour has to do is a request
   to it, never an edit of yours there.>
+- **A file holds at most 500 lines.** A longer one is split by what it holds; the gate checks it.
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
 - **The gate is `mise run ci`, and it runs between your runs**: in the review loop and in CI. While you work, run
   only the unit and acceptance tests your change may affect. Lint and formatting are not your loop: the gate fixes and reports them.
