@@ -1,31 +1,38 @@
 # Storage Ballast Helper (managed by chezmoi). Devcontainer only: the daemon
 # runs as root under pitchfork with `--config` pointing here (`[daemons.sbh]`
-# in config.linux.toml), never `sbh install`. Root's own HOME is /root, so
-# without `--config` the daemon falls back to built-in defaults.
-# Ballast lives in ~/.ballast on the `home` volume; the pool is capped at
-# file_count * file_size_bytes = 5 GiB.
+# in mise/config.linux.toml), never `sbh install`. Root's own HOME is /root, so
+# without `--config` the daemon falls back to built-in defaults. The zsh alias
+# `sbh` (zshrc.d/100-aliases.zsh) runs the CLI the same way, so it reads the
+# daemon's ledger: `sbh scan`, `sbh explain --last 20`, `sbh dashboard`.
 
 [scanner]
-root_paths = ["{{ .chezmoi.homeDir }}/proj/work", "{{ .chezmoi.homeDir }}/.cache", "/tmp"]
-cross_devices = false
-protected_paths = ["{{ .chezmoi.homeDir }}/proj/share/*", "{{ .chezmoi.homeDir }}/.ballast"]
-quarantine_enabled = true
-
-[core]
-control_socket_enabled = true
+# Build output and caches: every checkout under ~/proj, T3's worktrees, the
+# user's caches and the temp dirs.
+root_paths = [
+  "{{ .chezmoi.homeDir }}/proj",
+  "{{ .chezmoi.homeDir }}/.t3/worktrees",
+  "{{ .chezmoi.homeDir }}/.cache",
+  "/tmp",
+  "/var/tmp",
+]
+# The roots hold Git work trees by design: sbh keeps .git and every tracked
+# file, and takes only untracked build output such as cargo's target.
+allow_source_tree_roots = true
+# The host's directory, bind-mounted into the container.
+protected_paths = ["{{ .chezmoi.homeDir }}/proj/share/*"]
 
 [ballast]
-auto_provision = true
-file_count = 5
-file_size_bytes = 1073741824 # 1 GiB per file
+file_count = 5 # 5 GiB
 
-# ~/proj/work is a bind mount from the host: never place a ballast pool there.
-[ballast.overrides."{{ .chezmoi.homeDir }}/proj/work"]
+# The container's overlay `/` lies on the same disk as the home volume: the one
+# pool in ~/.ballast covers both.
+[ballast.overrides."/"]
 enabled = false
 
 [policy]
-initial_mode = "observe" # observe | canary | enforce; switch after reviewing `sbh scan`
-kill_switch = false
+# observe | canary | enforce. Promote here, not with `sbh policy promote`: that
+# writes the rendered file, which the next apply resets.
+initial_mode = "observe"
 
 [paths]
 ballast_dir = "{{ .chezmoi.homeDir }}/.ballast"
