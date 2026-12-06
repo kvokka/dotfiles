@@ -23,7 +23,7 @@
   belongs to two. `docs/architecture.md` holds the map of the parts: each part and the area it owns.
 - A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
   store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
-  layers inside, and is not split because it grew.
+  layers inside, and is not split into parts because it grew: its files are, by [their length](#the-length-of-a-file).
 - The core holds what the product does, and names no edge: no vendor, tool, transport or way in. What it needs
   from outside it declares as an interface, which an edge implements.
 - This holds whatever the product is: a service, a CLI, a user interface. What several vendors may give (a second
@@ -53,6 +53,16 @@
 
 This is more code at the start, and the one place where code is written before a second case: an interface at an
 edge may have a single implementation. It buys that a part is understood and changed alone. Inside a part everything stays under [Less code](#less-code).
+
+## The length of a file
+
+- A file written by hand holds at most 500 lines: code, tests, documents, prompts and skills alike. A longer one is
+  split by what it holds, a file per concern (a module, a fixture, a section a reader needs alone), never cut at a
+  line count.
+- The gate checks it on every file git tracks. It leaves out only a file whose length is not the author's to
+  choose, each named in the check by its exact path with its reason beside it: a generated file, a specification a
+  tool reads whole (an OpenAPI document), <a document the owner reads as one: the goal in `PRD.md`>. Code written
+  by hand has no exception, and no file is left out because it is long.
 
 ## Comments
 
