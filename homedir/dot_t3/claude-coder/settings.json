@@ -3,7 +3,6 @@
   "cleanupPeriodDays": 99999,
   "env": {
     "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|coder:(expert|helper))$",
-    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
@@ -12,6 +11,10 @@
       "EndConversation",
       "NotebookEdit",
       "DesignSync",
+      "Workflow",
+      "ScheduleWakeup",
+      "ReportFindings",
+      "AskUserQuestion",
       "mcp__t3-code__t3_mcp_server_update"
     ],
     "defaultMode": "auto"
@@ -19,6 +22,9 @@
   "skillOverrides": {
     "run": "off",
     "init": "off",
+    "grilling": "off",
+    "review-loop": "off",
+    "house-rules": "off",
     "anthropic-skills:built-in-browser": "off",
     "anthropic-skills:chrome-browser": "off",
     "anthropic-skills:computer-use": "off",
@@ -72,12 +78,10 @@
   },
   "language": "Русский",
   "enableArtifact": false,
-  "askUserQuestionTimeout": "never",
   "feedbackDrafts": "off",
   "autoMemoryEnabled": false,
   "effortLevel": "high",
   "skipDangerousModePermissionPrompt": true,
-  "skipWorkflowUsageWarning": true,
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
   "autoCompactWindow": 633000,
