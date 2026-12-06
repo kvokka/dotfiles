@@ -127,6 +127,12 @@ History is in git.
   runs from outside: the CI of the forge, an application that reviews a pull request with agents of its own. What
   those report is feedback of the gate like the rest: the next run's work.
 - `<docs/guide/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
+- What a build writes stays small: every worktree keeps its own, and nothing removes it. The build configuration
+  keeps the debug info to what a backtrace needs and links the tests into as few binaries as the runner allows:
+  <for Rust, `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and the
+  integration tests of a crate as one binary, `tests/it/main.rs` with a module per file>. Every build is one the
+  gate makes too: while you work, the tasks of the table with a filter. Another selection (<`cargo test -p`>,
+  another feature set, profile or flags) is a second copy of the whole build.
 - A dependency is at its latest release when added, by the package manager with no version given, and the lock file
   is in git. No update without a reason; an update is a commit of its own.
 

@@ -9,9 +9,11 @@
 | when the system is put together, or the owner asks | the end-to-end tests, where the project has them | `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
-- While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are
-  fast enough to run as you go. You do not run the gate: it runs between runs, and what it finds on your commit is
-  the next run's work. A red commit may reach the review; the reviewer reads why.
+- While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are fast
+  enough to run as you go. They run through the tasks of the table, with a filter, never by a command of your own: that
+  builds [a second copy](rules-code.md#tools-and-dependencies) of what the gate builds. You do not run the gate: it runs
+  between runs, and what it finds on your commit is the next run's work. A red commit may reach the review; the reviewer
+  reads why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
