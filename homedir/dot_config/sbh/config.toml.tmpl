@@ -6,14 +6,13 @@
 # daemon's ledger: `sbh scan`, `sbh explain --last 20`, `sbh dashboard`.
 
 [scanner]
-# Build output and caches: every checkout under ~/proj, T3's worktrees, the
-# user's caches and the temp dirs.
+# Build output and caches: every checkout under ~/proj, T3's worktrees and the
+# user's caches. The temp dirs stay out: agents' scratch there holds .git,
+# .beads or databases, which sbh never takes.
 root_paths = [
   "{{ .chezmoi.homeDir }}/proj",
   "{{ .chezmoi.homeDir }}/.t3/worktrees",
   "{{ .chezmoi.homeDir }}/.cache",
-  "/tmp",
-  "/var/tmp",
 ]
 # The roots hold Git work trees by design: sbh keeps .git and every tracked
 # file, and takes only untracked build output such as cargo's target.
