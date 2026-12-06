@@ -16,6 +16,9 @@
   reads why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
+- A CI that runs the gate elsewhere (a hosted one, on every push) is no second gate: nothing waits for it. A run
+  there that is red where the local gate is green is an anomaly of the tests or of their environment (a cache,
+  the host), reported and fixed like any defect.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
   test did there, and how long it takes, is read in the gate's output, not found out by running it again.
 - You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
