@@ -74,11 +74,21 @@ whole when the architect gives it to the task.>
 
 - A rule or a fact that holds across repositories is written once, in `docs/system/` of the root. A repository
   links to it and does not retell it in its own files.
+- [The overview](overview.md) is the map and nothing else: the repositories and the area each owns, the map of the
+  documents (each with what is in it and when to read it), and the glossary of the terms that cross repositories.
+  How a feature works (its messages, the order of its checks, the shapes it exchanges, a walk through it on the
+  stand) is never in it, and the history of the milestones is the roadmap's.
+- A feature is described in the documents of the repository that owns it, by that repository's
+  [`rules-docs.md`](../agents/rules-docs.md#what-docs-holds) (its `docs/architecture.md`, guides and references),
+  in the same change as the behaviour; where the root is the system's only repository, in the root's own `docs/`.
+  A feature that crosses repositories is described by each in its part, an interface by the repository that serves
+  it. The map of the documents links there.
 - A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
   topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
   root needs is in the root's own `docs/agents/`, not here.
-- This file goes whole into every task, so a line here costs every session its reading. What one session ran into
-  while it worked is no shared rule and is not added here: [the documents an agent
+- This file and the overview go whole into every task, so a line in either costs every session its reading: they
+  hold what binds and the map, and the detail is in a topic or in the document of the repository that owns it. What
+  one session ran into while it worked is no shared rule and is not added here: [the documents an agent
   reads](../agents/rules-docs.md#documents-an-agent-reads) say where it goes.
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
