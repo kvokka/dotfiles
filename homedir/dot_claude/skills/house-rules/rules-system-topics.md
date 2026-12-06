@@ -78,7 +78,10 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   repository that holds the stand. It runs on the stand, never in a repository's gate.
 - QA is the gathering of that report, not manual testing: it walks the criteria as a user would and records what
   the running system shows, in pictures and recordings, for the architect and the owner. What it finds is feedback.
-  What has to hold from then on gets an acceptance test in the repository that owes the fix.
+  What has to hold from then on gets an acceptance test in the repository that owes the fix. It walks the
+  criteria of the work just built: what earlier work built is held by the gate, and is not walked again.
+- The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
+  whole system has to pass again and again is an end-to-end test.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
 - <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
