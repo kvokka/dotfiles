@@ -51,7 +51,7 @@ in its `epic.json`) and holds what they share. The documents are then of these k
 | Kind | Where | What is in it |
 |---|---|---|
 | a repository's own | `docs/` and `docs/agents/` of every repository, the root included | what this repository is, its rules, its decisions and assumptions |
-| shared | `docs/system/` of the root, and nowhere else | `overview.md`: what the system is, the repositories and the area each owns, the terms that cross repositories; `rules.md`: what binds every task in every repository; `rules/<topic>.md`: what binds work of one kind, from its line `When:` |
+| shared | `docs/system/` of the root, and nowhere else | `overview.md`: the map, the repositories and the area each owns, the map of the documents and the terms that cross repositories; `rules.md`: what binds every task in every repository; `rules/<topic>.md`: what binds work of one kind, from its line `When:` |
 
 - A system is set up from its root. One run there writes the root's documents and then, in the checkout of each
   repository of the map, that repository's own (the pointer and `docs/agents/`, like any project), from the one
@@ -144,11 +144,12 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   skill moves no code.
 - `docs/acceptance.md` gets the criteria the project's goal gives, numbered, each with the check that shows it or
   the word that none does yet. A criterion the owner did not state goes to `assumptions.md`.
-- In the root of a system, `docs/system/overview.md` says what the system is and holds, under the heading `The
-  repositories`, the map: each repository and the one area it owns. It names who owns the infrastructure and where
-  that is applied from. Its glossary holds the terms that cross repositories; a term of one repository stays in
-  that repository's own. In the root's pointer `<root>/docs/system/` is plain `docs/system/`, and the paragraph
-  that says where the root is goes.
+- In the root of a system, `docs/system/overview.md` is the map and nothing else, as [the system's
+  rules](rules-system.md#shared-rules-and-documents) bound it: under the heading `The repositories`, each repository
+  and the one area it owns, with who owns the infrastructure and where that is applied from; the map of the
+  documents, each with what is in it and when to read it; and the glossary of the terms that cross repositories (a
+  term of one repository stays in that repository's own). In the root's pointer `<root>/docs/system/` is plain
+  `docs/system/`, and the paragraph that says where the root is goes.
 - In the root, `epic.json` names the repositories of the map under the same names, each with its path and, as
   `about`, its area in the words of the map; where the file is missing, it is written from the map. A root that
   holds code of its own (the stand, the shared checks) names itself there, as `root` with the path `.`: an epic
