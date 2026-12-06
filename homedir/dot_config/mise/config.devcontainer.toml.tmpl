@@ -78,6 +78,21 @@ ready_port = 22
 retry = true
 auto = ["start"]
 
+# One ssh-agent per container, for every process: interactive shells get
+# SSH_AUTH_SOCK from mise, the daemons (T3 and its agents among them) from the
+# supervisor's environment. Keys enter it on first use (`AddKeysToAgent` in
+# ~/.ssh/config). The socket path is fixed, so a socket left by the previous
+# container is removed before the agent binds it.
+{{ $sshAuthSock := joinPath .chezmoi.homeDir ".ssh/agent.sock" -}}
+[env]
+SSH_AUTH_SOCK = "{{ $sshAuthSock }}"
+
+[daemons.ssh-agent]
+run = "rm -f {{ $sshAuthSock }}; exec ssh-agent -D -a {{ $sshAuthSock }}"
+dir = "~"
+retry = true
+auto = ["start"]
+
 # T3 Code server, for the desktop and web clients and for T3 Connect (remote
 # access through the T3 account; its link and token live in
 # ~/.t3/userdata/secrets). Not `t3 up` or `t3 service install`: they need a

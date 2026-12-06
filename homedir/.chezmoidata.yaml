@@ -19,7 +19,6 @@ zshPlugins:
   - "ssh"
   - "terraform"
   - "zoxide"
-  - "ssh-agent"
   - "codex"
   - "claude-code"
   - "atuin"
