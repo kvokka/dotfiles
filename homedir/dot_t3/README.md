@@ -40,6 +40,15 @@ work alone; the workflows run on them.
   refuses a session its own scratch files, its own containers and a file whose text names a deletion, and an
   unattended session has no one to ask). A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
+- **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
+  tool and the list of the skills, so each of them is paid for at every call of every session.
+  - Claude's `permissions.deny` names the tools made for a person at a terminal (`Workflow`, `ScheduleWakeup`,
+    `ReportFindings`, `AskUserQuestion`): a bare name there takes the tool out of the request, not only its calls.
+  - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
+    for a chat with the owner (`grilling`, `review-loop`, and Claude's `house-rules`) are off in the profiles:
+    `skillOverrides` for Claude, `[[skills.config]]` for Codex.
+  - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
+    terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
   comma is enough) and runs the session on the user settings alone.
 - **A short prompt cache**, to keep cache writes cheap: 5 minutes for Claude (`promptCacheTtl`,

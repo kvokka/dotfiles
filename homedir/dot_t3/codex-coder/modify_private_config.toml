@@ -62,6 +62,16 @@ source = "https://github.com/DietrichGebert/ponytail.git"
 [plugins."ponytail@ponytail"]
 enabled = true
 
+# The owner's skills of ~/.agents/skills that are made for a chat with them: a session of a workflow starts no run
+# and interviews nobody, and a skill it reads by its name alone costs it a call and the skill's text.
+[[skills.config]]
+name = "grilling"
+enabled = false
+
+[[skills.config]]
+name = "review-loop"
+enabled = false
+
 # T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
 # MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
 [[hooks.PreToolUse]]
