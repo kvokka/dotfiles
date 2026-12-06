@@ -6,27 +6,30 @@
 <One sentence: what the project is.> What it is and how it is built is in `docs/`; the rules of work on this
 repository are in `docs/agents/`. This file is a pointer: read what the task needs, not everything.
 
-## What to read, and when
+## The documents
 
-| Task | Read |
+The map of the documents: each has its row here, and no other file lists them.
+
+| Document | Read it when |
 |---|---|
-| Understand the project | `docs/overview.md`: one page, with the glossary |
-| Find the part a task changes, add a part or an interface | `docs/architecture.md`: the parts and their boundaries |
-| See what is done and what a check holds | `docs/acceptance.md`: the criteria, numbered |
-| Find a document | `docs/README.md`: the map |
-| Write or review code | `docs/agents/rules-code.md` |
-| Run or write tests | `docs/agents/rules-tests.md` |
-| Write documentation, name a thing | `docs/agents/rules-docs.md` |
-| Change a behaviour, a setting or an interface | `docs/agents/decisions.md` (the owner's, not revisited) and `docs/agents/assumptions.md` (may change, with a recorded reason) |
-| <Any task> | <`<root>/docs/system/rules.md` and `<root>/docs/system/overview.md` (the map: who owns what, where each document is, the shared terms): they bind every task here> |
-| <Work of a kind the system keeps rules for: a secret, a shared check, the stand, ...> | <the topic of `<root>/docs/system/rules/` whose line `When:` it comes under: `grep -m1 '^When:' <root>/docs/system/rules/*.md`> |
+| `docs/overview.md` | you need to understand the project or one of its terms: one page, with the glossary |
+| `docs/architecture.md` | you look for the part a task changes, or add a part or an interface: the parts and their boundaries |
+| `docs/acceptance.md` | you need to see what is done and what a check holds: the criteria, numbered |
+| <`docs/<a guide or a reference>.md`> | <the work it is for, in the words a task would use> |
+| `docs/agents/rules-code.md` | you write or review code |
+| `docs/agents/rules-tests.md` | you run or write tests |
+| `docs/agents/rules-docs.md` | you write documentation or name a thing |
+| `docs/agents/decisions.md`, `docs/agents/assumptions.md` | you change a behaviour, a setting or an interface: a decision is the owner's and not revisited, an assumption may change with a recorded reason |
+| <`<root>/docs/system/rules.md`, `<root>/docs/system/overview.md`> | <always: they bind every task here. The overview is the map of the system: who owns what, and the shared terms> |
+| <the topic of `<root>/docs/system/rules/` whose line `When:` the work comes under: `grep -m1 '^When:' <root>/docs/system/rules/*.md`> | <the work is of a kind the system keeps rules for: a secret, a shared check, the stand, ...> |
 
 A big reference is read by section: `grep -n '^##' <file>`, then that section.
 
 <This repository is one of the system <system> and owns <its area>. The root of the system is the repository
 `<root>`, checked out beside this one: `"$(git rev-parse --path-format=absolute --git-common-dir)/../<../root>"`,
-from a worktree as well. Under an epic the task holds the rules of the system it comes under, and the topics it
-does not hold are read in the root's worktree it names.>
+from a worktree as well. The documents of a neighbour are listed in its own `CLAUDE.md`. Under an epic the task
+holds the rules of the system it comes under, and the topics it does not hold are read in the root's worktree it
+names.>
 
 ## Main
 

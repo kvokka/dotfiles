@@ -18,7 +18,7 @@ The templates lie next to this file:
 
 | Template | Becomes | What is in it |
 |---|---|---|
-| [pointer.md](pointer.md) | `CLAUDE.md` | what to read when, and the rules no task may miss |
+| [pointer.md](pointer.md) | `CLAUDE.md` | the map of the documents, each with when to read it, and the rules no task may miss |
 | [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets and their store, data for agents, releasing |
 | [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, acceptance, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
@@ -51,7 +51,7 @@ in its `epic.json`) and holds what they share. The documents are then of these k
 | Kind | Where | What is in it |
 |---|---|---|
 | a repository's own | `docs/` and `docs/agents/` of every repository, the root included | what this repository is, its rules, its decisions and assumptions |
-| shared | `docs/system/` of the root, and nowhere else | `overview.md`: the map, the repositories and the area each owns, the map of the documents and the terms that cross repositories; `rules.md`: what binds every task in every repository; `rules/<topic>.md`: what binds work of one kind, from its line `When:` |
+| shared | `docs/system/` of the root, and nowhere else | `overview.md`: the map of the system, the repositories and the area each owns, and the terms that cross repositories; `rules.md`: what binds every task in every repository; `rules/<topic>.md`: what binds work of one kind, from its line `When:` |
 
 - A system is set up from its root. One run there writes the root's documents and then, in the checkout of each
   repository of the map, that repository's own (the pointer and `docs/agents/`, like any project), from the one
@@ -137,6 +137,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   `docs/acceptance.md` holds as a criterion: the owner puts in the first value, the check of the store passes, and a
   smoke test shows that each consumer's identity holds the right to decrypt its scope, with nothing decrypted. The
   report names the steps of the bootstrap that wait for the owner.
+- The table of the pointer gets a row for every document the project has, those found in
+  [step 1](#1-read-the-project) included (a guide, a reference, a record of decisions), each with when to read it.
+  No other index of the documents is written.
 - `docs/overview.md` gets a glossary: the terms the project already uses, each with its one meaning. A term whose
   name the owner did not give goes to `assumptions.md`.
 - `docs/architecture.md` gets the map of the parts: as the code has them, or, for a product with no code yet, as
@@ -146,9 +149,9 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   the word that none does yet. A criterion the owner did not state goes to `assumptions.md`.
 - In the root of a system, `docs/system/overview.md` is the map and nothing else, as [the system's
   rules](rules-system.md#shared-rules-and-documents) bound it: under the heading `The repositories`, each repository
-  and the one area it owns, with who owns the infrastructure and where that is applied from; the map of the
-  documents, each with what is in it and when to read it; and the glossary of the terms that cross repositories (a
-  term of one repository stays in that repository's own). In the root's pointer `<root>/docs/system/` is plain
+  and the one area it owns, with who owns the infrastructure and where that is applied from; and the glossary of the
+  terms that cross repositories (a term of one repository stays in that repository's own). The documents of a
+  repository are listed in its pointer, the root's in the root's. In the root's pointer `<root>/docs/system/` is plain
   `docs/system/`, and the paragraph that says where the root is goes.
 - In the root, `epic.json` names the repositories of the map under the same names, each with its path and, as
   `about`, its area in the words of the map; where the file is missing, it is written from the map. A root that
@@ -163,7 +166,7 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
 
 ## 4. Check and hand over
 
-Before the commit: every link and anchor resolves, every command named exists in `mise.toml` or the CI (in a product
+Before the commit: every link and anchor resolves, every document under `docs/` has its row in the pointer, every command named exists in `mise.toml` or the CI (in a product
 with no code yet, it is a task of the table of `rules-code.md`, which the skeleton builds), `t3.json` parses as
 strict JSON, every `inventory.toml` parses as TOML, and no `<placeholder>` is left. In the root of a system,
 `epic.json` and the map name the same repositories. In a repository of a system, the path the pointer gives for the
