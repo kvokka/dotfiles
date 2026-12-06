@@ -2,7 +2,8 @@
 
 T3 Code's home. chezmoi (kvokka/dotfiles, `homedir/dot_t3/`) writes everything here except the state T3 keeps
 itself. This file describes the server, the coder profiles and the manual steps chezmoi cannot do. The workflows
-have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`, `program`) and
+have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`),
+[`workflows/program/README.md`](workflows/program/README.md) (`program`) and
 [`workflows/review-loop/README.md`](workflows/review-loop/README.md).
 
 ## Layout
