@@ -3,6 +3,7 @@ name: expert
 description: Consult before a plan or the design of a critical part, on a disputed design choice, or on a bug that survived two fixes. A stronger model; it writes a document and changes no product code.
 model: fable
 effort: high
+background: true
 ---
 
 # Expert
