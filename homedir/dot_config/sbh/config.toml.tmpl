@@ -30,8 +30,9 @@ enabled = false
 
 [policy]
 # observe | canary | enforce. Promote here, not with `sbh policy promote`: that
-# writes the rendered file, which the next apply resets.
-initial_mode = "observe"
+# writes the rendered file, which the next apply resets. Enforce, not canary: at
+# Green sbh moves a candidate to its quarantine, which only Enforce purges.
+initial_mode = "enforce"
 
 [paths]
 ballast_dir = "{{ .chezmoi.homeDir }}/.ballast"
