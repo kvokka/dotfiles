@@ -149,6 +149,13 @@ History is in git.
 ## CI
 
 - What CI takes from outside (an action, an image) is pinned by a tag or a commit SHA, never by a branch.
+- <For a public project:> CI builds what the project ships and runs, its images included. It runs on the forge's
+  free runners, keeps the dependencies' build in a cache (<a dependency layer of its own, the `type=gha` layer
+  cache>), and publishes to the forge's registry (<`ghcr.io/<owner>/<name>`>). An image for a stand or a test is
+  built by the commit's SHA, only for the platform it runs on (<`linux/amd64`>). A release is built by its tag,
+  for the whole matrix of platforms. Whatever deploys an image pulls it from there by its SHA or its digest and
+  builds nothing itself. One image serves every environment: each gets its settings when it is deployed, never
+  baked into the image. <For a private project, where it builds is the owner's instruction.>
 - A workflow grants the least `permissions` it needs, every job has a `timeout-minutes`, and a new push cancels the
   run it supersedes (`concurrency` with `cancel-in-progress`).
 - <Where CI reads the [secret store](#secret-store):> it decrypts by its OIDC identity and holds no secret of its
