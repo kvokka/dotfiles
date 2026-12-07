@@ -24,7 +24,7 @@
     "init": "off",
     "grilling": "off",
     "review-loop": "off",
-    "house-rules": "off",
+    "project-bootstrap": "off",
     "anthropic-skills:built-in-browser": "off",
     "anthropic-skills:chrome-browser": "off",
     "anthropic-skills:computer-use": "off",
