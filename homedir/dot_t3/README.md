@@ -39,7 +39,9 @@ work alone; the workflows run on them.
 - **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `agent-mail` (the
   sessions of a workflow work alone and have no one to write to) and `dcg` (it judges a command by its words, so it
   refuses a session its own scratch files, its own containers and a file whose text names a deletion, and an
-  unattended session has no one to ask). A variable a plugin reads
+  unattended session has no one to ask). `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
+  subagent's worktree goes to `~/.t3/worktrees/<repository>/`, with a copy-on-write clone of the cargo `target/` of
+  the session's checkout. A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
