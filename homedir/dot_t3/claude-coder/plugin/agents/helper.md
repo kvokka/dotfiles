@@ -3,6 +3,7 @@ name: helper
 description: Delegate what needs less judgement than yours - collecting facts, browser checks, runs with an error digest, bulk data, mechanical edits. A cheaper model (sonnet; haiku on request); its report is evidence to check, not a verdict.
 model: sonnet
 effort: high
+background: true
 ---
 
 # Helper
