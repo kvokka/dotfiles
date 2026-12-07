@@ -120,8 +120,8 @@ History is in git.
   | Task | What it runs |
   |---|---|
   | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
-  | `test:unit` | the unit tests |
-  | `test:acceptance` | the acceptance tests |
+  | `test:unit` | the unit tests, the whole or by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate |
+  | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:e2e` | the end-to-end tests, where the project has them; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | `.pre-commit-lint.yaml` over the whole repository |

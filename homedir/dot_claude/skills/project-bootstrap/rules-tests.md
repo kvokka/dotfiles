@@ -30,14 +30,20 @@
 
   | Variable | Default | What it limits |
   |---|---|---|
-  | `TEST_BUDGET_SECONDS` | `20` | one test of the gate: a test that reaches it fails |
-  | `CI_BUDGET_SECONDS` | `300` | the whole gate: a run that reaches it is stopped, and is red |
+  | `TEST_BUDGET_SECONDS` | `20` | one test, in every run of tests: a test that reaches it is killed and fails |
+  | `CI_BUDGET_SECONDS` | `300` | a whole run, its build included: the gate, and every run of `test:unit` and `test:acceptance`; a run that reaches it is stopped, and is red |
+
+  The test tasks run through the gate's own runner, so the budget holds in every run of tests, not in the gate
+  alone. What does not fit in one run is the gate's: the whole acceptance suite runs only there, and `test:acceptance`
+  refuses a run without a filter. Nobody waits for the gate while working: it runs between the runs of work.
 
   `mise.toml` sets one (`[env]`) only where the project departs from the default. The budget is the owner's: an
   agent never raises it. Work that does not fit makes the tests faster, or tells the owner what does not fit and
   why.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
-  explicit limit: the tool's own timeout or `timeout <seconds> <command>`. A limit that fired is a finding: write
+  explicit limit: the tool's own timeout or `timeout <seconds> <command>`. A limit you wait out in the foreground is
+  shorter than your prompt cache lives; a run that may take longer goes to the background, and one longer than the
+  budget is the gate's. A brief you give a subagent asks for no longer limit. A limit that fired is a finding: write
   down what hung, and do not repeat the command without a limit.
 - A fact about the environment ("not logged in", "not installed", "the port is taken") is reported only with the
   command that showed it.
