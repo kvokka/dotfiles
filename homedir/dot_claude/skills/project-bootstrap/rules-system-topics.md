@@ -76,11 +76,11 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   nothing: it is where the owner sees and tries the work.
 - What only the whole system shows (a path that crosses several repositories) has an end-to-end test in the
   repository that holds the stand. It runs on the stand, never in a repository's gate.
-- QA is no testing and no store of checks by hand: it takes pictures of what the work just built shows on the
-  stand (the interface, the system at work), for the owner, who looks at the work themselves. It gives no verdict
-  and walks no criteria, no earlier work and no timer of the system: the acceptance tests hold all of that, a
-  timer's firing on a clock they move. What it shows broken is repaired as work like any other, with an acceptance
-  test in the repository that owes the fix. No setting of the stand is chosen so that anyone can watch a timer
+- QA checks on the stand, as a user would and in pictures, that what a user interface shows is what the task of
+  the work just built asks: each page, screen or flow once. It tests no code, calls no API and walks no earlier work
+  and no timer of the system: the acceptance tests hold all of that, a timer's firing on a clock they move. What
+  falls short goes back to the work, which finds the cause and holds the fix with an acceptance test in the
+  repository that owes it. No setting of the stand is chosen so that anyone can watch a timer
   fire.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
   whole system has to pass again and again is an end-to-end test.
