@@ -75,7 +75,8 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
   nothing: it is where the owner sees and tries the work.
 - What only the whole system shows (a path that crosses several repositories) has an end-to-end test in the
-  repository that holds the stand. It runs on the stand, never in a repository's gate.
+  repository that holds the stand, written and run only when the owner asks for it (the test rules). It runs on
+  the stand, never in a repository's gate.
 - QA checks on the stand, as a user would and in pictures, that what a user interface shows is what the task of
   the work just built asks: each page, screen or flow once. It tests no code, calls no API and walks no earlier work
   and no timer of the system: the acceptance tests hold all of that, a timer's firing on a clock they move. What
@@ -83,7 +84,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   repository that owes it. No setting of the stand is chosen so that anyone can watch a timer
   fire.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
-  whole system has to pass again and again is an end-to-end test.
+  whole system has to pass again and again is an end-to-end test, on the owner's request.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
 - <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
