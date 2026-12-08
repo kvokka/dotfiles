@@ -44,6 +44,19 @@ auto_update = true
 # mounted public key is the only authorized key.
 [bootstrap.packages]
 "apt:openssh-server" = "latest"
+# The shared libraries T3's headless browser (`~/.t3/tools/chrome-headless-shell`)
+# links to and the image lacks: without them it does not start, and neither a
+# preview nor a program's QA takes a picture.
+"apt:libnss3" = "latest"
+"apt:libnspr4" = "latest"
+"apt:libatk1.0-0t64" = "latest"
+"apt:libatspi2.0-0t64" = "latest"
+"apt:libgbm1" = "latest"
+"apt:libxkbcommon0" = "latest"
+"apt:libxcomposite1" = "latest"
+"apt:libxdamage1" = "latest"
+"apt:libxfixes3" = "latest"
+"apt:libxrandr2" = "latest"
 
 # The drop-in dir comes with openssh-server, which a bootstrap that skips
 # packages does not install.
