@@ -104,7 +104,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   nothing in the cloud. A start whose code did not change since the last one builds nothing at all.
 - A build is asked for only by a stand, and ahead of it. One command asks for the builds of every repository the
   stand deploys and returns at once (<`stack-build` of the root's `t3.json`: it pushes each commit to where that
-  repository's CI builds it>), so they run while other work goes on. The command that brings the stand up does not
+  repository's CI builds it, with the GitHub token the program gives it alone>), so they run while other work goes on. The command that brings the stand up does not
   rely on it: it asks for what is not built, and waits for it.
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
