@@ -6,7 +6,7 @@
 |---|---|---|
 | while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- <filter>`, `mise run test:acceptance -- <filter>` |
 | between runs: the review loop, CI | **the gate**: lint, the unit and acceptance tests | `mise run ci` |
-| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them | `mise run test:e2e -- <filter>`, `mise run test:e2e` |
+| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- <filter>`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
 - While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are fast
@@ -62,11 +62,16 @@
   whole system up, or what has to be checked and has no other check. It is slow, so it is never in the gate and
   never the first cover of a behaviour: a scenario an acceptance test can hold is not written as an end-to-end
   test.
-- An end-to-end test is written and run only on the owner's explicit request: the task names it, or the owner asks
+- An end-to-end test is written and run only on the owner's explicit request: the goal names it, or the owner asks
   for it in a comment on the issue. The ones named run, or all of them when the owner asks for all. An agent may ask
   for one, saying what it would show that nothing cheaper shows; it never writes or starts one on its own. What is
   asked is written as code, a deterministic test kept in the repository and run again on the next request, never as
-  a walk by hand. The work of an epic follows this as its base.
+  a walk by hand.
+- An end-to-end test is a test of the whole system, so it is written where the whole is known and run where it
+  runs: <in the repository that holds the stand,> once the work it tests is built, against a stand that is up.
+  `test:e2e` starts and stops no stand: it runs the tests its filter names on the one it is pointed at (<the
+  stand's name, `EPIC_ID`>). <A task of one repository of a system writes and runs none: it knows its own part
+  and has no system running.>
 - A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
   and corrected, code whose intent a test has to explain or hold in place. No share of covered lines is a goal, and
   no test is written to raise one.

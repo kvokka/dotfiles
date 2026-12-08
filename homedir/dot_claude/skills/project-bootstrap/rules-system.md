@@ -42,10 +42,10 @@ whole when the architect gives it to the task.>
 - A neighbour's code is read to write your side for it, not to debug or repair it. A task that reaches for a
   neighbour's tests, CI or deployment has left its repository: it stops there and tells whoever gave it.
 - The system is put together last, as a step of its own, once the work in every repository has ended (<the stand
-  of an epic>). A task of one repository builds up to its interfaces and brings no neighbour up to try its part
-  against it: the run is left to finish, and what the whole shows comes back as tasks. <The repository that holds
-  the stand starts the whole only when the owner asks for that [end-to-end test](../agents/rules-tests.md), under a
-  stand name of its own.>
+  of a program's milestone>). A task of one repository builds up to its interfaces and brings no neighbour up to
+  try its part against it: the run is left to finish, and what the whole shows comes back as tasks. <An
+  [end-to-end test](../agents/rules-tests.md) the owner asked for is written then, in the repository that holds
+  the stand, and run on that stand: no task of another repository writes or runs one.>
 
 ## The root
 
