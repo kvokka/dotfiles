@@ -70,21 +70,17 @@ When: work on a resource the system runs on, or on the code that describes or ap
 
 When: work on how the system is brought up whole, on its stand, or on what a service provides to be started there.
 
-<When the system is brought up whole (after the work of an epic):>
+<When the system is brought up whole (after a milestone of a program):>
 
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
-  nothing: it is where the report of the work is gathered and where the cause of a failure is found.
+  nothing: it is where the owner sees and tries the work.
 - What only the whole system shows (a path that crosses several repositories) has an end-to-end test in the
   repository that holds the stand. It runs on the stand, never in a repository's gate.
-- QA is the gathering of that report, not manual testing and no store of checks by hand: a quick live smoke of the
-  work just built, all of it put together on a real stand, to find early what breaks only there. A running stand
-  is costly, so QA is fast: of the criteria of that work it tries, as a user would, what could break live, and
-  records what the running system shows, in pictures and recordings, for the architect and the owner. What it
-  finds is feedback. What has to hold from then on gets an acceptance test in the repository that owes the fix.
-  What earlier work built is held by the gate, and is not walked again.
-- QA waits for no timer of the system (an expiry, a scheduled pass, an idle scale-down, a retry, a token running
-  out): the acceptance tests hold what happens when one fires, on a clock they move. QA reads that the timer is set,
-  or starts by hand the pass it would start. No setting of the stand is chosen so that a walk can watch a timer
+- QA checks on the stand, as a user would and in pictures, that what a user interface shows is what the task of
+  the work just built asks: each page, screen or flow once. It tests no code, calls no API and walks no earlier work
+  and no timer of the system: the acceptance tests hold all of that, a timer's firing on a clock they move. What
+  falls short goes back to the work, which finds the cause and holds the fix with an acceptance test in the
+  repository that owes it. No setting of the stand is chosen so that anyone can watch a timer
   fire.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
   whole system has to pass again and again is an end-to-end test.
@@ -107,8 +103,6 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
   Taking it down removes all of it.
-- A stand that shows a failure is not taken down and built again for a guess: it goes as it is to the architect,
-  who finds the cause on it before any fix is given.
 - The command returns when the system answers from outside (a health check, the first page), not when its own steps
   have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
 ```

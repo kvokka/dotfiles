@@ -95,7 +95,7 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   - the public keys of the owner's two age recipients (`age1...`), or the word that the owner makes them by
     [the bootstrap](bootstrap.md) first;
   - every credential the product will need, each with the place the owner takes it from: what its CI and its
-    deployment use, what its services read at runtime, what the stand of an epic needs (a key of a live model, a
+    deployment use, what its services read at runtime, what the stand of a milestone needs (a key of a live model, a
     login for the tests). Asked now, they are known before the first code that reads them;
 - whether the product feeds data to agents, writes logs, reads settings, keeps data from one version to the next,
   has parts that exchange data, and whether a part of it is released on its own; for a product with no code yet,

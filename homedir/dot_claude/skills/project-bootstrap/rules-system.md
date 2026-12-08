@@ -68,9 +68,9 @@ whole when the architect gives it to the task.>
   outcome each, as a user checks it on the system running whole.
 - A criterion there names the repositories that own the behaviour. Their acceptance tests hold it, and each names
   the scenario in its own `docs/acceptance.md`.
-- <An epic is planned, walked by QA and reported by these criteria, under their numbers: its architect adds the
-  criteria of its feature there before the work starts. QA tries quickly what of them could break only on the
-  running system, and waits for no timer of it ([the stand](rules/stand.md)).>
+- <An epic is planned and reported by these criteria, under their numbers: its architect adds the criteria of its
+  feature there before the work starts. Nobody walks them by hand: the acceptance tests hold them, and QA checks only
+  what a user interface shows ([the stand](rules/stand.md)).>
 
 ## Shared rules and documents
 

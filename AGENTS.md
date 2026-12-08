@@ -16,6 +16,11 @@ This file holds the rules an agent must not miss and points to where the details
 - What shows that something does not work (a message that never came, an empty or wrong output, a red check, an error in a log, a run's journal) is the evidence, and it is left as it is until its cause is fixed. Making it look right by hand (posting on an issue or a thread what a broken step lost, rewriting a result, silencing an error, loosening a check) is no repair: it hides the fault from whoever fixes it next, and is forbidden.
 - Finding a fault, report it and change nothing around it. Repair the cause, or put anything in place of what the fault lost, only when the owner asks for that in so many words; asked to find out why, you find out and report.
 
+## What Is No Longer Needed Goes
+
+- A change that replaces or changes what the code does removes, in the same change, all it made unneeded: the old path, its helpers, schemas, settings, inputs, prompts, documents and tests, and every mention of them. A part kept only to feed the new one, when the new one has what it needs itself, is unneeded too. Cleaning out what is no longer needed matters more than writing the new code: a feature is done when nothing of what it replaced is left.
+- Less code doing the same work is the aim, and removing is the way to it: code nothing calls, a test that checks what another test already checks, a test of the standard library or of a tool's own behaviour, a document or a rule about what no longer exists. What is still of use stays.
+
 ## Setup And CI
 
 - README install command:

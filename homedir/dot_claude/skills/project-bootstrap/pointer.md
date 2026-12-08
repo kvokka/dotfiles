@@ -37,6 +37,9 @@ names.>
   change: where the document states an owner's decision the code is wrong, otherwise the document is.
 - **Do no more than asked.** New work comes from the owner. No stubs and no code "for later"; less code is better.
   A defect you find on the way is fixed in the same change and reported; a feature beyond the request is not built.
+- **What a change made unneeded goes with it.** Removing what is no longer needed matters more than writing new
+  code: the old path, its helpers, settings, documents and tests leave in the same change, and so do a test that
+  checks what another checks and a test of the standard library ([the code rules](docs/agents/rules-code.md#less-code)).
 - **Free before paid.** The owner pays for every paid service, so the work uses a free tool of acceptable quality
   wherever one exists, until the owner says otherwise. For a public project that means its forge's CI and registry
   (<GitHub Actions and `ghcr.io`>), a service's free tier, and the machine the work already runs on. Take a paid
