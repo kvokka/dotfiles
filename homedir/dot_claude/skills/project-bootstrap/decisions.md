@@ -31,11 +31,9 @@ decision or the owner's wish.
 An answer of the owner that decides is recorded here in the change that acts on it, so the next session reads it and
 does not ask again. A question asked a second time shows a document that lacks the answer.
 
-The numbers are stable, so a note may say "decision 7". A retired number is not reused: the line below names it and
-what replaced it. The behaviour itself is described in the document named under each heading; this file only marks
-it as decided.
-
-Retired: none.
+The numbers are stable, so a note may say "decision 7". A line that no longer holds goes, and its number with it:
+the rest keep theirs, and no number is used twice. The behaviour itself is described in the document named under
+each heading; this file only marks it as decided.
 
 ## <Area> — [<document>](../<document>.md)
 
