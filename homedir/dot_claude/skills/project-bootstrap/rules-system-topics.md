@@ -78,11 +78,16 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   rules of the repository that holds the stand: they say who writes one, and when. It runs against the stand that
   is up, never in a repository's gate: one command runs the tests it is given by name, all of them given none, and
   starts and stops no stand (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>).
-- QA checks on the stand, as a user would and in pictures, that what a user interface shows is what the task of
-  the work just built asks: each page, screen or flow once. It tests no code, calls no API and walks no earlier work
-  and no timer of the system: the acceptance tests hold all of that, a timer's firing on a clock they move. What
-  falls short goes back to the work, which finds the cause and holds the fix with an acceptance test in the
-  repository that owes it. No setting of the stand is chosen so that anyone can watch a timer fire.
+- QA uses on the stand, once and as its user would, what the work just built: it goes through the door a user
+  goes through (a page in the browser, a command of the CLI, a call of the API), keeps what it saw as evidence, and
+  says whether it is what the task asks. Its doors are those the stand's start printed, and its logins the
+  stand's own. It tests no code, goes behind the product nowhere (no console of the cloud, no tool of the
+  provider), provokes no fault and walks no earlier work and no timer of the system: the acceptance tests hold all
+  of that, a timer's firing on a clock they move. What falls short goes back to the work, which finds the cause
+  and holds the fix with an acceptance test in the repository that owes it. No setting of the stand is chosen so
+  that anyone can watch a timer fire.
+- What QA is to do behind the product (run a pass now, read a setting of the deployment) is a script the stand's
+  start names, which holds the narrow access it needs: QA runs the script and holds no access of its own.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
   whole system has to pass again and again is an end-to-end test, on the owner's request.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
@@ -91,8 +96,9 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   state of its own, and taking it down destroys what it applied.>
 - Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
   addresses and the logins. Code is prepared for that: what a deployment needs is in the command, not in an
-  instruction to its caller. The command prints the addresses and the logins last: the end of its output is all
-  its caller reads.
+  instruction to its caller. The command prints on its standard output the addresses, the logins and each handle QA
+  may use, and nothing else there: its log goes to the standard error and holds no login. Its caller keeps both
+  apart: the output for whoever uses the stand, on the machine alone, the end of the log for whoever repairs it.
 - <The command starts in the root's worktree with a bare environment: the name of the stand, the worktree of the
   root and of every repository (`EPIC_ROOT`, `EPIC_REPO_` with its name) and a folder for the evidence
   (`EPIC_EVIDENCE`).
@@ -111,4 +117,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   Taking it down removes all of it.
 - The command returns when the system answers from outside (a health check, the first page), not when its own steps
   have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
+- A command of the stand that lacks what no code of the system gives (an access or a credential, a budget, a tool
+  of the machine) <exits 75> and says last what is missing and where the owner gets it. Whoever called it then asks
+  the owner, where any other failure sends the work back to be built again.
 ```
