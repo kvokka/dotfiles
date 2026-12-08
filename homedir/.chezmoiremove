@@ -1,3 +1,5 @@
 # dcg guards only the repositories fw:init prepares, through their own
 # .opencode/plugins/dcg-guard.js, not every OpenCode session.
 .config/opencode/plugins/dcg-guard.js
+# A former name of the skill project-bootstrap.
+.claude/skills/house-rules

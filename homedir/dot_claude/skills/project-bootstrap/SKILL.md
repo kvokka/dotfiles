@@ -1,10 +1,10 @@
 ---
-name: house-rules
+name: project-bootstrap
 description: Bootstrap a project with the owner's house rules, the principles every project of the owner is built by - a CLAUDE.md pointer and docs/agents/ with the rules of code, tests and documentation, the owner's decisions and the assumptions; in the root of a system of repositories, also docs/system/ with what the repositories share; for a product with no code yet, also its goal in PRD.md, from the owner's idea. Run by hand, once per repository; in the root of a new system, once for all of its repositories.
 disable-model-invocation: true
 ---
 
-# house-rules
+# project-bootstrap
 
 Bootstrap the current project with the principles the owner builds every project by: the part of its requirements
 that is the same whatever its language and whatever it is, a library, a CLI or a service.
@@ -102,7 +102,7 @@ Find the facts in the repository first. Ask only what it cannot tell, and offer 
   which of these it will have;
 - the parts of the product and the area each owns; for a product with no code yet, the edges it will have: the
   ways in, the external tools, the stores;
-- the budgets of time of a test and of the gate, where they depart from the defaults (`TEST_BUDGET_SECONDS`,
+- the budgets of time of a test and of a run of tests, the gate's and a task's, where they depart from the defaults (`TEST_BUDGET_SECONDS`,
   `CI_BUDGET_SECONDS`);
 - the language of the product (English by default) and of reports to the owner;
 - the branch flow;

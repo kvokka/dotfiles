@@ -101,6 +101,9 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   It runs each service from the worktree it is given, as it is, and loads itself what else it needs, a secret
   included.>
 - A stand carries synthetic data only: no data and no credential of production reaches it.
+- A stand's build runs where it costs nothing. A local stand builds on the machine that starts it. A stand in a
+  cloud deploys what CI built of the commit it is given (<an image by its SHA>), pushed for that, and builds
+  nothing in the cloud. A start whose code did not change since the last one builds nothing at all.
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
   Taking it down removes all of it.

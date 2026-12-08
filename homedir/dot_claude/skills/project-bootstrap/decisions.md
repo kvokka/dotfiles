@@ -9,6 +9,10 @@ fault they saw), a hint, a wish or a question is no decision and is not recorded
 weighs in a choice, a wish is planned, and none of them becomes a rule or a gate. What is unclear is taken as a wish,
 and the agent says how it read it.
 
+What an agent makes of the owner's words is the agent's choice: the tool, the service, the size or the way it
+carries out a wish. It is recorded as an assumption together with the words it rests on, and never as the owner's
+decision or the owner's wish.
+
 An answer of the owner that decides is recorded here in the change that acts on it, so the next session reads it and
 does not ask again. A question asked a second time shows a document that lacks the answer.
 

@@ -48,7 +48,7 @@ work alone; the workflows run on them.
   - Claude's `permissions.deny` names the tools made for a person at a terminal (`Workflow`, `ScheduleWakeup`,
     `ReportFindings`, `AskUserQuestion`): a bare name there takes the tool out of the request, not only its calls.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
-    for a chat with the owner (`grilling`, `review-loop`, and Claude's `house-rules`) are off in the profiles:
+    for a chat with the owner (`grilling`, `review-loop`, and Claude's `project-bootstrap`) are off in the profiles:
     `skillOverrides` for Claude, `[[skills.config]]` for Codex.
   - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
     terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
@@ -57,9 +57,12 @@ work alone; the workflows run on them.
 - **A short prompt cache**, to keep cache writes cheap: 5 minutes for Claude (`promptCacheTtl`,
   `subagentPromptCacheTtl`), 30 minutes for Codex (the API's own, no setting). The `cache-warm` plugin tells the
   agents the lifetime from `CACHE_WARM_TTL` (Codex's `environment` sets 30, Claude takes the plugin's default of 5):
-  keep it equal to the real one. In a workflow the plugin's rule is for what only the session can drive (a
-  subagent, a service it probes): a run whose output it would only read (a suite, a build) it hands to the loop,
-  which makes it between the sessions (`workflows/review-loop/README.md`, "A round").
+  keep it equal to the real one. In Claude the plugin also refuses a command in the foreground whose timeout
+  outlasts the cache, and holds the end of a turn while a subagent of the session runs in the background, sending
+  the agent back to check before the cache expires: a session whose turn has ended makes no request until that
+  subagent ends. In a workflow the plugin's rule is for what only the session can drive (a subagent, a service it
+  probes): a run whose output it would only read (a suite, a build) it hands to the loop, which makes it between the
+  sessions (`workflows/review-loop/README.md`, "A round").
 - **Subagents:** each profile has an `expert` on a stronger model and a `helper` on a cheaper one, whose report the
   caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`
   (`coder:expert`, `coder:helper`), Codex's the roles of `codex-coder/agents/`. Codex tells its agents not to pick a
