@@ -4,16 +4,15 @@
 
 | When | What | Command |
 |---|---|---|
-| while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- <filter>`, `mise run test:acceptance -- <filter>` |
-| between runs: the review loop, CI | **the gate**: lint, the unit and acceptance tests | `mise run ci` |
-| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- <filter>`, `mise run test:e2e` |
+| while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- FILTER`, `mise run test:acceptance -- FILTER` |
+| between runs: the review loop, CI | **the gate**, as [the table of the tasks](rules-code.md#tools-and-dependencies) makes it up | `mise run ci` |
+| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
-- While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are fast
-  enough to run as you go. They run through the tasks of the table, with a filter, never by a command of your own: that
-  builds [a second copy](rules-code.md#tools-and-dependencies) of what the gate builds. You do not run the gate: it runs
-  between runs, and what it finds on your commit is the next run's work. A red commit may reach the review; the reviewer
-  reads why.
+- The tests you run while you work go through the tasks of the table, with a filter, never by a command of your own:
+  that builds [a second copy](rules-code.md#tools-and-dependencies) of what the gate builds. You do not run the
+  gate: what it finds on your commit is the next run's work. A red commit may reach the review; the reviewer reads
+  why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - A CI that runs the gate elsewhere (a hosted one, on every push) is no second gate: nothing waits for it. A run
@@ -35,13 +34,13 @@
 
   The test tasks run through the gate's own runner, so the budget holds in every run of tests, not in the gate
   alone. What does not fit in one run is the gate's: the whole acceptance suite runs only there, and `test:acceptance`
-  refuses a run without a filter. Nobody waits for the gate while working: it runs between the runs of work.
+  refuses a run without a filter.
 
   `mise.toml` sets one (`[env]`) only where the project departs from the default. The budget is the owner's: an
   agent never raises it. Work that does not fit makes the tests faster, or tells the owner what does not fit and
   why.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
-  explicit limit: the tool's own timeout or `timeout <seconds> <command>`. A limit you wait out in the foreground is
+  explicit limit: the tool's own timeout or `timeout SECONDS COMMAND`. A limit you wait out in the foreground is
   shorter than your prompt cache lives; a run that may take longer goes to the background, and one longer than the
   budget is the gate's. A brief you give a subagent asks for no longer limit. A limit that fired is a finding: write
   down what hung, and do not repeat the command without a limit.
@@ -55,8 +54,8 @@
 - Acceptance tests carry the weight: they run the scenarios a user goes through and hold the product's behaviour.
   A behaviour is covered there first. An acceptance test knows the product from inside: it assembles the product
   in its own process, drives it through its ways in (the handler of a request, a command), holds the clock, and
-  gives it a double for everything outside it. So a scenario takes as long as its code takes, not as long as a
-  deployment.
+  gives it a test double for what outside it does not [run locally](#how-tests-are-written). So a scenario takes as
+  long as its code takes, not as long as a deployment.
 - An end-to-end test runs the product as it is deployed: its real processes, with the real tools and services
   around it. It is for what nothing cheaper shows: a feature that crosses several repositories and needs the
   whole system up, or what has to be checked and has no other check. It is slow, so it is never in the gate and
@@ -87,9 +86,9 @@
 - `docs/acceptance.md` lists the criteria the product is accepted by, derived from its goal: numbered, one outcome
   each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
   did not state is recorded as an [assumption](assumptions.md).
-- A criterion names the automatic check that shows it (a scenario of `test:acceptance`). One that has no check yet
-  says so, and is not done. A look at the running system (QA on the stand, a demo) reports on a criterion and
-  accepts none.
+- A criterion names the automatic check that shows it: a scenario of `test:acceptance`, or, for what only the real
+  infrastructure shows, a smoke test against it, which is no part of the gate. One that has no check yet says so,
+  and is not done. A look at the running system (QA on the stand, a demo) reports on a criterion and accepts none.
 - The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
 - A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
 - A report of the acceptance tests has a line for every criterion, run or not.
@@ -113,15 +112,15 @@
 - A fixed defect gets a test that fails on the code before the fix and passes after it. A behaviour the owner
   corrected gets a test that holds the correction.
 - An integration is tested against the real thing where that runs locally within the limit of a test (a database,
-  a file system). A fake stands in for what does not: what is remote, costs money, takes long (a build, a
+  a file system). A test double stands in for what does not: what is remote, costs money, takes long (a build, a
   deployment, a cloud) or has to fail on demand. It is scripted from the documentation of the real thing or
   replays recordings of it, and does nothing the real thing does not do. A test asserts the behaviour of the
-  component, not the script of its fake.
-- The real thing behind a fake is relied on to work as its documentation says: no test here shows that a container
-  engine runs containers or that an infrastructure tool applies a plan. When a release of it works otherwise, the
-  product and the fake are brought to that release.
-- A fake, a generated client or an interface that is only planned does not show that the parts work together: that
-  is shown on the parts assembled.
+  component, not the script of its double.
+- The real thing behind a test double is relied on to work as its documentation says: no test here shows that a
+  container engine runs containers or that an infrastructure tool applies a plan. When a release of it works
+  otherwise, the product and the double are brought to that release.
+- A test double, a generated client or an interface that is only planned does not show that the parts work
+  together: that is shown on the parts assembled.
 - <What a user sees is checked as it renders: a claim about a page needs a look at the page, not only at its code.>
 - <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
 - <A way in made for tests (a login for an automated caller, a test endpoint) exists only in the build of the test
