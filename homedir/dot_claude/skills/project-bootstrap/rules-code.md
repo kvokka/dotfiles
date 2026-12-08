@@ -2,6 +2,13 @@
 
 ## Less code
 
+- What a change made unneeded goes in the same change, and that matters more than writing the new code. A change
+  that replaces or changes what the code does removes the old path, its helpers, types, settings, documents and
+  tests, and every mention of them; so does a part kept only to feed the new one when the new one has what it needs.
+  A feature is done when nothing of what it replaced is left.
+- Less code doing the same work is reached by removing: code nothing calls, a test that checks what another test
+  already checks, a test of the standard library or of a tool's own behaviour, a document about what no longer
+  exists. What is still of use stays.
 - Write only what the asked result needs. No stubs and no code "for later": no empty implementation, no
   not-implemented marker, no unused parameter, field, flag or extension point for a future feature, no
   generalization over a single case. The one exception is an interface at

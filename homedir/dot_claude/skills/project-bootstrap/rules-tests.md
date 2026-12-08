@@ -83,7 +83,7 @@
   each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
   did not state is recorded as an [assumption](assumptions.md).
 - A criterion names the automatic check that shows it (a scenario of `test:acceptance`). One that has no check yet
-  says so, and is not done. A look at the running system (a smoke of the stand, a demo) reports on a criterion and
+  says so, and is not done. A look at the running system (QA on the stand, a demo) reports on a criterion and
   accepts none.
 - The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
 - A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
