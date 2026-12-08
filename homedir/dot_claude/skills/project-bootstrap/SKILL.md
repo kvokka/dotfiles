@@ -22,7 +22,7 @@ The templates lie next to this file:
 | [rules-code.md](rules-code.md) | `docs/agents/rules-code.md` | less code, parts and boundaries, the length of a file, comments, checks, commit hooks, tools and dependencies, CI, errors, security, integrations, interfaces, configuration, persistent state, logs, secrets and their store, data for agents, releasing |
 | [rules-tests.md](rules-tests.md) | `docs/agents/rules-tests.md` | what to run and when, kinds of tests, acceptance, expensive runs, how tests are written |
 | [rules-docs.md](rules-docs.md) | `docs/agents/rules-docs.md` | what `docs/` holds, documents an agent reads, the project's words, measurements, experiments |
-| [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited |
+| [decisions.md](decisions.md) | `docs/agents/decisions.md` | what the owner decided: not revisited; what else the owner says (a direction, an acceptance, an observation, a hint, a wish) and what becomes of it |
 | [assumptions.md](assumptions.md) | `docs/agents/assumptions.md` | choices the owner did not make, open questions, what is not verified |
 | [bootstrap.md](bootstrap.md) | `docs/guide/bootstrap.md`, for a product that runs in a cloud, in the repository of its infrastructure | the closed list of what the owner does by hand: the account of the cloud, the age keys, the first apply, the first value |
 | [rules-system.md](rules-system.md) | `docs/system/rules.md`, in [the root of a system](#a-system-of-repositories) only | what binds every task: who owns what, what several repositories need, a task and its repository, the root, acceptance, shared rules, checkouts |
@@ -80,6 +80,9 @@ repository makes it one of that system.
   rule now says in the same words goes. Where a house rule and a rule of the project disagree, the project's stays
   and the owner is asked.
 - A second run brings the house rules up to date, leaves the project's own, and adds nothing twice.
+- A record of decisions is the owner's, and the skill sorts none of its lines. Those that are no decision by
+  [the kinds of the owner's word](decisions.md) (a direction to a run, an acceptance, an observation) the report
+  names for the owner.
 
 ## 2. Ask the owner, in one round
 
