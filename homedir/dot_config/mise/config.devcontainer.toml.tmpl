@@ -121,8 +121,12 @@ auto = ["start"]
 # MY_CLI_LLM_PROXY_API_KEY that Codex's `env_key` reads): the daemon misses the
 # shell's `fnox activate`, and t3 takes only PATH from a login shell. A secret
 # added to fnox reaches the agents after `pitchfork restart` of this daemon.
+# T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
+# Docker's seccomp profile refuses the user namespace the sandbox needs (the
+# kernel has no AppArmor, so `t3 browser setup` does not help), and the
+# container is the boundary instead.
 [daemons.t3]
-run = "exec fnox exec -- t3 serve --port 3773 --lan"
+run = "exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan"
 dir = "~"
 ready_port = 3773
 watch = ["{{ .chezmoi.homeDir }}/.local/share/mise/installs/github-pingdotgg-t3code/*/t3"]
