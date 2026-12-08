@@ -6,7 +6,7 @@
 |---|---|---|
 | while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- <filter>`, `mise run test:acceptance -- <filter>` |
 | between runs: the review loop, CI | **the gate**: lint, the unit and acceptance tests | `mise run ci` |
-| when the system is put together, or the owner asks | the end-to-end tests, where the project has them | `mise run test:e2e` |
+| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them | `mise run test:e2e -- <filter>`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
 - While you work you run the unit and acceptance tests your change may affect, and fix what they show: they are fast
@@ -62,6 +62,11 @@
   whole system up, or what has to be checked and has no other check. It is slow, so it is never in the gate and
   never the first cover of a behaviour: a scenario an acceptance test can hold is not written as an end-to-end
   test.
+- An end-to-end test is written and run only on the owner's explicit request: the task names it, or the owner asks
+  for it in a comment on the issue. The ones named run, or all of them when the owner asks for all. An agent may ask
+  for one, saying what it would show that nothing cheaper shows; it never writes or starts one on its own. What is
+  asked is written as code, a deterministic test kept in the repository and run again on the next request, never as
+  a walk by hand. The work of an epic follows this as its base.
 - A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
   and corrected, code whose intent a test has to explain or hold in place. No share of covered lines is a goal, and
   no test is written to raise one.
@@ -78,7 +83,8 @@
   each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
   did not state is recorded as an [assumption](assumptions.md).
 - A criterion names the automatic check that shows it (a scenario of `test:acceptance`). One that has no check yet
-  says so, and is not done.
+  says so, and is not done. A look at the running system (a smoke of the stand, a demo) reports on a criterion and
+  accepts none.
 - The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
 - A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
 - A report of the acceptance tests has a line for every criterion, run or not.

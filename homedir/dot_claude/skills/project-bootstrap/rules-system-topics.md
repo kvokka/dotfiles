@@ -75,7 +75,8 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
   nothing: it is where the report of the work is gathered and where the cause of a failure is found.
 - What only the whole system shows (a path that crosses several repositories) has an end-to-end test in the
-  repository that holds the stand. It runs on the stand, never in a repository's gate.
+  repository that holds the stand, written and run only when the owner asks for it (the test rules). It runs on
+  the stand, never in a repository's gate.
 - QA is the gathering of that report, not manual testing and no store of checks by hand: a quick live smoke of the
   work just built, all of it put together on a real stand, to find early what breaks only there. A running stand
   is costly, so QA is fast: of the criteria of that work it tries, as a user would, what could break live, and
@@ -87,7 +88,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   or starts by hand the pass it would start. No setting of the stand is chosen so that a walk can watch a timer
   fire.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
-  whole system has to pass again and again is an end-to-end test.
+  whole system has to pass again and again is an end-to-end test, on the owner's request.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
 - <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a

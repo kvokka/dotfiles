@@ -44,7 +44,8 @@ whole when the architect gives it to the task.>
 - The system is put together last, as a step of its own, once the work in every repository has ended (<the stand
   of an epic>). A task of one repository builds up to its interfaces and brings no neighbour up to try its part
   against it: the run is left to finish, and what the whole shows comes back as tasks. <The repository that holds
-  the stand is the exception: a start of the whole is its own end-to-end test, under a stand name of its own.>
+  the stand starts the whole only when the owner asks for that [end-to-end test](../agents/rules-tests.md), under a
+  stand name of its own.>
 
 ## The root
 
@@ -65,7 +66,7 @@ whole when the architect gives it to the task.>
 ## Acceptance
 
 - The criteria the system is accepted by are the root's [`docs/acceptance.md`](../acceptance.md): numbered, one
-  outcome each, as a user checks it on the system running whole.
+  outcome each, as a user checks it through the system's ways in.
 - A criterion there names the repositories that own the behaviour. Their acceptance tests hold it, and each names
   the scenario in its own `docs/acceptance.md`.
 - <An epic is planned, walked by QA and reported by these criteria, under their numbers: its architect adds the
