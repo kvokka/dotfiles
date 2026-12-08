@@ -30,9 +30,8 @@ state into that store. From then on CI applies, and the owner's login applies no
 
 ## 4. The first value
 
-The owner puts in the first value of `secrets/<scope>/inventory.toml` by the command its line gives. The bootstrap
-is done when the check of the store passes and the smoke test shows that each consumer's identity holds the right to
-decrypt its scope, with nothing decrypted: criterion <N> of [the acceptance](../acceptance.md).
+The owner puts in the first value of `secrets/SCOPE/inventory.toml` by the command its line gives. The bootstrap is
+done when criterion <N> of [the acceptance](../acceptance.md) holds: the check of the store and its smoke test.
 
 ## Later
 

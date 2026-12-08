@@ -74,17 +74,15 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
   nothing: it is where the owner sees and tries the work.
-- What only the whole system shows (a path that crosses several repositories) has an end-to-end test in the
-  repository that holds the stand, written and run only when the owner asks for it (the test rules). It is written
-  once the work in every repository has ended, and runs against the stand that is up, never in a repository's
-  gate: one command runs the tests it is given by name, all of them given none, and starts and stops no stand
-  (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>).
+- What only the whole system shows (a path that crosses several repositories) has an end-to-end test, by the test
+  rules of the repository that holds the stand: they say who writes one, and when. It runs against the stand that
+  is up, never in a repository's gate: one command runs the tests it is given by name, all of them given none, and
+  starts and stops no stand (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>).
 - QA checks on the stand, as a user would and in pictures, that what a user interface shows is what the task of
   the work just built asks: each page, screen or flow once. It tests no code, calls no API and walks no earlier work
   and no timer of the system: the acceptance tests hold all of that, a timer's firing on a clock they move. What
   falls short goes back to the work, which finds the cause and holds the fix with an acceptance test in the
-  repository that owes it. No setting of the stand is chosen so that anyone can watch a timer
-  fire.
+  repository that owes it. No setting of the stand is chosen so that anyone can watch a timer fire.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
   whole system has to pass again and again is an end-to-end test, on the owner's request.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
@@ -96,7 +94,8 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   instruction to its caller. The command prints the addresses and the logins last: the end of its output is all
   its caller reads.
 - <The command starts in the root's worktree with a bare environment: the name of the stand, the worktree of the
-  root and of every repository (`EPIC_ROOT`, `EPIC_REPO_<NAME>`) and a folder for the evidence (`EPIC_EVIDENCE`).
+  root and of every repository (`EPIC_ROOT`, `EPIC_REPO_` with its name) and a folder for the evidence
+  (`EPIC_EVIDENCE`).
   It runs each service from the worktree it is given, as it is, and loads itself what else it needs, a secret
   included.>
 - A stand carries synthetic data only: no data and no credential of production reaches it.

@@ -11,7 +11,8 @@
 | `docs/agents/` | the rules of work on the repository |
 
 - `docs/` says how the product works now, in the present tense. It holds no history: no "was", no "since", no
-  number of an issue, an iteration or a commit. History is in git, in the changelog and in the record of experiments.
+  number of an issue, an iteration or a commit. History is in git, in the changelog and in the record of
+  experiments<, and a program's in its roadmap>.
 - A document names nothing by the label of a plan ("D8", "Q3", "phase 2"): the plan goes, and the label points at
   nothing. A statement that needs its source links to it.
 - Behaviour that changes is changed in `docs/` in the same commit.
@@ -23,7 +24,7 @@
   four hooks"). The text says what is there now: the version is in the code and the count is the list. A label of
   this kind tells a reader nothing and is one more place to edit with every change, which no search finds. A
   version is named only where behaviour depends on it (a tool whose older release lacks what the project uses), at
-  the one place that enforces it.
+  the one place that enforces it, and beside [a measured number](#measurements), which is true of that version alone.
 - An edit does not weaken a statement because that was easier: a statement goes when the behaviour went, and "must"
   does not become "may".
 - A guarantee a document states names the test that shows it, or says that none does yet.
@@ -75,11 +76,12 @@ threshold in code), carries a visible date and a visible version or short sha of
 invisible comment in one format for the whole project:
 
 ```text
-<!-- MEASURE id=<slug> date=<YYYY-MM-DD> ver=<version or sha> env=<OS and machine> src=<the command> note="<conditions; when to measure again>" -->
+<!-- MEASURE id=SLUG date=YYYY-MM-DD ver=VERSION env=MACHINE src=COMMAND note="NOTE" -->
 ```
 
-In code the marker stands in the language's comment syntax. A number an implementer proposed and did not measure is
-an [assumption](assumptions.md).
+`ver` is the version or the short sha, `env` the OS and the machine, `src` the command that measured, `note` the
+conditions and when to measure again. In code the marker stands in the language's comment syntax. A number an
+implementer proposed and did not measure is an [assumption](assumptions.md).
 
 ## Experiments
 
