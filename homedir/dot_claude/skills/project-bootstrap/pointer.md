@@ -19,7 +19,7 @@ The map of the documents: each has its row here, and no other file lists them.
 | `docs/agents/rules-code.md` | you write or review code |
 | `docs/agents/rules-tests.md` | you run or write tests |
 | `docs/agents/rules-docs.md` | you write documentation or name a thing |
-| `docs/agents/decisions.md`, `docs/agents/assumptions.md` | you change a behaviour, a setting or an interface: a decision is the owner's and not revisited, an assumption may change with a recorded reason |
+| `docs/agents/decisions.md`, `docs/agents/assumptions.md` | you change a behaviour, a setting or an interface: a decision is the owner's and not revisited, an assumption may change with a recorded reason; or the owner said something: what of it is a decision, and what becomes of the rest |
 | <`<root>/docs/system/rules.md`, `<root>/docs/system/overview.md`> | <always: they bind every task here. The overview is the map of the system: who owns what, and the shared terms> |
 | <the topic of `<root>/docs/system/rules/` whose line `When:` the work comes under: `grep -m1 '^When:' <root>/docs/system/rules/*.md`> | <the work is of a kind the system keeps rules for: a secret, a shared check, the stand, ...> |
 
@@ -65,7 +65,9 @@ names.>
   errors, CI, commits. Reports and questions to the owner are in <the owner's language>.
 - **The owner.** A choice you may make is made, listed in `docs/agents/assumptions.md` with its reason and told to
   the owner; it does not stop the work, and finishing the work does not make it the owner's. The owner's decision
-  outweighs it: an assumption of an agent before you is a guess you may replace with a reason, a decision is not. A
+  outweighs it: an assumption of an agent before you is a guess you may replace with a reason, a decision is not. Not
+  all the owner says is a decision: what they tell the work at hand to do (do this, once more, stop) is a direction,
+  carried out and recorded as no rule. A
   question is only for what stops the work: a decision no choice of yours settles, or what only the owner can give
   (a secret, an access). It reads on its own: what is at stake and what the options are. Questions are numbered, and the numbers go on through the session. An issue, a
   pull request or a run is named by its full URL, not by `#<number>`.

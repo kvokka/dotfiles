@@ -55,7 +55,9 @@ whole when the architect gives it to the task.>
 - <The roadmap (`<docs/roadmap.md>`) is the memory of a program between its milestones: those done, one line
   each, what still binds the work ahead, and those ahead. It alone holds a plan and its history, and no other
   document names a milestone. A decision of the owner is recorded in [`decisions.md`](../agents/decisions.md): the
-  roadmap links to the one that bounds a milestone and does not retell it.>
+  roadmap links to the one that bounds a milestone and does not retell it. A direction of the owner to the program
+  (an order of milestones, their size, how it reports) is kept in the roadmap alone, with what ends it, and goes
+  when it ends.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
 - <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
   shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
