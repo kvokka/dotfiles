@@ -37,6 +37,12 @@ names.>
   change: where the document states an owner's decision the code is wrong, otherwise the document is.
 - **Do no more than asked.** New work comes from the owner. No stubs and no code "for later"; less code is better.
   A defect you find on the way is fixed in the same change and reported; a feature beyond the request is not built.
+- **Free before paid.** The owner pays for every paid service, so the work uses a free tool of acceptable quality
+  wherever one exists, until the owner says otherwise. For a public project that means its forge's CI and registry
+  (<GitHub Actions and `ghcr.io`>), a service's free tier, and the machine the work already runs on. Take a paid
+  service (a cloud's build, a bigger machine, a hosted runner) only where nothing free can do the job. Size it to
+  what the job measurably uses, and tell the owner what it costs. A sledgehammer rented to kill a mosquito is a
+  defect, however small the bill. <A private project builds where the owner's instructions say.>
 - **A fault stays in sight until its cause is fixed.** What shows that something does not work (a message that
   never came, an empty or wrong output, a red check, an error in a log) is the evidence, and it is left as it is.
   Making it look right by hand (posting what a broken step lost, rewriting a result, silencing an error, loosening a
