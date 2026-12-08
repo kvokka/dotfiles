@@ -65,6 +65,10 @@ enabled = true
 # The owner's skills of ~/.agents/skills that are made for a chat with them: a session of a workflow starts no run
 # and interviews nobody, and a skill it reads by its name alone costs it a call and the skill's text.
 [[skills.config]]
+name = "epic"
+enabled = false
+
+[[skills.config]]
 name = "grilling"
 enabled = false
 

@@ -22,6 +22,7 @@
   "skillOverrides": {
     "run": "off",
     "init": "off",
+    "epic": "off",
     "grilling": "off",
     "review-loop": "off",
     "project-bootstrap": "off",
