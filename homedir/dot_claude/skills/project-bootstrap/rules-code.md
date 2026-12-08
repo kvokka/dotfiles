@@ -129,15 +129,16 @@ History is in git.
   | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
   | `test:unit` | the unit tests, the whole or by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate |
   | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
-  | `test:e2e` | the end-to-end tests, where the project has them; no part of `ci` |
+  | `test:e2e` | the end-to-end tests, where the project has them, against a stand that is up; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | `.pre-commit-lint.yaml` over the whole repository |
   | `build` | the build, where the project has one |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
   | `ci` | the gate: all of the above that the project has but the end-to-end and load tests; CI runs this same task |
 
-- <`t3.json` gives the T3 workflows two of these tasks and repeats no command of theirs: its script `ci` is
-  `mise run ci`, and its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree.>
+- <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its script `ci` is
+  `mise run ci`, its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree, and
+  where the project has end-to-end tests, its script `stack-e2e` is `mise run test:e2e --`.>
 - The gate is made of subtasks, `ci:<check>`, one per check. It runs every one of them and reports every failure,
   not the first, and the whole stops at `CI_BUDGET_SECONDS` ([the budget](rules-tests.md#what-to-run-and-when)).
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
@@ -159,7 +160,9 @@ History is in git.
 - <For a public project:> CI builds what the project ships and runs, its images included. It runs on the forge's
   free runners, keeps the dependencies' build in a cache (<a dependency layer of its own, the `type=gha` layer
   cache>), and publishes to the forge's registry (<`ghcr.io/<owner>/<name>`>). An image for a stand or a test is
-  built by the commit's SHA, only for the platform it runs on (<`linux/amd64`>). A release is built by its tag,
+  built by the commit's SHA, only for the platform it runs on (<`linux/amd64`>), and only when a stand asks for
+  it (<a push of the commit to a branch `stand/<name>`, which CI removes once the image is published>): no push
+  of a work branch builds one. A release is built by its tag,
   for the whole matrix of platforms. Whatever deploys an image pulls it from there by its SHA or its digest and
   builds nothing itself. One image serves every environment: each gets its settings when it is deployed, never
   baked into the image. <For a private project, where it builds is the owner's instruction.>
