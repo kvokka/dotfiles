@@ -27,14 +27,14 @@ prek = '0.5'
 hadolint = '2.15'
 shellcheck = '0.11'
 gitleaks = '8.30'
-rumdl = '0.3.2' # too often version bumps
+rumdl = '0.3.2'     # too often version bumps
 vale = '3.24'
 
 chezmoi = '2.74'
 bat = '0.26'
-delta = '0.20' # git pager, wired in ~/.config/git/config for interactive mode
+delta = '0.20'   # git pager, wired in ~/.config/git/config for interactive mode
 hunk = '0.24'
-gdu = '5.39' # ncdu has no release binaries at all
+gdu = '5.39'     # ncdu has no release binaries at all
 fzf = '0.75'
 fd = '10.5'
 jq = '1.8'
@@ -70,7 +70,7 @@ pitchfork = '2.36'
 "github:Dicklesworthstone/toon_rust" = "0.2.5"        # `toon` encoder for br/bv/ubs --format toon
 "github:Dicklesworthstone/franken_markdown" = "0.7.0" # `fmd` markdown -> html/pdf
 typos = "1.52"                                        # aqua:crate-ci/typos spell checker
-
+crane = "0.22"
 tokei = "15.0.0"
 
 # # # # # # extras
@@ -88,7 +88,14 @@ tokei = "15.0.0"
 [settings]
 
 minimum_release_age = "3d"
-minimum_release_age_excludes = ["opencode", "claude", "codex", "aqua:openai/codex", "github:pingdotgg/t3code", "agy"]
+minimum_release_age_excludes = [
+  "opencode",
+  "claude",
+  "codex",
+  "aqua:openai/codex",
+  "github:pingdotgg/t3code",
+  "agy",
+]
 
 npm.package_manager = "bun"
 
