@@ -24,6 +24,7 @@
     "init": "off",
     "epic": "off",
     "grilling": "off",
+    "council": "off",
     "review-loop": "off",
     "project-bootstrap": "off",
     "anthropic-skills:built-in-browser": "off",
