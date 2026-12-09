@@ -73,7 +73,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 <When the system is brought up whole (after a milestone of a program):>
 
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
-  nothing: it is where the owner sees and tries the work.
+  no behaviour of the product: it is where the owner sees and tries the work.
 - What only the whole system shows (a path that crosses several repositories) has an end-to-end test, by the test
   rules of the repository that holds the stand: they say who writes one, and when. It runs against the stand that
   is up, never in a repository's gate: one command runs the tests it is given by name, all of them given none, and
@@ -92,6 +92,13 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   whole system has to pass again and again is an end-to-end test, on the owner's request.
 - One command brings the whole system up and one takes it down (<`stack-up` and `stack-down` of the root's
   `t3.json`>). Deploying is the work of that code, kept by whoever owns the infrastructure.
+- The commands of the stand (<`stack-up`, `stack-down`, `stack-build`, `stack-e2e`>) and the code they share are
+  the root's code, tested in the root's gate like any other; in a system of one repository, the root is that
+  repository. Their tests hold how the system is brought up: what is started, in what order and with what
+  environment, what is printed on the standard output and the standard error, the exit codes (<75> included), and
+  that taking it down removes all. The acceptance tests hold the product's behaviour. Each test runs a command
+  [as it runs](../../agents/rules-tests.md#how-tests-are-written), against test doubles of what it starts, under
+  the gate's budget.
 - <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
   state of its own, and taking it down destroys what it applied.>
 - Whoever needs a stand pulls that handle and takes no other step to deploy: it gets a running system, the
@@ -120,4 +127,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - A command of the stand that lacks what no code of the system gives (an access or a credential, a budget, a tool
   of the machine) <exits 75> and says last what is missing and where the owner gets it. Whoever called it then asks
   the owner, where any other failure sends the work back to be built again.
+- The whole system starts for real only on the stand <of a program's milestone>. A start that fails there is a gap
+  of the gate: its fix comes with a test of the gate that fails the same way first, never with a longer wait, a
+  retry or a skipped step.
 ```

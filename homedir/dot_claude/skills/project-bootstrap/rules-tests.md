@@ -121,6 +121,9 @@
   otherwise, the product and the double are brought to that release.
 - A test double, a generated client or an interface that is only planned does not show that the parts work
   together: that is shown on the parts assembled.
+- A script (a command, a hook, the entry of a CLI) is tested as it runs: by its real entry point, with the options
+  it sets itself (<`set -euo pipefail`>), never as a function sourced into a shell of other options. A test double
+  replaces what it starts (a service, the cloud's CLI, the network), never the script's own code.
 - <What a user sees is checked as it renders: a claim about a page needs a look at the page, not only at its code.>
 - <The data of fixtures and of a test environment is made up: nothing of a real person or a real account.>
 - <A way in made for tests (a login for an automated caller, a test endpoint) exists only in the build of the test
