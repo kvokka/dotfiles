@@ -9,8 +9,11 @@ repos:
       - id: check-toml
         exclude: ^homedir/(dot_config/mise/miserc\.toml|.*/modify_[^/]*\.toml)$  # chezmoi modify-templates
       - id: mixed-line-ending
+        stage_fixed: true
       - id: end-of-file-fixer
+        stage_fixed: true
       - id: trailing-whitespace
+        stage_fixed: true
       - id: check-symlinks
       - id: check-executables-have-shebangs
   - repo: https://gitlab.com/bmares/check-json5
@@ -28,6 +31,7 @@ repos:
     rev: v0.2.37
     hooks:
       - id: rumdl-fmt
+        stage_fixed: true
   - repo: local
     hooks:
       - id: max-lines

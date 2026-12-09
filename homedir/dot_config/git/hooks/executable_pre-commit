@@ -6,10 +6,10 @@ REPO_ROOT=$(git rev-parse --show-toplevel)
 # Check if a project-specific .pre-commit-config.yaml exists
 if [ -f "$REPO_ROOT/.pre-commit-config.yaml" ]; then
     # Let prek discover the config automatically
-    prek run "$@"
+    prek hook-impl --hook-type pre-commit -- "$@"
 else
     # Fall back to the global config
-    prek run --config "$HOME/.config/pre-commit/pre-commit-config.yaml" "$@"
+    prek hook-impl --hook-type pre-commit --config "$HOME/.config/pre-commit/pre-commit-config.yaml" -- "$@"
 fi
 
 RESULT=$?

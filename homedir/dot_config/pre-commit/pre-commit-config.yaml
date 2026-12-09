@@ -10,8 +10,11 @@ repos:
       - id: check-toml
       - id: check-xml
       - id: mixed-line-ending
+        stage_fixed: true
       - id: end-of-file-fixer
+        stage_fixed: true
       - id: trailing-whitespace
+        stage_fixed: true
       - id: check-merge-conflict
       - id: check-shebang-scripts-are-executable
       - id: debug-statements
