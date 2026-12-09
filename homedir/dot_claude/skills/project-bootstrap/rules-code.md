@@ -106,9 +106,10 @@ History is in git.
 - Every hook that fixes a file has `stage_fixed: true`: prek adds its fix to the commit being made, and the commit
   goes on. An agent does not spend its context on formatting. prek stages fixes only on a plain `git commit`:
   commit with `git add` and `git commit`, never `git commit -a` or `git commit <path>`.
-- The linters are no hook: the gate's task `lint` runs them. It applies first the fixes a linter makes by itself
-  (`clippy --fix`, `ruff check --fix`) and fails when that changed a file, so the review loop commits them and runs
-  the gate again; what is left is a list, the next run's work. An agent does not run a linter while it works.
+- The linters are no hook: the gate's task `lint` runs them. On a finding it applies the fixes the linter makes by
+  itself (`clippy --fix`, `ruff check --fix`), for the review loop to commit, and fails with the findings: the list
+  of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
+  linter while it works.
 - The gate runs the hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
   there. No other task repeats a check of a hook.
 - A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- TOOL`, so the
@@ -133,7 +134,7 @@ History is in git.
   | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:e2e` | the end-to-end tests, where the project has them, against a stand that is up; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
-  | `lint` | the hooks over the whole repository, then the linters: their own fixes first, then their check |
+  | `lint` | the hooks over the whole repository, then the linters' check, with their own fixes on a finding |
   | `build` | the build, where the project has one |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
