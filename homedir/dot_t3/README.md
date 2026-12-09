@@ -48,9 +48,9 @@ work alone; the workflows run on them.
   - Claude's `permissions.deny` names the tools made for a person at a terminal (`Workflow`, `ScheduleWakeup`,
     `ReportFindings`, `AskUserQuestion`): a bare name there takes the tool out of the request, not only its calls.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
-    for a chat with the owner (`epic`, `grilling`, `review-loop`, and Claude's `project-bootstrap`) are off in the
-    profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a prompt makes
-    Codex read the skill: `epic`'s matches the prompts of an epic's reviewers.
+    for a chat with the owner (`epic`, `grilling`, `review-loop`, and Claude's `project-bootstrap` and `council`) are
+    off in the profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a
+    prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers.
   - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
     terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
