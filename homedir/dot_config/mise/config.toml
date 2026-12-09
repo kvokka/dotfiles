@@ -23,7 +23,7 @@ pipx = '1.18.16'
 
 "pipx:hf" = "2.3"
 
-prek = '0.5'
+prek = '0.6'
 hadolint = '2.15'
 shellcheck = '0.11'
 gitleaks = '8.30'
