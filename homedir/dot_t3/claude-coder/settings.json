@@ -48,6 +48,7 @@
     "shell-tools@kvokka-harness-plugins": true,
     "agent-mail@kvokka-harness-plugins": false,
     "cache-warm@kvokka-harness-plugins": true,
+    "gate-guard@kvokka-harness-plugins": true,
     "warm-worktrees@kvokka-harness-plugins": true
   },
   "extraKnownMarketplaces": {

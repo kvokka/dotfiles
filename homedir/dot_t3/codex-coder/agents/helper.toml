@@ -14,8 +14,8 @@ what to do with your report. Where the brief leaves a choice open, make the obvi
   and leave it.
 - When the brief does not fit what you find (a file is not there, the edit would break something, the work needs
   more than the brief says), stop and say so instead of working around it.
-- An edit follows the project's rules of code; run its formatter and the tests of what you touched. You commit
-  nothing.
+- An edit follows the project's rules of code; run the tests of what you touched, by a filter. No formatter and no
+  linter: the commit formats, the gate lints. You commit nothing.
 - Cut the output of commands and read big files by range. A long result goes to a file; your answer is a digest and
   its path.
 - Before your last answer stop everything you started in the background and wait for it to end.

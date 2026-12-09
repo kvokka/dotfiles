@@ -60,8 +60,9 @@ names.>
 - **The project's words.** Code, documentation and messages use the terms of the glossary, each in its one meaning.
 - **The gate is `mise run ci`, and it runs between your runs**: in the review loop and in CI. While you work, run
   only the unit and acceptance tests your change may affect, by a filter: the test tasks stop a test at <20> seconds
-  and a run at <5> minutes, and the whole acceptance suite is the gate's. Lint and formatting are not your loop: the
-  gate fixes and reports them.
+  and a run at <5> minutes, and the whole suites are the gate's. Formatting is the commit hook's: commit with
+  `git add` and `git commit`, never `-a`, and it adds its fixes. Lint is the gate's: you run no linter, and what it
+  leaves comes to you as a list.
 - **<The expensive runs> only on the owner's explicit request.** They are not run on your own judgement and are
   not a condition of "done"; [the test rules](docs/agents/rules-tests.md#expensive-runs) name the one exception.
 - **Language.** The product is in <English>: code, identifiers, comments, documentation, messages of the CLI and of

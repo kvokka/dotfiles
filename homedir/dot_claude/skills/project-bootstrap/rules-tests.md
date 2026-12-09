@@ -33,8 +33,8 @@
   | `CI_BUDGET_SECONDS` | `300` | a whole run, its build included: the gate, and every run of `test:unit` and `test:acceptance`; a run that reaches it is stopped, and is red |
 
   The test tasks run through the gate's own runner, so the budget holds in every run of tests, not in the gate
-  alone. What does not fit in one run is the gate's: the whole acceptance suite runs only there, and `test:acceptance`
-  refuses a run without a filter.
+  alone. What does not fit in one run is the gate's: the whole suites run only there, and `test:unit` and
+  `test:acceptance` refuse a run without a filter.
 
   `mise.toml` sets one (`[env]`) only where the project departs from the default. The budget is the owner's: an
   agent never raises it. Work that does not fit makes the tests faster, or tells the owner what does not fit and
