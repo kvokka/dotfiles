@@ -111,7 +111,10 @@ History is in git.
   of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
   linter while it works.
 - The gate runs the hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
-  there. No other task repeats a check of a hook.
+  there, but a secret, which gitleaks looks for in staged changes only; CI's scan of the history holds that. No
+  other task repeats a check of a hook.
+- A hook that runs a tool of the system (`language: system`, or a hook repository that calls one, as hadolint's
+  does) has that tool pinned in `mise.toml`: a machine without the owner's global tools, CI's, runs it too.
 - A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- TOOL`, so the
   version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
 - CI scans for secrets every commit a push or a pull request adds, merge resolutions and secrets removed by a later
