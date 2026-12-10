@@ -98,15 +98,23 @@ History is in git.
 
 [prek](https://github.com/j178/prek) runs the hooks, from these files:
 
-- `.pre-commit-config.yaml` is the git hook, and holds only the guards: what must never enter a commit (secrets by
-  gitleaks, private keys, large files, merge markers, <the check of the [secret store](#secret-store)>). A guard
-  changes no file.
-- `.pre-commit-lint.yaml` holds the linters, the formatters and the fixers (trailing whitespace, the end of a file).
-  It is not a git hook: the gate runs it over the whole repository (`prek run --all-files --config
-  .pre-commit-lint.yaml`). A commit that fails it is allowed, and its fixes come between runs: an agent does not
-  spend its context on formatting while it works. The fixers correct what they can by themselves, and the review
-  loop commits what they corrected. What they report and could not correct is the next run's work.
-- A check runs in one place: a hook, or a task of the gate, never both.
+- `.pre-commit-config.yaml` is the git hook. It holds the guards, what must never enter a commit (secrets by
+  gitleaks, private keys, large files, merge markers, <the check of the [secret store](#secret-store)>), and the
+  fixers: the formatters of the language and the fixers of files (trailing whitespace, the end of a file). It
+  starts from the owner's default set, <the hooks of `~/.config/pre-commit/pre-commit-config.yaml`>, with the
+  project's own added to it.
+- Every hook that fixes a file has `stage_fixed: true`: prek adds its fix to the commit being made, and the commit
+  goes on. An agent does not spend its context on formatting. prek stages fixes only on a plain `git commit`:
+  commit with `git add` and `git commit`, never `git commit -a` or `git commit <path>`.
+- The linters are no hook: the gate's task `lint` runs them. On a finding it applies the fixes the linter makes by
+  itself (`clippy --fix`, `ruff check --fix`), for the review loop to commit, and fails with the findings: the list
+  of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
+  linter while it works.
+- The gate runs the hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
+  there, but a secret, which gitleaks looks for in staged changes only; CI's scan of the history holds that. No
+  other task repeats a check of a hook.
+- A hook that runs a tool of the system (`language: system`, or a hook repository that calls one, as hadolint's
+  does) has that tool pinned in `mise.toml`: a machine without the owner's global tools, CI's, runs it too.
 - A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- TOOL`, so the
   version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
 - CI scans for secrets every commit a push or a pull request adds, merge resolutions and secrets removed by a later
@@ -125,11 +133,11 @@ History is in git.
   | Task | What it runs |
   |---|---|
   | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
-  | `test:unit` | the unit tests, the whole or by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate |
+  | `test:unit` | the unit tests by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:e2e` | the end-to-end tests, where the project has them, against a stand that is up; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
-  | `lint` | `.pre-commit-lint.yaml` over the whole repository |
+  | `lint` | the hooks over the whole repository, then the linters' check, with their own fixes on a finding |
   | `build` | the build, where the project has one |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |

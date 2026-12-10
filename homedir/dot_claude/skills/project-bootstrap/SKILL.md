@@ -39,8 +39,8 @@ How an agent session runs is no rule of the project, and is not written into it:
 
 - The plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) are an option of the
   session: `dcg` (destructive commands), `conventional-commits` (commit subjects), `context-budget` (wrapping up),
-  `shell-tools` (`rg`, `ast-grep`, `toon`), `agent-mail` (several agents in one tree), `cache-warm`. This skill
-  installs none of them and copies none of their text.
+  `shell-tools` (`rg`, `ast-grep`, `toon`), `agent-mail` (several agents in one tree), `cache-warm`, `gate-guard`
+  (no gate, whole suite or linter run by an agent). This skill installs none of them and copies none of their text.
 - The protocols of the coder and the reviewer are the workflows': the round, and what blocks a review.
 - The traps sessions fall into run after run are the review loop's too: it counts what the coders report and shows
   the next sessions the ones that repeat, from T3's store. No document of the project collects them.

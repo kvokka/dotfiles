@@ -35,6 +35,15 @@ This file holds the rules an agent must not miss and points to where the details
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
 - CI smoke checks are `mise --version`, `mise bootstrap status`, `~/.local/share/mise/shims/chezmoi --version`, and `~/.local/share/mise/shims/chezmoi data`.
 
+## Steering Agents
+
+- An agent gets an instruction of what to do, not an argument for it: a workflow's prompt, a project's rules. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.
+- These hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `homedir/dot_t3/claude-coder/settings.json` and `homedir/dot_t3/codex-coder/modify_private_config.toml`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository.
+
+## Subagents
+
+- Work that splits goes to subagents without being asked: an investigation across many runs, threads or files, independent changes, a review that should not be anchored on yours. In T3 it is `delegate_task` on Claude Opus 5.5 or on `codex-coder` `gpt-6.1-terra`; `gpt-6-luna` takes only routine with no judgement in it (a grep, a search, reading through a large HTML page or log), being too weak for anything T3 runs. Outside T3 the harness's native subagents follow the same split: the strong model for judgement, the cheap one for routine.
+
 ## Asking The Owner
 
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
