@@ -2,9 +2,7 @@
 
 T3 Code's home. chezmoi (kvokka/dotfiles, `homedir/dot_t3/`) writes everything here except the state T3 keeps
 itself. This file describes the server, the coder profiles and the manual steps chezmoi cannot do. The workflows
-have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`),
-[`workflows/program/README.md`](workflows/program/README.md) (`program`) and
-[`workflows/review-loop/README.md`](workflows/review-loop/README.md).
+have their own, [`workflows/README.md`](workflows/README.md).
 
 ## Layout
 
@@ -16,8 +14,8 @@ have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`),
   only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
   and `bin/codex-trusted`, which T3 runs instead of `codex`.
-- `workflows/`: T3 workflows. T3 loads the top-level files only; `lib/` holds what they share, and a folder named
-  as a workflow holds its prompts and its README.
+- `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
+  `.mjs`. `lib/` holds what they share, and a folder named as a workflow holds its prompts and its README.
 
 ## The server
 
@@ -26,7 +24,7 @@ have their own: [`workflows/epic/README.md`](workflows/epic/README.md) (`epic`),
   gives the server and every agent it starts the secrets of the fnox profile, so a new secret reaches them after
   `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
   which stops the agent turns under way. A restart also retires every unfinished run of a workflow version the files
-  no longer define ("Changing the workflows" in `workflows/epic/README.md`).
+  no longer define ("Changing the workflows" in `workflows/README.md`).
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
