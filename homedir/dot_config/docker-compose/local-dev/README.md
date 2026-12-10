@@ -18,3 +18,46 @@ packages, accounts and `/etc` files it lost: the marker
 `chezmoi apply` does not repeat it. Only `console` sets
 `DOTFILES_BOOTSTRAP_CONTAINER`; `dcr` turns it off for its throwaway
 container.
+
+## A command that runs away
+
+Every process of the container shares its memory and CPU, so one process tree
+that runs away (a tool that keeps starting itself, a leak) starves T3 and gets
+the other agents killed. A command of an agent is therefore limited and
+killed alone, and a terminal is limited as a whole.
+
+`console` starts with `writable-cgroups`, and `entrypoint.sh` makes two
+cgroups at each start: `main` for PID 1 and all it starts (T3, the agents),
+`cmd` for the commands and the terminals, each in a group of its own there.
+The groups under `cmd` share a part of the RAM; `main` keeps the rest, and
+when they run out the kernel kills among them alone. `main` gets half of the
+CPU against all of `cmd`, however many processes run there.
+
+`cg-cmd` makes the group, limited in memory, swap and the number of processes
+and threads; the values are at the top of it, the share of all groups in
+`entrypoint.sh`. What comes to it:
+
+- Claude Code: `cg-cmd` is the `CLAUDE_CODE_SHELL_PREFIX` of the container
+  (`[env]` of `mise/config.devcontainer.toml`), so every Bash command and
+  every hook runs through it.
+- Codex has no such setting: `~/.zshenv` starts the shell of a tool call
+  (`CODEX_TOOL_CALL_ID`) over through `cg-cmd`.
+- A terminal: `zshrc.d/950-cg-cmd.zsh` puts its first interactive shell, and so
+  all that is started there, into one group.
+
+The kernel kills the whole tree of a command over its memory, and `cg-cmd`
+kills one that reaches the limit of tasks. The agent then reads on stderr
+which limit it was and what the tree was made of, with status 137, and its
+session goes on. Nothing waits outside a terminal to tell that: there the
+kernel kills the largest process, a fork at the limit of tasks fails, and the
+shell stays.
+
+- Processes a command leaves behind stay in its group, under the same limits,
+  until they end. T3 is no such process: its daemon puts itself into `main`,
+  wherever its supervisor was started.
+- The entrypoint is copied into the image, so a change of it needs `dcupb`; so
+  does the first start with the tree.
+- Where the tree is not writable (a container without it, a command in a
+  sandbox that forbids it), `cg-cmd` runs the command as it is.
+- What goes on in a group: `cat /sys/fs/cgroup/cmd/*/memory.events`, and
+  `memory.peak`, `pids.peak`, `cgroup.procs` next to it.

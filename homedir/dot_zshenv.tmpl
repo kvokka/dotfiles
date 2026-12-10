@@ -4,6 +4,16 @@ export LC_ALL="en_US.UTF-8"
 export LANGUAGE="en_US.UTF-8"
 export COLORTERM="truecolor"
 {{ if eq .chezmoi.os "linux" }}
+# The shell of a Codex tool call starts over through cg-cmd, in a cgroup of its own
+# (~/.config/docker-compose/local-dev/README.md, "A command that runs away"): Codex has no setting
+# that puts a script in front of its commands. Once per call, so not the shells the command starts.
+if [[ -n $CODEX_TOOL_CALL_ID && $CODEX_TOOL_CALL_ID != $CG_CMD_CALL && -n $ZSH_EXECUTION_STRING ]]; then
+    export CG_CMD_CALL=$CODEX_TOOL_CALL_ID
+    if [[ -o login ]]; then
+        exec ~/.config/docker-compose/local-dev/cg-cmd "exec zsh -lc ${(qq)ZSH_EXECUTION_STRING}"
+    fi
+    exec ~/.config/docker-compose/local-dev/cg-cmd "$ZSH_EXECUTION_STRING"
+fi
 if [[ -z $DOCKER_SOCK_OWNED && $GITHUB_ACTIONS != "true" && $CI != "true" && -f /.dockerenv && -S /var/run/docker.sock ]]; then
     sudo chown "$(whoami):$(whoami)" /var/run/docker.sock 2>/dev/null || true
     export DOCKER_SOCK_OWNED=1   # prevent repeating in subshells
