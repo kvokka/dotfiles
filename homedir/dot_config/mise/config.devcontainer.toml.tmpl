@@ -132,6 +132,9 @@ auto = ["start"]
 # limits of that one's cgroup. And the agents it starts run their commands
 # through cg-cmd: Claude Code by its CLAUDE_CODE_SHELL_PREFIX, Codex by the
 # ZDOTDIR of ~/.t3/zsh. Without the tree the server starts with neither.
+# connect-hooks.mjs waits beside it until the server answers, then points the
+# GitHub webhooks of the workflows at it (~/.t3/workflows/README.md, "Commands
+# on an issue"): a new container may have another address.
 [daemons.t3]
 run = """
 if [ -w /sys/fs/cgroup/cmd ]; then
@@ -139,6 +142,7 @@ if [ -w /sys/fs/cgroup/cmd ]; then
   export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}
   export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
 fi
+(fnox exec -- node {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
 """
 dir = "~"
