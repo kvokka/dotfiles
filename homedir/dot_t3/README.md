@@ -14,8 +14,8 @@ have their own, [`workflows/README.md`](workflows/README.md).
   only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
   and `bin/codex-trusted`, which T3 runs instead of `codex`.
-- `workflows/`: T3 workflows. T3 loads the top-level `.mjs` files only; `lib/` holds what they share, and a folder
-  named as a workflow holds its prompts and its README.
+- `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
+  `.mjs`. `lib/` holds what they share, and a folder named as a workflow holds its prompts and its README.
 
 ## The server
 
