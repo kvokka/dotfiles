@@ -15,7 +15,7 @@ root=/sys/fs/cgroup/cmd
 
 # One command gets half of the RAM, a quarter of it more in swap, and this many
 # processes and threads.
-tasks=4096
+tasks=2048
 read -r _ ram _ < /proc/meminfo # MemTotal, in kB
 memory=$((ram * 512))
 swap=$((ram * 256))
