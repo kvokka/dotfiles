@@ -67,25 +67,6 @@ keep `master` checked out there and put feature branches in `git worktree`s.
 
 ## Agent stack (Linux devcontainer)
 
-[Gas City](https://github.com/gastownhall/gascity) (`gc`) with
-[Beads](https://github.com/gastownhall/beads) (`bd`) is declared in
-`homedir/dot_config/mise/config.gc.toml` and enabled only inside the
-devcontainer (`miserc.toml`, env `gc`). All projects are rigs of one city, the
-repository [kvokka/gc](https://github.com/kvokka/gc) at `~/proj/share/gc`, and
-the gc supervisor runs as the pitchfork daemon `gc-supervisor` (dashboard on
-<http://localhost:8372/>, from the host too, through `gc-supervisor-publish`).
-gc's home `~/.gc` links to `~/proj/share/gc-home`, apart from the city. The
-setup notes are in the comments of `config.gc.toml`.
-
-```bash
-git clone git@github.com:kvokka/gc ~/proj/share/gc
-cd ~/proj/share/gc && gc start          # registers the city
-gc rig add <repo> --prefix <unique>     # every project
-bd list                                 # a rig's own issues, inside the rig
-gc bd show <id>                         # any rig's issue
-gc doctor                               # in the city
-```
-
 ### Loop-manager development daemon (Linux)
 
 In `~/proj/work/loop-manager` run `mise run devloop-install` to copy its prepared debug binary to
@@ -104,9 +85,8 @@ run `mise run devloop-install` and then `devloop/lm restart`.
 ### Flywheel stack (off)
 
 The agent-management stack ported from [acfs](https://github.com/Dicklesworthstone/agentic_coding_flywheel_setup)
-is declared in `homedir/dot_config/mise/config.fw.toml` and is off: its `br`
-shares `.beads/` with `bd`. Adding `fw` to the env list in `miserc.toml` turns
-it on again. Background services run as pitchfork
+is declared in `homedir/dot_config/mise/config.fw.toml` and is off. Adding `fw`
+to the env list in `miserc.toml` turns it on again. Background services run as pitchfork
 daemons (`mise daemons`): services start with the first activated shell, cron
 jobs run on their schedules.
 

@@ -39,10 +39,7 @@ Library/**
 .config/brenner/**
 .config/cass-memory/**
 .config/zshrc.d/250-fw.zsh
-# Gas City and Beads: Linux devcontainer only (mise config.gc.toml)
-.config/mise/config.gc.toml
-.config/zshrc.d/260-gc.zsh
-.gc
+.config/zshrc.d/260-t3.zsh
 # The cgroups of an agent's command and of a terminal: the console container only
 # (.config/docker-compose/local-dev/README.md, "A command that runs away")
 .config/docker-compose/local-dev/cg-cmd
