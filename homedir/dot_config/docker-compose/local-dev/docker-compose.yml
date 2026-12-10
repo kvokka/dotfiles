@@ -50,6 +50,10 @@ services:
     # mise/config.linux.toml).
     cap_add:
       - SYS_PTRACE
+    # entrypoint.sh makes a cgroup tree in which a command of an agent is
+    # limited and killed alone (cg-cmd).
+    security_opt:
+      - writable-cgroups=true
     ports:
       - "8000:8000"
       - "5173:5173"

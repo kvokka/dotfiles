@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+
+# A command of an agent runs in a cgroup of its own, so a process tree that
+# runs away (a tool that keeps starting itself, a leak) is killed alone and the
+# agent reads why, while its session, T3 and the other agents go on.
+# entrypoint.sh builds the tree and sets the memory all commands share.
+#
+# The agents T3 starts come here (its daemon in mise/config.devcontainer.toml).
+# Claude Code hands this script every Bash command and every hook as one
+# string: it is its CLAUDE_CODE_SHELL_PREFIX. Codex has no such setting, so
+# ~/.t3/zsh/.zshenv sends the shell of its tool call here. Without a command,
+# the terminal that calls this is limited as a whole (zshrc.d/950-cg-cmd.zsh).
+
+root=/sys/fs/cgroup/cmd
+
+# One command gets half of the RAM, a quarter of it more in swap, and this many
+# processes and threads.
+tasks=2048
+read -r _ ram _ < /proc/meminfo # MemTotal, in kB
+memory=$((ram * 512))
+swap=$((ram * 256))
+
+# A group is named by the pid that answers for it. One whose pid is gone goes
+# once the processes left behind in it are gone too.
+make() {
+  local old name
+  for old in "$root"/*/; do
+    name=${old%/}
+    name=${name##*/}
+    [[ -d /proc/${name%-*} ]] || rmdir "$old" 2> /dev/null
+  done
+  group=$root/$1-$EPOCHSECONDS
+  mkdir "$group" 2> /dev/null || return
+  echo "$memory" > "$group/memory.max"
+  echo "$swap" > "$group/memory.swap.max"
+  echo "$tasks" > "$group/pids.max"
+}
+
+# A terminal: nothing waits outside of it to tell what happened, so the kernel
+# kills its largest process and the shell stays to show it.
+if (($# == 0)); then
+  make "$PPID" && echo "$PPID" > "$group/cgroup.procs"
+  exit
+fi
+
+# Claude runs a hook through sh, which stays the parent, and a Bash command
+# through the login shell, which replaces itself with this script, as the
+# shell of a Codex tool call does.
+shell=$(readlink "/proc/$PPID/exe")
+case ${shell##*/} in
+  sh | dash | bash | zsh) ;;
+  *) shell=$SHELL ;;
+esac
+
+# No group where the tree is not writable: a container started without
+# `writable-cgroups`, a command inside a sandbox.
+make $$ || exec "$shell" -c "$1"
+echo 1 > "$group/memory.oom.group" # the kernel kills the whole tree, not its largest process
+
+# bash makes a background command ignore INT and QUIT; the command takes them
+# as it would without this script.
+(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && exec "$shell" -c "$1") <&0 &
+command=$!
+
+# What the tree is made of, for the report. The kernel leaves nothing of a tree
+# it kills for memory, so the picture is taken while the tree grows.
+seen=${TMPDIR:-/tmp}/cg-cmd.$$
+picture() {
+  ps -o rss=,args= -p "$(paste -sd, "$group/cgroup.procs")" |
+    awk '{ rss = $1; $1 = ""; n[$0]++; mb[$0] += rss / 1024 }
+         END { for (c in n) printf "%7.0f MB in %4d of:%s\n", mb[c], n[c], substr(c, 1, 160) }' |
+    sort -rn | head -5 > "$seen.new"
+  [[ -s $seen.new ]] && mv "$seen.new" "$seen" # a tree being killed lists nothing
+}
+
+# A tree at the limit of tasks is not killed by the kernel: its forks fail and
+# what is left of it hangs, so this kills it.
+(
+  exec < /dev/null > /dev/null 2>&1 # holds none of the command's pipes, which its reader waits on
+  while sleep 1; do
+    full=
+    [[ $(< "$group/pids.events") == "max 0"* ]] || full=1
+    if [[ $full ]] || (($(< "$group/memory.current") > $(< "$group/memory.max") / 2)); then picture; fi
+    if [[ $full ]]; then
+      echo 1 > "$group/cgroup.kill"
+      exit
+    fi
+  done
+) &
+watcher=$!
+
+# A signal for this script is one for the command: for all of its tree, since
+# a shell that is told to stop leaves its children running.
+for signal in TERM INT HUP; do
+  # shellcheck disable=SC2064 # the group and the signal are known now
+  trap "kill -$signal \$(< '$group/cgroup.procs') 2> /dev/null" "$signal"
+done
+while
+  wait "$command" 2> /dev/null
+  status=$?
+  kill -0 "$command" 2> /dev/null
+do :; done
+kill "$watcher" 2> /dev/null
+
+why=
+memory_events=$(< "$group/memory.events")
+if [[ $(< "$group/pids.events") != "max 0"* ]]; then
+  why="its process tree reached $tasks processes and threads, the limit of one command. A tree that large is a program that keeps starting itself or its children, as a tool behind a shim does under a changed HOME or PATH. Find it before running this again."
+elif [[ $memory_events != *$'\noom_kill 0\n'* && $memory_events != *$'\noom 0\n'* ]]; then
+  why="its process tree took more than $((memory >> 20)) MB of memory, the limit of one command. Find what grows before running this again. A command that needs this much by right waits for the owner: the limits are at the top of $0."
+elif [[ $memory_events != *$'\noom_kill 0\n'* ]]; then
+  why="the commands of all agents together ran out of the $(($(< "$root/memory.max") >> 20)) MB they share, and the kernel took this one. It may pass once the others are done."
+fi
+if [[ $why ]]; then
+  {
+    echo "cg-cmd: this command was killed: $why"
+    if [[ -s $seen ]]; then
+      echo "Where its memory was when last looked at:"
+      cat "$seen"
+    fi
+    echo "Your session, T3 and the other agents are untouched."
+  } >&2
+fi
+
+rm -f "$seen" "$seen.new"
+rmdir "$group" 2> /dev/null
+exit "$status"
