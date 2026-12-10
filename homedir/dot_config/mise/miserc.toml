@@ -7,8 +7,8 @@ auto_env = true
 ignored_config_paths = ["/**/homedir/dot_config/mise/**"]
 
 {% if get_env(name="RUNNER_VERSION", default="__UNSET__") == "__UNSET__" and os() == "linux" %}
-# `fw` (config.fw.toml) is off: its br shares `.beads/` with gc's bd.
+# `fw` (config.fw.toml) is off.
 # The daemons of $HOME belong to one env list: mise registers another one only
 # after the running daemons of the old one are stopped (`pitchfork stop`).
-env = ["devcontainer", "gc"]
+env = ["devcontainer"]
 {% endif %}

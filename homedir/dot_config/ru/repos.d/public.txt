@@ -1,4 +1,2 @@
 # Repositories for `ru sync`, one per line: owner/repo [dirname], optional @branch.
-gastownhall/gascity-packs as gascity-packs-upstream
-gastownhall/gascity
 kvokka/pp_sql

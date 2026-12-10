@@ -3,3 +3,8 @@
 .config/opencode/plugins/dcg-guard.js
 # A former name of the skill project-bootstrap.
 .claude/skills/house-rules
+# Gas City; .gc is only the link, its target stays.
+.config/bd
+.config/mise/config.gc.toml
+.config/zshrc.d/260-gc.zsh
+.gc
