@@ -5,11 +5,11 @@
 # agent reads why, while its session, T3 and the other agents go on.
 # entrypoint.sh builds the tree and sets the memory all commands share.
 #
+# The agents T3 starts come here (its daemon in mise/config.devcontainer.toml).
 # Claude Code hands this script every Bash command and every hook as one
-# string: it is the CLAUDE_CODE_SHELL_PREFIX of the container
-# (mise/config.devcontainer.toml). Codex has no such setting, so ~/.zshenv
-# sends the shell of its tool call here. Without a command, the terminal that
-# calls this is limited as a whole (zshrc.d/950-cg-cmd.zsh).
+# string: it is its CLAUDE_CODE_SHELL_PREFIX. Codex has no such setting, so
+# ~/.t3/zsh/.zshenv sends the shell of its tool call here. Without a command,
+# the terminal that calls this is limited as a whole (zshrc.d/950-cg-cmd.zsh).
 
 root=/sys/fs/cgroup/cmd
 

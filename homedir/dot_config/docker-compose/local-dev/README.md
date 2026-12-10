@@ -37,13 +37,14 @@ CPU against all of `cmd`, however many processes run there.
 and threads; the values are at the top of it, the share of all groups in
 `entrypoint.sh`. What comes to it:
 
-- Claude Code: `cg-cmd` is the `CLAUDE_CODE_SHELL_PREFIX` of the container
-  (`[env]` of `mise/config.devcontainer.toml`), so every Bash command and
-  every hook runs through it.
-- Codex has no such setting: `~/.zshenv` starts the shell of a tool call
-  (`CODEX_TOOL_CALL_ID`) over through `cg-cmd`.
+- The agents T3 starts. Where the tree is there, the daemon `t3`
+  (`mise/config.devcontainer.toml`) starts the server with two variables,
+  which every agent inherits. `CLAUDE_CODE_SHELL_PREFIX` is `cg-cmd`, so
+  Claude Code runs every Bash command and every hook through it. Codex has no
+  such setting: `ZDOTDIR` is `~/.t3/zsh`, whose `.zshenv` starts the shell of
+  a Codex tool call (`CODEX_TOOL_CALL_ID`) over through `cg-cmd`.
 - A terminal: `zshrc.d/950-cg-cmd.zsh` puts its first interactive shell, and so
-  all that is started there, into one group.
+  all that is started there, an agent outside T3 among it, into one group.
 
 The kernel kills the whole tree of a command over its memory, and `cg-cmd`
 kills one that reaches the limit of tasks. The agent then reads on stderr
@@ -57,7 +58,10 @@ shell stays.
   wherever its supervisor was started.
 - The entrypoint is copied into the image, so a change of it needs `dcupb`; so
   does the first start with the tree.
-- Where the tree is not writable (a container without it, a command in a
-  sandbox that forbids it), `cg-cmd` runs the command as it is.
+- A container without the tree runs as it did: the daemon sets no variable,
+  a terminal stays where it is, and `cg-cmd`, called all the same or from a
+  sandbox that forbids writing the tree, runs the command as it is.
+- None of this reaches macOS: `.chezmoiignore` leaves `cg-cmd`, the terminal's
+  snippet and `~/.t3/zsh` out there.
 - What goes on in a group: `cat /sys/fs/cgroup/cmd/*/memory.events`, and
   `memory.peak`, `pids.peak`, `cgroup.procs` next to it.

@@ -43,6 +43,11 @@ Library/**
 .config/mise/config.gc.toml
 .config/zshrc.d/260-gc.zsh
 .gc
+# The cgroups of an agent's command and of a terminal: the console container only
+# (.config/docker-compose/local-dev/README.md, "A command that runs away")
+.config/docker-compose/local-dev/cg-cmd
+.config/zshrc.d/950-cg-cmd.zsh
+.t3/zsh
 .gemini/**
 .claude/**
 {{ end }}

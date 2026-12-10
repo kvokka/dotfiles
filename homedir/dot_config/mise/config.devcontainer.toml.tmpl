@@ -99,9 +99,6 @@ auto = ["start"]
 {{ $sshAuthSock := joinPath .chezmoi.homeDir ".ssh/agent.sock" -}}
 [env]
 SSH_AUTH_SOCK = "{{ $sshAuthSock }}"
-# Claude Code runs every Bash command and hook through cg-cmd, in a cgroup of
-# its own (~/.config/docker-compose/local-dev/README.md).
-CLAUDE_CODE_SHELL_PREFIX = "{{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}"
 
 [daemons.ssh-agent]
 run = "rm -f {{ $sshAuthSock }}; exec ssh-agent -D -a {{ $sshAuthSock }}"
@@ -128,11 +125,22 @@ auto = ["start"]
 # Docker's seccomp profile refuses the user namespace the sandbox needs (the
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
 # container is the boundary instead.
-# The server puts itself into the cgroup `main` (entrypoint.sh of the compose
-# files): the supervisor that starts it may itself have been started by a
-# command of an agent or in a terminal, inside the limits of that one's cgroup.
+# Where the container has the cgroup tree of entrypoint.sh (the compose files;
+# ~/.config/docker-compose/local-dev/README.md, "A command that runs away"),
+# the server puts itself into `main`: the supervisor that starts it may itself
+# have been started by a command of an agent or in a terminal, inside the
+# limits of that one's cgroup. And the agents it starts run their commands
+# through cg-cmd: Claude Code by its CLAUDE_CODE_SHELL_PREFIX, Codex by the
+# ZDOTDIR of ~/.t3/zsh. Without the tree the server starts with neither.
 [daemons.t3]
-run = "[ ! -w /sys/fs/cgroup/main/cgroup.procs ] || echo $$ > /sys/fs/cgroup/main/cgroup.procs; exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan"
+run = """
+if [ -w /sys/fs/cgroup/cmd ]; then
+  echo $$ > /sys/fs/cgroup/main/cgroup.procs
+  export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}
+  export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
+fi
+exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
+"""
 dir = "~"
 ready_port = 3773
 watch = ["{{ .chezmoi.homeDir }}/.local/share/mise/installs/github-pingdotgg-t3code/*/t3"]
