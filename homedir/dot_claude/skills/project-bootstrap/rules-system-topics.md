@@ -1,6 +1,6 @@
 # System rules: the topics
 
-Each section below becomes a file of its own in the root, `docs/system/rules/<name>.md`: the rules that bind only
+Each section below becomes a file of its own in the root, `engineering/system/rules/<name>.md`: the rules that bind only
 work of one kind. Its line `When:` says which work, in the system's words: the T3 workflow `epic` gives the file
 whole only to the tasks its architect names for it, and the other tasks see that line alone. A topic whose
 condition in `<...>` the system does not meet is left out, and a topic of the system's own goes into a file of its
@@ -27,13 +27,13 @@ When: work on a check, a CI workflow or a commit hook that more than one reposit
 When: work that adds, reads or moves a secret, a credential or an identity, or that needs more access.
 
 - <The system has one store of secrets, in `<repository>`: a repository adds its keys there and keeps no store of
-  its own. The rules of the store are in that repository's `docs/agents/rules-code.md`.>
+  its own. The rules of the store are in that repository's `engineering/rules-code.md`.>
 - A credential a task needs is a task of the store's repository, for its structure: the line of the inventory, the
   mirror. The owner putting in its value is a question at the root, never a criterion of a task's acceptance.
 - A new environment variable comes in one change with the code that reads it, in the repository of its consumer.
 - CI reads another repository of the system by one read-only identity, through one shared action. The identity of a
   service is never that one.
-- A request for more access is a question to the owner, unless the root's `decisions.md` already holds the owner's
+- A request for more access is a question to the owner, unless the root's `engineering/decisions.md` already holds the owner's
   answer to it.
 ```
 
@@ -52,7 +52,7 @@ When: work on a resource the system runs on, or on the code that describes or ap
   of its own resources, in its repository. What the system shares is in `<the root | the infrastructure repository>`.
 - It is applied from that one place by CI, wherever it runs, by an identity of its own: no person's login applies
   it, and nothing is changed in a console. What the owner does by hand, once, before CI can apply (the account of the
-  cloud, the age keys, the first apply) is the closed list of `docs/guide/bootstrap.md` in
+  cloud, the age keys, the first apply) is the closed list of `docs/how-to/bootstrap.md` in
   `<the root | the infrastructure repository>`.
 - The gate checks the code without applying it: its format and its validity. Applying it is the step of the
   stand.
@@ -74,18 +74,18 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
   no behaviour of the product: it is where the owner sees and tries the work.
-- What only the whole system shows (a path that crosses several repositories) has an end-to-end test, by the test
+- When the owner requests an end-to-end test for a path across repositories, follow the test
   rules of the repository that holds the stand: they say who writes one, and when. It runs against the stand that
   is up, never in a repository's gate: one command runs the tests it is given by name, all of them given none, and
   starts and stops no stand (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>).
 - QA uses on the stand, once and as its user would, what the work just built: it goes through the door a user
   goes through (a page in the browser, a command of the CLI, a call of the API), keeps what it saw as evidence, and
   says whether it is what the task asks. Its doors are those the stand's start printed, and its logins the
-  stand's own. It tests no code, goes behind the product nowhere (no console of the cloud, no tool of the
-  provider), provokes no fault and walks no earlier work and no timer of the system: the acceptance tests hold all
-  of that, a timer's firing on a clock they move. What falls short goes back to the work, which finds the cause
-  and holds the fix with an acceptance test in the repository that owes it. No setting of the stand is chosen so
-  that anyone can watch a timer fire.
+  stand's own. QA follows changed instructions for that same check without adding a regression tour.
+  It tests no code, goes behind the product nowhere (no console of the cloud, no tool of the
+  provider), provokes no fault and waits for no timer. It revisits earlier work only when the task asks.
+  The owning repository corrects misleading instructions and holds a behaviour fix with an acceptance test.
+  Set no timer on a stand for someone to watch it fire.
 - What QA is to do behind the product (run a pass now, read a setting of the deployment) is a script the stand's
   start names, which holds the narrow access it needs: QA runs the script and holds no access of its own.
 - The document of the stand says how to bring it up and what it holds, not a script of walks by hand: a walk the
@@ -97,7 +97,7 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   repository. Their tests hold how the system is brought up: what is started, in what order and with what
   environment, what is printed on the standard output and the standard error, the exit codes (<75> included), and
   that taking it down removes all. The acceptance tests hold the product's behaviour. Each test runs a command
-  [as it runs](../../agents/rules-tests.md#how-tests-are-written), against test doubles of what it starts, under
+  [as it runs](../../rules-tests.md#how-tests-are-written), against test doubles of what it starts, under
   the gate's budget.
 - <The stand is a deployment by the infrastructure code: the command applies it under the stand's name, with a
   state of its own, and taking it down destroys what it applied.>

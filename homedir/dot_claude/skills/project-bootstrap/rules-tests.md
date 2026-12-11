@@ -15,9 +15,8 @@
   why.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
-- A CI that runs the gate elsewhere (a hosted one, on every push) is no second gate: nothing waits for it. A run
-  there that is red where the local gate is green is an anomaly of the tests or of their environment (a cache,
-  the host), reported and fixed like any defect.
+- A loop does not wait for a hosted repeat of its gate. Report and fix discrepancies between those runs.
+  Preserve the project's required PR and release checks.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
   test did there, and how long it takes, is read in the gate's output, not found out by running it again.
 - You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
@@ -83,15 +82,10 @@
 
 ## Acceptance
 
-- `docs/acceptance.md` lists the criteria the product is accepted by, derived from its goal: numbered, one outcome
-  each, as a user would check it. It is the map of what is done and of what a check holds. A criterion the owner
-  did not state is recorded as an [assumption](assumptions.md).
-- A criterion names the automatic check that shows it: a scenario of `test:acceptance`, or, for what only the real
-  infrastructure shows, a smoke test against it, which is no part of the gate. One that has no check yet says so,
-  and is not done. A look at the running system (QA on the stand, a demo) reports on a criterion and accepts none.
-- The numbers are stable, so a note may say "criterion 8". A retired number is not reused.
-- A criterion is not rewritten to fit what was built: the code changes, or the owner changes the criterion.
-- A report of the acceptance tests has a line for every criterion, run or not.
+- Number the outcomes in the task. Each behavioural criterion names its automatic acceptance scenario or,
+  where only real infrastructure can show it, a smoke test outside the gate. A missing check leaves work open.
+  Keep the owner's criteria intact. Change the code or ask the owner to change the requirement.
+- The acceptance report identifies checked and unchecked criteria. Neither a demo nor QA replaces a test.
 
 ## <Expensive runs>
 

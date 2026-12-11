@@ -2,7 +2,7 @@
 
 What the owner decided. An agent does not revisit a decision: a change needs the owner's word, and a departure found
 in the code is a defect, not an option. What is not listed here and the owner did not say elsewhere is an
-implementation choice or an [assumption](assumptions.md).
+implementation choice or an assumption.
 
 A decision settles a choice of the product, sets a rule of the project or gives what only the owner can give (an
 access, a budget), in the owner's words, and holds until the owner changes it. Not all the owner says is one. Each
@@ -12,7 +12,7 @@ word of the owner is taken for what it is:
 |---|---|---|
 | what holds when the work at hand is over: of the product, of the project's rules, of what agents may use | a decision | recorded here, and followed from then on |
 | what the work at hand is to do: do this, this first, once more, stop, go on without asking until tomorrow | a direction | carried out, and recorded neither here nor in any document of the rules |
-| "ok" to the choices an agent listed | an acceptance | the lines stay in [assumptions.md](assumptions.md), marked as accepted: they wait for the owner no longer, and are an agent's choices still |
+| "ok" to the choices an agent listed | an acceptance | the lines stay in `assumptions.md`, marked as accepted: they wait for the owner no longer, and are an agent's choices still |
 | a fault they saw | an observation | the fault is repaired |
 | what may help | a hint | it weighs in a choice |
 | what they would like to have | a wish | it is planned |
@@ -31,11 +31,8 @@ decision or the owner's wish.
 An answer of the owner that decides is recorded here in the change that acts on it, so the next session reads it and
 does not ask again. A question asked a second time shows a document that lacks the answer.
 
-The numbers are stable, so a note may say "decision 7". A retired number is not reused: the line below names it and
-what replaced it. The behaviour itself is described in the document named under each heading; this file only marks
-it as decided.
-
-Retired: none.
+Keep decision numbers stable and never reuse a retired number. Update the active decision in place when the
+owner replaces it. Git keeps its history. Link to the behaviour where it is documented.
 
 ## <Area> — [<document>](../<document>.md)
 
