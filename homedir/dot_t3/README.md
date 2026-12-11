@@ -9,9 +9,8 @@ have their own, [`workflows/README.md`](workflows/README.md).
 - `userdata/`: T3's settings and themes. T3 rewrites `settings.json` itself, so chezmoi's `modify_` template
   merges its pinned keys into the current file. The text generator's `baseUrl` is rendered from
   `.my_cli_llm_proxy.url`: T3 expands no variables in its settings. Secrets stay in `userdata/secrets`.
-- `claude-coder/`: the Claude provider instance. `settings.json` goes to Claude with `--settings`, `plugin/` holds
-  its subagents (`coder:expert`, `coder:helper`) and goes with `--plugin-dir`, as an absolute path: T3 expands `~`
-  only in `--settings`.
+- `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
+  `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
   and `bin/codex-trusted`, which T3 runs instead of `codex`.
 - `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
@@ -62,17 +61,44 @@ work alone; the workflows run on them.
   subagent ends. In a workflow the plugin's rule is for what only the session can drive (a subagent, a service it
   probes): a run whose output it would only read (a suite, a build) it hands to the loop, which makes it between the
   sessions (`workflows/review-loop/README.md`, "A round").
-- **Subagents:** each profile has an `expert` on a stronger model and a `helper` on a cheaper one, whose report the
-  caller checks, with the same text in both harnesses. Claude's are the agents of `claude-coder/plugin/`
-  (`coder:expert`, `coder:helper`), Codex's the roles of `codex-coder/agents/`. Codex tells its agents not to pick a
-  model in `spawn_agent`, so a role's model is fixed in its file. Claude's run in the background whatever the call
-  asks (`background: true`): one in the foreground blocks its caller with no model request, and the caller's prompt
-  cache expires; the `cache-warm` plugin refuses any other subagent asked for in the foreground.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
-- **Ponytail** runs for the coder and the subagents that write code (`PONYTAIL_SUBAGENT_MATCHER` of each profile);
-  the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+- **Ponytail** runs for the coder and the subagents that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each
+  profile). The writer and the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+
+### Subagents
+
+Keep the instructions for each role identical in `claude-coder/plugin/agents/` and `codex-coder/agents/`.
+Each file selects the model. Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
+background (`background: true`) so their caller can keep its prompt cache warm while they work. The
+`cache-warm` plugin refuses other subagents requested in the foreground.
+
+| Claude Code | Codex | When to call |
+| --- | --- | --- |
+| `coder:expert` | `expert` | Ask the stronger model about a plan, a design choice or a stubborn bug. |
+| `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
+| `coder:writer` | `writer` | Ask the stronger model to edit product documentation and shipped skills. |
+
+When a change affects what readers need to know or do, the coder calls the writer before commit and CI.
+Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the
+user guide and reference, then build the book. Report any mismatch.” The writer works in the same checkout.
+Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.
+
+Claude preloads `docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/`
+even with a separate `CODEX_HOME`. Keep both copies identical. The writer can read the latter directly on
+machines where chezmoi skips `~/.claude/`. For a project's own checks, see `~/.config/docs-writing/README.md`.
+
+### Who edits product documentation
+
+Install `writer-guard@kvokka-harness-plugins` in both coder profiles using the [plugin setup](#manual-steps-once-per-machine).
+The hook needs `python3`. A project opts in by placing an empty `.writer-guard` file at its Git root. Commit
+the file to opt in across checkouts. Without it the hook does nothing.
+
+The hook reserves the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`, `docs/{tutorials,how-to,reference,concepts}/*.md`
+and `skills/<name>/SKILL.md` for the writer. The coder handles everything else, including deeper paths, YAML,
+`book.toml` and `engineering/`. The hook checks direct `Edit`, `Write` and `apply_patch` calls only. Shell
+commands and generators can write files without those calls. Use the edit tools and review the complete diff.
 
 ## Manual steps, once per machine
 

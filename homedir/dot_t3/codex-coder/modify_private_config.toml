@@ -58,6 +58,9 @@ enabled = true
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = true
 
+[plugins."writer-guard@kvokka-harness-plugins"]
+enabled = true
+
 [marketplaces.ponytail]
 source_type = "git"
 source = "https://github.com/DietrichGebert/ponytail.git"
