@@ -27,7 +27,7 @@
 ## Parts and boundaries
 
 - The product is built of parts (<a crate, a package, a member of the workspace>), and each owns one area: no area
-  belongs to two. `docs/architecture.md` holds the map of the parts: each part and the area it owns.
+  belongs to two. `engineering/architecture.md` holds the map of the parts: each part and the area it owns.
 - A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
   store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
   layers inside, and is not split into parts because it grew: its files are, by [their length](#the-length-of-a-file).
@@ -71,7 +71,7 @@ everything stays under [Less code](#less-code).
 
 ## Comments
 
-A comment says why: the constraint, the trap or the reason for a choice that the code cannot show. It describes the
+A comment says why: the constraint or the reason for a choice that the code cannot show. It describes the
 code as it is, and holds no history: no issue number, no version that fixed something, no "was" or "until".
 History is in git.
 
@@ -85,7 +85,7 @@ History is in git.
   Rust, `terraform fmt` and `terraform validate` for Terraform>. A rule in the way is first a sign that the code
   went the wrong way: the code changes. A rule is switched off, or suppressed on a line, only where no code could
   satisfy it here (two rules that exclude each other, a rule for a framework the project lacks, a shape a tool
-  demands). That is an assumption, not a question: it is listed in [assumptions.md](assumptions.md) for the owner
+  demands). That is an assumption, not a question: it is listed in `engineering/assumptions.md` for the owner
   to confirm, and the work goes on. A rule switched off carries its reason where it is switched off; a suppression
   on one line names the rule and the reason. A warning fails the gate, and every diagnostic the gate reports is
   fixed, those present before your work too.
@@ -122,6 +122,8 @@ History is in git.
 
 ## Tools and dependencies
 
+- For a missing command in a shell, use `mise exec -- COMMAND`. Limit long output while keeping the exit status
+  with `set -o pipefail` and `head` or `tail`.
 - mise manages the external runtimes and tools of development: each has its exact version in `mise.toml`
   (`mise use TOOL@X.Y.Z`). The packages of the language come from its own package manager.
 - A version is stated once: a tool's in `mise.toml`, a package's in the manifest of its package manager. No
@@ -139,7 +141,7 @@ History is in git.
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | the hooks over the whole repository, then the linters' check, with their own fixes on a finding |
   | `build` | the build, where the project has one |
-  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../guide/bootstrap.md)) |
+  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../docs/how-to/bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
 
 - <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its script `ci` is
@@ -150,7 +152,7 @@ History is in git.
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
   checks from outside that `ci` does not make: an application that reviews a pull request with agents of its own.
   What those report is feedback of the gate like the rest: the next run's work.
-- `<docs/guide/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
+- `<engineering/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
 - What a build writes stays small: every worktree keeps its own, and nothing removes it. The build configuration
   keeps the debug info to what a backtrace needs and links the tests into as few binaries as the runner allows:
   <for Rust, `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and the
@@ -263,7 +265,7 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
 - A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not
   protect what was already read.
 - <A product that runs on a developer's machine only keeps no store: what it needs of a developer's own account (the
-  key of a provider) it reads from a variable, `<docs/guide/development.md>` says where to get it, and the developer
+  key of a provider) it reads from a variable, `<engineering/development.md>` says where to get it, and the developer
   keeps it outside the repository (fnox is the default).>
 
 ## <Secret store>
@@ -276,9 +278,9 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
 - The store is the first step of the skeleton: `.sops.yaml`, a directory per scope, `secrets/README.md`, the check
   of the store and the infrastructure code it stands on (the bucket of the state, a KMS key per scope, the identity
   CI is trusted by). The inventories come before it, with the credentials the owner named when the project
-  started. The step is done when its criterion of [`docs/acceptance.md`](../acceptance.md) holds.
+  started. Verify the store and each consumer's access as described in the bootstrap.
 - CI applies the infrastructure, wherever it runs, by an identity of its own. A person's login applies it once: the
-  owner's, before CI can. The closed list of [the bootstrap](../guide/bootstrap.md) says how, and everything not on
+  owner's, before CI can. The closed list of [the bootstrap](../docs/how-to/bootstrap.md) says how, and everything not on
   it is code.
 - A directory is a scope. `.sops.yaml` encrypts it to that scope's KMS key and to the owner's two age recipients
   (the working key and the offline reserve), so the store is read without the cloud too. A right to decrypt is

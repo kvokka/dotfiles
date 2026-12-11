@@ -44,7 +44,7 @@ whole when the architect gives it to the task.>
 - The system is put together last, as a step of its own, once the work in every repository has ended (<the stand
   of a program's milestone>). A task of one repository builds up to its interfaces and brings no neighbour up to
   try its part against it: the run is left to finish, and what the whole shows comes back as tasks. <An
-  [end-to-end test](../agents/rules-tests.md) the owner asked for is written then, in the repository that holds
+  [end-to-end test](../rules-tests.md) the owner asked for is written then, in the repository that holds
   the stand, and run on that stand: no task of another repository writes or runs one.>
 
 ## The root
@@ -52,50 +52,31 @@ whole when the architect gives it to the task.>
 - The root composes the system: it names the repositories and holds what they share (these rules, the map, the
   design, the roadmap, the shared checks). It holds no code of a service.
 - It holds only what two or more repositories need. What one repository needs lives in that repository.
-- <The roadmap (`<docs/roadmap.md>`) is the memory of a program between its milestones: those done, one line
-  each, what still binds the work ahead, and those ahead. It alone holds a plan and its history, and no other
-  document names a milestone. A decision of the owner is recorded in [`decisions.md`](../agents/decisions.md): the
-  roadmap links to the one that bounds a milestone and does not retell it. A direction of the owner to the program
-  (an order of milestones, their size, how it reports) is kept in the roadmap alone, with what ends it, and goes
-  when it ends.>
+- <The current plan is in `engineering/roadmap.md`; completed work leaves it. Owner decisions are recorded in
+  `engineering/decisions.md`, and the plan links to them. A direction stays only while it applies.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
 - <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
   shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
-- <The root's own code (the stand, the shared checks) is changed like any repository's: under an epic the root is
-  one of the repositories, `root` in `epic.json`, with a task and its gate. The architect of an epic changes only
-  the root's documents.>
+- <Changes to the root's own code or manual go through its task and gate as `root` in `epic.json`.
+  The epic architect edits only the shared rules, map, glossary and owner decisions.>
 
 ## Acceptance
 
-- The criteria the system is accepted by are the root's [`docs/acceptance.md`](../acceptance.md): numbered, one
-  outcome each, as a user checks it through the system's ways in.
-- A criterion there names the repositories that own the behaviour. Their acceptance tests hold it, and each names
-  the scenario in its own `docs/acceptance.md`.
-- <An epic is planned and reported by these criteria, under their numbers: its architect adds the criteria of its
-  feature there before the work starts. Nobody walks them by hand: the acceptance tests hold them, and QA only uses,
-  once and as a user would, what the work just built ([the stand](rules/stand.md)).>
+- Each system criterion names the repositories that own the behaviour and the acceptance checks that hold it.
+  Preserve the outcome the owner requested. QA reports what it saw and never replaces an acceptance check.
 
 ## Shared rules and documents
 
-- A rule or a fact that holds across repositories is written once, in `docs/system/` of the root. A repository
+- A rule or a fact that holds across repositories is written once, in `engineering/system/` of the root. A repository
   links to it and does not retell it in its own files.
-- [The overview](overview.md) is the map of the system and nothing else: the repositories and the area each owns,
-  and the glossary of the terms that cross repositories. The documents of a repository are listed in its own
-  pointer (`CLAUDE.md`), by its [`rules-docs.md`](../agents/rules-docs.md#documents-an-agent-reads), and not here.
-  How a feature works (its messages, the order of its checks, the shapes it exchanges, a walk through it on the
-  stand) is never in it, and the history of the milestones is the roadmap's.
-- A feature is described in the documents of the repository that owns it, by that repository's
-  [`rules-docs.md`](../agents/rules-docs.md#what-docs-holds) (its `docs/architecture.md`, guides and references),
-  in the same change as the behaviour; where the root is the system's only repository, in the root's own `docs/`.
-  A feature that crosses repositories is described by each in its part, an interface by the repository that serves
-  it.
+- [The overview](overview.md) maps repository areas and shared terms. Each repository's `AGENTS.md` maps its areas.
+  The repository that owns a feature documents it in the same change. The provider documents an interface.
+  Assign a cross-repository guide to one repository and link to it from the others.
 - A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
   topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
-  root needs is in the root's own `docs/agents/`, not here.
+  root needs is in the root's own `engineering/`, not here.
 - This file and the overview go whole into every task, so a line in either costs every session its reading: they
-  hold what binds and the map, and the detail is in a topic or in the document of the repository that owns it. What
-  one session ran into while it worked is no shared rule and is not added here: [the documents an agent
-  reads](../agents/rules-docs.md#documents-an-agent-reads) say where it goes.
+  hold what binds and the map, and the detail is in a topic or in the document of the repository that owns it.
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
   A repository's document that contradicts a shared rule is the one corrected. Between two documents of equal

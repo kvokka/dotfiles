@@ -1,4 +1,4 @@
-# The bootstrap: `docs/guide/bootstrap.md`
+# The bootstrap: `docs/how-to/bootstrap.md`
 
 Written for a product that runs in a cloud, in the repository that holds its infrastructure. The run fills in the
 places and the commands of the owner's provider and of the tools the machine has.
@@ -31,11 +31,12 @@ state into that store. From then on CI applies, and the owner's login applies no
 ## 4. The first value
 
 The owner puts in the first value of `secrets/SCOPE/inventory.toml` by the command its line gives. The bootstrap is
-done when criterion <N> of [the acceptance](../acceptance.md) holds: the check of the store and its smoke test.
+done when the store check passes and a smoke test confirms each consumer can decrypt its scope without
+decrypting any value.
 
 ## Later
 
 - A new value: an agent adds its line to the inventory, and the owner puts the value in by that line.
 - A new scope, a new key, a new right: a change of the infrastructure code, applied by CI.
-- Reading, changing and rotating a value, adding a recipient: [the store's runbook](../../secrets/README.md).
+- Reading, changing and rotating a value, adding a recipient: the store runbook in `secrets/README.md` in this repository.
 ```
