@@ -42,3 +42,8 @@ repos:
           bash -c 'for f; do n=$(wc -l < "$f"); [ "$n" -le 500 ] || { echo "$f: $n lines, at most 500: split it by what it holds"; bad=1; }; done; exit "${bad:-0}"' --
         # ntm's whole reference config, every default a commented line: the owner reads it as one file (AGENTS.md)
         exclude: ^homedir/dot_config/ntm/config\.toml$
+      - id: no-live-repo-in-tests
+        name: a test names no live repository (AGENTS.md, "Verification"); its own are o/<name>, in a temporary folder
+        language: pygrep
+        entry: proj/work|\.dotfiles|umum-ai|kvokka/|github\.com/(?!o/)
+        files: \.test\.mjs$

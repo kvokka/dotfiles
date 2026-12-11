@@ -56,6 +56,7 @@ This file holds the rules an agent must not miss and points to where the details
   ```
 - The managed git hook uses repo-local `.pre-commit-config.yaml` when present, otherwise falls back to `~/.config/pre-commit/pre-commit-config.yaml`.
 - Hooks include `gitleaks protect -v --redact --staged` and `rumdl-fmt`; do not bypass or weaken secret scanning.
+- A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself. The same goes for a trial by hand next to the live workflows. The hook `no-live-repo-in-tests` of `.pre-commit-config.yaml` refuses the names and paths.
 - `.rumdl.toml` excludes `AGENTS.md`, `GEMINI.md`, `CHANGELOG.md`, `prompts/`, and `docs/**/*`, and disables `MD013` and `MD033`.
 
 ## File Formats
