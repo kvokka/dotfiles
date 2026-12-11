@@ -1,0 +1,7 @@
+extends: existence
+message: "State when the reader should act instead of saying '%s'."
+ignorecase: true
+tokens:
+  - as appropriate
+  - as needed
+  - if necessary

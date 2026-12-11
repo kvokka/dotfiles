@@ -1,6 +1,6 @@
 {
   "name": "coder",
-  "description": "The subagents of the claude-coder profile: the expert above the coder, the helper below it.",
+  "description": "Subagents for design, routine tasks and documentation in the claude-coder profile.",
   "author": {
     "name": "kvokka"
   }

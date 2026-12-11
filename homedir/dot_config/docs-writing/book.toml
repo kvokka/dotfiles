@@ -1,0 +1,5 @@
+[book]
+src = "docs"
+
+[build]
+create-missing = false
