@@ -57,6 +57,8 @@ This file holds the rules an agent must not miss and points to where the details
 - The managed git hook uses repo-local `.pre-commit-config.yaml` when present, otherwise falls back to `~/.config/pre-commit/pre-commit-config.yaml`.
 - Hooks include `gitleaks protect -v --redact --staged` and `rumdl-fmt`; do not bypass or weaken secret scanning.
 - A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself. The same goes for a trial by hand next to the live workflows. The hook `no-live-repo-in-tests` of `.pre-commit-config.yaml` refuses the names and paths.
+- What a person sees (a page of T3, a comment on GitHub, a terminal screen) is shown, not only described. A change of it has screenshots of before and after in its pull request and in the reply to the owner; an issue about it has one of the fault. They are taken on trial data, as this repository is public, and pushed to a branch of their own, `shots/<branch of the change>`, never into the change; the text embeds them by their raw link at a commit (`https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`).
+- A browser or a server started for a trial is stopped before the reply, by the session that started it: `agent-browser --session <name> close`, with the `AGENT_BROWSER_*` variables it was opened with, then `pgrep -a agent-browser` to see it gone.
 - `.rumdl.toml` excludes `AGENTS.md`, `GEMINI.md`, `CHANGELOG.md`, `prompts/`, and `docs/**/*`, and disables `MD013` and `MD033`.
 
 ## File Formats
