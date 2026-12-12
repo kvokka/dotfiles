@@ -18,7 +18,6 @@ T3.signal = () => Effect.void;
 T3.step = () => Effect.succeed({ value: [] });
 const { planOf } = await import("./epic-plan.mjs");
 const { architect } = await import("./program-architect.mjs");
-const { afterReview } = await import("./findings.mjs");
 const { reviewEntry } = await import("./review-loop-history.mjs");
 
 const done = (value) => ({ outcome: "done", thread: "t", value });
@@ -31,11 +30,16 @@ const textOf = ({ facts, folded }) => [...facts, ...Object.values(folded)].join(
 
 // The plan of an epic by the results of its sessions: `{ plan, outline, questions }`.
 const epic = async (results) => {
-  sessions = results;
+  sessions = { "scout-web": done({ involved: true, digest: "web" }), ...results };
   asked = [];
   briefs = {};
   const owner = (question) => (asked.push(textOf(question)), Effect.succeed({ value: answer }));
-  const ctx = { input: { planReviewers: [{}, {}] }, run: { id: "r" }, id: "findings-test", prompts: { architect: "", "plan-review": "" }, places: { root: { path: "/r" } }, names: ["web"], about: () => "", owner, log: [] };
+  const ctx = {
+    input: { planReviewers: [{}, {}] }, run: { id: "r" }, id: "findings-test",
+    prompts: { scout: "", architect: "{{digests}}", "plan-review": "" },
+    places: { root: { path: "/r" } }, repos: { web: { path: "/web" } }, inRepo: () => ({}),
+    names: ["web"], about: () => "", owner, log: [],
+  };
   const result = await planOf(ctx).run();
   return { ...result, log: ctx.log };
 };
@@ -50,6 +54,7 @@ const milestone = (results) => {
 
 // An ambiguous plan goes back to the same architect before review or any work starts.
 await epic({ "plan-1": done({ ...task, repos: [task.repos[0], task.repos[0]] }), "plan-2": done(task), "plan-2-review-1": review(), "plan-2-review-2": review() });
+assert.match(briefs["plan-1"], /web/);
 assert.match(briefs["plan-2"], /more than one task for web/);
 assert.equal(briefs["plan-1-review-1"], undefined);
 
@@ -86,11 +91,5 @@ m = await milestone({ "milestone-1": done(first), "milestone-1-review-1": block,
 assert.match(asked[0], /it can.*cannot be built.*the task.*the pull requests/s);
 assert.equal(m.task, "the task");
 
-// After a review of a round that does not pass: with nothing left that affects the work, no one is asked.
-assert.equal(afterReview([], false, true), "ask");
-assert.equal(afterReview([], true, false), "more");
-assert.equal(afterReview([], false, false), "more");
-assert.equal(afterReview(["red"], false, true), "ask");
-assert.equal(afterReview(["red"], true, true), "more");
 assert.match(reviewEntry(3, { score: 8, findings: [{ weight: "desirable", text: "a comma" }], review: "" }), /^### Round 3, review: 8\/10\nBlocking:\n\(none\)\n\nDesirable:\n- a comma/);
 console.log("ok");

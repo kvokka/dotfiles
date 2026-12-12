@@ -9,14 +9,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existingWorktree } from "./lib/sessions.mjs";
 import { lessons, clearReceipt } from "./lib/lessons.mjs";
-import { afterReview, weighing } from "./lib/findings.mjs";
+import { weighing } from "./lib/findings.mjs";
 import { Seen, boardText, declare, declaredText, seenBy, unanswered } from "./lib/requests.mjs";
 import { ASKS, comment, marker, questions } from "./lib/github.mjs";
 import { persist } from "./lib/persist.mjs";
 import { LOOP, LOOP_ROUNDS, Tree, bullets, fill, readPrompts, send, tree } from "./lib/shell.mjs";
 import { CODER, CODER_TIMEOUT, CoderResult, Payload, LOOP_QUIET, REVIEWER, REVIEWER_TIMEOUT, ReviewResult, Setup } from "./lib/review-loop-schemas.mjs";
 import { Budgets, CI_FIXES, CI_RETURNS, Checked, Ci, budgetsOf, checksFrom, checksOf, ciOf, ciOfProject, minutes } from "./lib/review-loop-ci.mjs";
-import { MIN_GAIN, PATIENCE, coderEntry, reviewEntry, sinceReview, stalled } from "./lib/review-loop-history.mjs";
+import { PATIENCE, coderEntry, reviewEntry, sinceReview, stalled } from "./lib/review-loop-history.mjs";
 import { Inherited, Kept, inherit, keptKey } from "./lib/review-loop-continue.mjs";
 import { live } from "./lib/live.mjs";
 import { ending } from "./lib/review-loop-end.mjs";
@@ -29,7 +29,7 @@ const S = Schema;
 export default workflow(
   LOOP,
   {
-    version: 29,
+    version: 30,
     payload: Payload,
     asks: ASKS,
     // A loop another run waits for is told by that run. One of its own that is cancelled says so on its issue and to its thread.
@@ -347,8 +347,7 @@ export default workflow(
         returned =
           `The review of round ${round} sent the work back: ${short.join("; ")}. Its blocking items come first.`;
 
-        const next = afterReview(left, round === last, stalled(scores, since));
-        if (next === "ask") {
+        if (round < last && stalled(scores, since)) {
           const decision = yield* asking(`stall-${round}`, {
             title: `The score stalls · ${headline}`,
             kind: "work",

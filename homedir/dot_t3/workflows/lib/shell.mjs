@@ -185,8 +185,7 @@ export const LOOP_ROUNDS = 10;
 export const loopPassed = (result) => ["passed", "accepted"].includes(result?.disposition);
 
 // What a run of review-loop leaves for the run that waits for it. `passed` is a review that passed;
-// `accepted` is the work taken as it is, by the run when nothing that affects it is left and the score stalls or no
-// round is left, or by the owner at a stalled score; `stopped` is every other end.
+// `accepted` is work taken as it is by the owner at a stalled score. Other runs end as `stopped`.
 export const LoopResult = S.Struct({
   disposition: S.Literals(["passed", "accepted", "stopped"]),
   outcome: S.String,
