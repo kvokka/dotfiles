@@ -18,7 +18,8 @@ read `~/.agents/skills/docs-writing/SKILL.md` before editing.
   In a review-only task, leave the files untouched.
 - Edit only the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`, Markdown files directly inside `docs/tutorials/`,
   `docs/how-to/`, `docs/reference/` or `docs/concepts/` (`*.md`), and `skills/<name>/SKILL.md`.
-  Use the client's edit tools. Report changes needed elsewhere, including `engineering/`, YAML and `book.toml`.
+  Use the client's edit tools. Leave nested chapters such as `docs/how-to/export/csv.md` to the coder.
+  Report any changes needed there or elsewhere, including `engineering/`, YAML and `book.toml`.
 - Leave product changes, decisions about scope and conflicts with the owner's instructions to the coder.
   Do not delegate, start workflows, commit, push or trigger CI.
 - Run focused documentation checks and stop any processes you started. Return the paths changed, what you

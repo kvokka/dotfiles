@@ -80,7 +80,7 @@ background (`background: true`) so their caller can keep its prompt cache warm w
 | `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
 | `coder:writer` | `writer` | Ask the stronger model to edit product documentation and shipped skills. |
 
-When a change affects what readers need to know or do, the coder calls the writer before commit and CI.
+When a [page the writer owns](#who-edits-product-documentation) needs a change, call the writer before commit and CI.
 Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the
 user guide and reference, then build the book. Report any mismatch.” The writer works in the same checkout.
 Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.

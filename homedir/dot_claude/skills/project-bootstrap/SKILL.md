@@ -62,7 +62,8 @@ Use `docs-writing` and [the project's documentation rules](rules-docs.md). Start
 only the Diátaxis sections that have content. Keep shipped skills in `skills/`. Skip the manual and its tooling
 when there is no user documentation.
 
-- Delegate the prose to a native writer with `docs-writing` as [the rules](rules-docs.md#editing) describe.
+- Delegate [the writer's pages](rules-docs.md#editing) to a native writer with `docs-writing`. The coder
+  edits nested chapters such as `docs/how-to/export/csv.md`, even when they ship in the same book.
 - Use the samples in `~/.config/docs-writing/`. Copy `vale.ini` and `styles/Guide/{Condition,PlainWords}.yml`
   to the same relative paths in the project, merging any project vocabulary and checks. Verify with
   `vale --no-global --config=vale.ini docs`.
@@ -77,9 +78,9 @@ when there is no user documentation.
 
 Only the root holds `engineering/system/`. Give `overview.md` a heading `The repositories` with each name and
 area, infrastructure ownership and where it is applied from, then the shared terms. Keep `rules.md` short.
-Split the applicable topics into `rules/<topic>.md`, each with a `When: <tasks it binds>` line. Epic supplies
-the map and rules to every build session, and selected topics in full. Link shared rules from members.
-In the root, use local paths and omit the sibling lookup.
+Split the applicable topics into `rules/<topic>.md`, each with `When: <tasks it binds>` on one line.
+Give a nonblank condition. Epic supplies the map and rules to every build session, and selected topics in full.
+Link shared rules from members. In the root, use local paths and omit the sibling lookup.
 
 Create or update `epic.json` with `repos` matching the map. Give each entry a relative `path` and its area as
 `about`. Include `root` at `.` for the root's code, stand, checks or published manual. The program's default plan
