@@ -60,9 +60,9 @@
       },
       {
         "provider": "openai-subscribed",
-        "model": "gpt-6.2-astra",
+        "model": "gpt-6.3-astra",
         "enable_thinking": true,
-        "effort": "medium",
+        "effort": "high",
       },
       {
         "provider": "openai-subscribed",

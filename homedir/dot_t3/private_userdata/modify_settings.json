@@ -25,15 +25,14 @@
 {{- if and (hasKey .chezmoi "stdin") .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
+{{- $codexModels := dict
+      "hiddenModels" (list "gpt-5.5" "gpt-5.6-luna" "gpt-5.6-terra" "gpt-5.6-sol" "gpt-6-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6.2-astra")
+      "modelOrder" (list "gpt-6.3-astra" "gpt-6.2-sol" "gpt-6.1-terra" "gpt-6-luna") -}}
 {{- $pinned := dict
       "favorites" (list (dict "provider" "claudeAgent" "model" "claude-opus-5-5"))
       "providerModelPreferences" (dict
-        "codex" (dict
-          "hiddenModels" (list "gpt-5.5" "gpt-5.6-luna" "gpt-5.6-terra" "gpt-5.6-sol" "gpt-6-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6.2-astra")
-          "modelOrder" (list "gpt-6.3-astra" "gpt-6.2-sol" "gpt-6.1-terra" "gpt-6.1-sol" "gpt-6-astra" "gpt-6-luna" "gpt-6-sol" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-5.5"))
-        "codex-coder" (dict
-          "hiddenModels" (list "gpt-5.5" "gpt-5.6-luna" "gpt-5.6-terra" "gpt-5.6-sol" "gpt-6-sol" "gpt-6-astra" "gpt-6.2-astra" "gpt-6.1-sol")
-          "modelOrder" (list "gpt-6.3-astra" "gpt-6.2-astra" "gpt-6.2-sol" "gpt-6.1-terra" "gpt-6.1-sol" "gpt-6-astra" "gpt-6-luna" "gpt-6-sol" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-5.5"))
+        "codex" $codexModels
+        "codex-coder" (deepCopy $codexModels)
         "claudeAgent" (dict
           "hiddenModels" (list "claude-haiku-4-5" "claude-sonnet-4-6" "claude-sonnet-5" "claude-opus-4-5" "claude-opus-4-6" "claude-opus-4-7" "claude-opus-4-8" "claude-opus-5" "claude-fable-5" "claude-fable-5-1")))
       "storageCleanup" (dict "worktreeOnMerge" true "worktreeOnDelete" true)
@@ -71,10 +70,15 @@
           "environment" (list
             (dict "name" "CACHE_WARM_TTL" "value" "30")
             (dict "name" "CODEX_TRUSTED_MARKETPLACES" "value" "kvokka-harness-plugins ponytail")
-            (dict "name" "PONYTAIL_SUBAGENT_MATCHER" "value" "^(default|worker|expert|helper)$"))))
+            (dict "name" "PONYTAIL_SUBAGENT_MATCHER" "value" "^(default|worker|helper)$"))))
       "textGenerators" (dict
         "custom" (dict
           "kind" "openaiCompatible"
           "label" "my"
           "baseUrl" .my_cli_llm_proxy.url)) -}}
+{{- /* Keep additional models hidden by the owner in each instance. */ -}}
+{{- range $id, $prefs := $pinned.providerModelPreferences -}}
+{{-   $hidden := dig "providerModelPreferences" $id "hiddenModels" (list) $current -}}
+{{-   $_ := set $prefs "hiddenModels" (uniq (concat $prefs.hiddenModels $hidden)) -}}
+{{- end -}}
 {{ mergeOverwrite $current $pinned | toPrettyJson }}

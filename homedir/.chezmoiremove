@@ -1,8 +1,21 @@
 # dcg guards only the repositories fw:init prepares, through their own
 # .opencode/plugins/dcg-guard.js, not every OpenCode session.
 .config/opencode/plugins/dcg-guard.js
+{{ if eq .chezmoi.os "linux" }}
+# fw:init copies every file left in its template directory.
+.config/fw/templates/scripts/hooks/agent-mail-guard
+.config/fw/templates/docs/agent-tooling/agent-mail.md
+.config/fw/instructions/agent-mail.md
+.config/fw/bin/am-hook
+.config/fw/bin/am-subagent
+.config/mcp-agent-mail/config.env
+.config/mcp-agent-mail/tui.tmux.conf
+{{ end }}
 # A former name of the skill project-bootstrap.
 .claude/skills/house-rules
+# Remove only the retired role files. Local roles in these directories stay.
+.t3/claude-coder/plugin/agents/expert.md
+.t3/codex-coder/agents/expert.toml
 # Retired workflow modules and prompts. Other files here may belong to local workflows.
 .t3/workflows/lib/epic-qa.mjs
 .t3/workflows/lib/faq.mjs

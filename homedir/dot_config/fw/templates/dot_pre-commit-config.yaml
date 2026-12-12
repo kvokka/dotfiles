@@ -32,16 +32,6 @@ repos:
       - id: hadolint
   - repo: local
     hooks:
-      # MCP Agent Mail file-reservation guard. Blocks commits touching files
-      # reserved by another agent. Skip once with PREK_SKIP=agent-mail-guard.
-      - id: agent-mail-guard
-        name: agent-mail-guard
-        language: script
-        entry: scripts/hooks/agent-mail-guard
-        pass_filenames: true
-        require_serial: true
-        stages: [pre-commit]
-
       # Ultimate Bug Scanner on staged source files; findings fail the commit.
       # Exit 3 ("nothing scanned", e.g. only docs staged) is turned into success
       # by UBS_ALLOW_NO_SCAN=1. Skip once with PREK_SKIP=ubs.

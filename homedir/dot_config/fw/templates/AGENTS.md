@@ -4,10 +4,9 @@ Instructions for coding agents working in this repository. The user's
 explicit instructions always take precedence over this file. Read
 `README.md` and `docs/agent-tooling.md` before changing anything.
 
-The agent tools of this machine (cross-session memory, session search,
-Agent Mail coordination) bring their own instructions into the session
-when they are installed; follow them. This file holds what belongs to the
-repository, the Beads tracker included.
+The tools for cross-session memory and session search bring their own
+instructions into the session when installed. Follow them. This file
+holds what belongs to the repository, including the Beads tracker.
 
 ## Project commands
 
@@ -66,10 +65,9 @@ pick plus its claim command) or `bv --robot-plan` (parallel tracks); only
 ## Before every commit
 
 Run the project checks on what you changed and fix real findings at the
-root cause. The pre-commit hooks (`.pre-commit-config.yaml`: the Agent Mail
-reservation guard, the `ubs` bug scanner, `gitleaks`, formatters) run on
-every commit; fix what they report and do not bypass them with
-`--no-verify`.
+root cause. The pre-commit hooks in `.pre-commit-config.yaml` run the
+`ubs` bug scanner, `gitleaks` and formatters on every commit. Fix what they
+report and do not bypass them with `--no-verify`.
 
 ## Landing the plane (ending a session)
 
@@ -87,4 +85,4 @@ Work is not finished until it is pushed.
 Other agents work in this worktree at the same time. Uncommitted changes
 you did not make are normal: never stash, revert, overwrite or "clean
 up" them, and do not stop to ask about them. Treat them as your own
-in-progress work and stay inside your reserved paths.
+in-progress work and stay within the scope of your task.

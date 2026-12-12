@@ -49,9 +49,6 @@ enabled = true
 [plugins."shell-tools@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."agent-mail@kvokka-harness-plugins"]
-enabled = false
-
 [plugins."cache-warm@kvokka-harness-plugins"]
 enabled = true
 
@@ -79,6 +76,10 @@ name = "grilling"
 enabled = false
 
 [[skills.config]]
+name = "project-bootstrap"
+enabled = false
+
+[[skills.config]]
 name = "review-loop"
 enabled = false
 
@@ -88,7 +89,8 @@ enabled = false
 matcher = "mcp__t3_code__t3_mcp_server_update"
 
 [[hooks.PreToolUse.hooks]]
-
+type = "command"
+command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
 {{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
 rewrites the file without asking. The projects listed here are trusted on top. */ -}}
 {{- $cur := fromToml .chezmoi.stdin -}}
@@ -103,6 +105,4 @@ hook and the hash with it: `hooks/list` of `codex app-server` gives the new one.
 {{- $_ := set $state (printf "%s:pre_tool_use:0:0" (joinPath .chezmoi.homeDir ".t3/codex-coder/config.toml")) (dict "trusted_hash" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622") -}}
 {{- range $hook, $v := $state }}
 [hooks.state.{{ $hook | quote }}]
-{{ toToml $v }}{{ end -}}
-type = "command"
-command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
+{{ toToml (omit $v "type" "command") }}{{ end -}}

@@ -71,11 +71,11 @@ else
   br init
 fi
 
-# 4. Pre-commit guard: nothing to install, the global git hook runs prek with
+# 4. Pre-commit hooks: nothing to install, the global git hook runs prek with
 #    the repository's .pre-commit-config.yaml. Verify that this is still true.
 hooks_path="$(git config --get core.hooksPath || true)"
 if [[ -z "$hooks_path" ]]; then
-  printf 'fw:init: core.hooksPath is not set; the Agent Mail guard will not run.\n' >&2
+  printf 'fw:init: core.hooksPath is not set; the global pre-commit hook will not run.\n' >&2
   printf '         Expected ~/.config/git/hooks from the dotfiles git config.\n' >&2
   exit 1
 fi
@@ -88,5 +88,5 @@ if (( ${#added[@]} )); then
 fi
 printf 'Next steps:\n'
 printf '  1. Fill in "Project commands" in AGENTS.md.\n'
-printf '  2. Make sure the Agent Mail service is running (pitchfork status agent-mail), then: ntm spawn %q --cc=2 --cod=1\n' "$name"
+printf '  2. ntm spawn %q --cc=2 --cod=1\n' "$name"
 printf 'Codex runs the repository hooks only in a trusted project, after they are approved once in Codex.\n'

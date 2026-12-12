@@ -1,6 +1,5 @@
-Scout bead ${vars.bead}. You only read and explore: edit no code, change no
-bead, reserve no files. The one file you write is the brief. Earlier beads in
-this conversation are unrelated to this one.
+Scout bead ${vars.bead}. Leave the code and beads unchanged. Write only the
+brief. Earlier beads in this conversation are unrelated to this one.
 
 1. Run `br show ${vars.bead} --json`, then `br show <id> --json` for each
    dependency and parent it names.
