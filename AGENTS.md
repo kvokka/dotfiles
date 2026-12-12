@@ -56,7 +56,8 @@ This file holds the rules an agent must not miss and points to where the details
   ```sh
   prek run
   ```
-- The managed git hook uses repo-local `.pre-commit-config.yaml` when present, otherwise falls back to `~/.config/pre-commit/pre-commit-config.yaml`.
+- Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(git): handle empty input`. The scope is optional.
+- The managed Git hooks (`pre-commit` and `commit-msg`) use the repository's `.pre-commit-config.yaml` when present, otherwise `~/.config/pre-commit/pre-commit-config.yaml`.
 - Hooks include `gitleaks protect -v --redact --staged` and `rumdl-fmt`; do not bypass or weaken secret scanning.
 - A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself. The same goes for a trial by hand next to the live workflows. The hook `no-live-repo-in-tests` of `.pre-commit-config.yaml` refuses the names and paths.
 - What a person sees (a page of T3, a comment on GitHub, a terminal screen) is shown, not only described. A change of it has screenshots of before and after in its pull request and in the reply to the owner; an issue about it has one of the fault. They are taken on trial data, as this repository is public, and pushed to a branch of their own, `shots/<branch of the change>`, never into the change; the text embeds them by their raw link at a commit (`https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`).

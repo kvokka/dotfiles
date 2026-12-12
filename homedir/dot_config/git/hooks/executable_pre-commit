@@ -1,23 +1,8 @@
 #!/bin/bash
 
-# Get the root of the current Git repository
-REPO_ROOT=$(git rev-parse --show-toplevel)
-
-# Check if a project-specific .pre-commit-config.yaml exists
-if [ -f "$REPO_ROOT/.pre-commit-config.yaml" ]; then
-    # Let prek discover the config automatically
-    prek hook-impl --hook-type pre-commit -- "$@"
-else
-    # Fall back to the global config
-    prek hook-impl --hook-type pre-commit --config "$HOME/.config/pre-commit/pre-commit-config.yaml" -- "$@"
+# Git runs both pre-commit and commit-msg from the worktree root.
+config=()
+if [ ! -f .pre-commit-config.yaml ]; then
+    config=(--config "$HOME/.config/pre-commit/pre-commit-config.yaml")
 fi
-
-RESULT=$?
-
-# Exit with the result of the pre-commit run
-if [ $RESULT -ne 0 ]; then
-    echo "Prek (pre-commit) hooks failed."
-    exit 1
-fi
-
-exit 0
+exec prek hook-impl --hook-type "${0##*/}" "${config[@]}" -- "$@"
