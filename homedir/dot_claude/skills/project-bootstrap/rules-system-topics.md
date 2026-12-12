@@ -81,8 +81,10 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - QA uses on the stand, once and as its user would, what the work just built: it goes through the door a user
   goes through (a page in the browser, a command of the CLI, a call of the API), keeps what it saw as evidence, and
   says whether it is what the task asks. Its doors are those the stand's start printed, and its logins the
-  stand's own. QA follows changed instructions for that same check without adding a regression tour.
-  It tests no code, goes behind the product nowhere (no console of the cloud, no tool of the
+  stand's own. For that same check, QA follows changed instructions from the milestone's worktrees.
+  A misleading step fails the check with the page, step and observed result. A guide grants no extra
+  access. A text change alone calls for no stand.
+  QA tests no code, goes behind the product nowhere (no console of the cloud, no tool of the
   provider), provokes no fault and waits for no timer. It revisits earlier work only when the task asks.
   The owning repository corrects misleading instructions and holds a behaviour fix with an acceptance test.
   Set no timer on a stand for someone to watch it fire.

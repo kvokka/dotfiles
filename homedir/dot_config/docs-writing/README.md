@@ -1,33 +1,60 @@
-# Check a project's documentation
+# Add documentation checks to a project
 
-Copy this example into a project once. The project owns its rules and builds its book from a clean checkout.
-The commands below run from the project root.
+Work at the project root. The project owns the checks. Only setup reads these samples.
+Keep existing pins, styles, vocabulary, build paths and required checks. Merge corresponding entries
+in place. Do not overwrite a file or add a second task for a check the project already runs.
 
-## Add the checks
+## Install the tools
 
-For a new setup, copy the configuration and the local Vale style. If the project already has rules or a book,
-merge the settings and keep the existing checks.
+For a new English project, pin Vale for prose and Lychee for local links. Copy the style into the repository.
 
 ```sh
-cp ~/.config/docs-writing/vale.ini ~/.config/docs-writing/book.toml .
+mise use --path mise.toml --pin vale@latest lychee@latest
+cp ~/.config/docs-writing/vale.ini .
 mkdir -p styles
 cp -R ~/.config/docs-writing/styles/Guide styles/
 ```
 
-Add Vale and mdBook to the project's mise tools. Use the GitHub backend for mdBook on Linux ARM64.
+For an existing project, install only missing tools and use the project's mise file. Resolve floating
+requests to exact versions. Keep product rules in their own style and include it in `BasedOnStyles`.
+Use the project's language rules for other languages. CI reads no global Vale settings and needs no
+`vale sync` for the bundled style.
+
+For a book, install mdBook with the GitHub backend, which also works on Linux ARM64.
 
 ```sh
-mise use vale github:rust-lang/mdBook
+mise use --path mise.toml --pin github:rust-lang/mdBook@latest
+cp ~/.config/docs-writing/book.toml .
 ```
 
-Commit the mise configuration, `vale.ini`, `styles/Guide/`, `book.toml` and the book sources. Ignore the
-generated `/book/` directory. CI needs only the checkout and the tools on `PATH`. It reads no rules from a
-developer's home directory and needs no `vale sync`.
+Keep `create-missing = false`. Ignore the build directory (`/book/` by default). Keep private data,
+logs and engineering evidence outside `docs/` because mdBook can copy assets into the output.
 
-## Build a small book
+## Connect the gate
 
-Create `docs/SUMMARY.md`. List the landing page first so its relative links also work at the root of the
-built book.
+Merge [tasks.toml](tasks.toml) into the project's `mise.toml`. The sample assumes a README, an English
+book with chapters one directory below `docs/`, and contributor guides in `engineering/`.
+
+- Set the input paths to the project's real files. Keep the shipped skill glob so new skills enter the
+  check. Adapt the rendered paths to the project's output directory. The sample checks local links and
+  anchors offline, including contributor links.
+- Without a book, omit `docs:build`, its dependency in `docs:check` and the book checks after the source
+  link check. Vale starts with `AGENTS.md` and picks up the README and shipped skills as they appear.
+  Add the build and rendered checks with the first book.
+- Use the sample `ci` only for a new gate. Extend an existing gate in its own runner, preserving commands,
+  dependencies, time limits and failure reporting. Include `docs:check` once. Run the same gate in
+  PR CI with the project's mise tools. Include documentation changes in its path filters.
+- If the gate already runs Lychee over all Markdown via prek, reuse that source check. Keep the book
+  navigation and rendered HTML checks in `docs:check`. The global fallback hook alone checks only staged
+  Markdown and does not run in a clean CI checkout.
+
+## Verify a clean checkout
+
+Include the tools, tasks, local styles, settings, sources and supporting files in the change.
+Run `mise run docs:check` in a clean checkout with the project configuration alone. Verify that
+`mise run ci` or the project's equivalent reaches it. Keep generated output out of git.
+
+For a book, follow the README link to `docs/SUMMARY.md`. List `index.md` first.
 
 ```markdown
 # Summary
@@ -37,36 +64,11 @@ built book.
 - [Export a report](how-to/export.md)
 ```
 
-Create `docs/index.md` with a link to the guide.
-
-```markdown
-# Reports
-
-[Export a report](how-to/export.md)
-```
-
-Put the export instructions in `docs/how-to/export.md`. Run the following command in `docs:build`.
-
-```sh
-mdbook build
-```
-
-Follow **Export a report** from `book/index.html`. It should open `book/how-to/export.html`. A missing chapter
-fails the build. Fix the path in `docs/SUMMARY.md` or supply the page. Keep private files outside `docs/`
-because mdBook can copy assets into the output.
-
-## Review the prose
-
-In the project's `docs:check` task, run the build and check the Markdown with the repository's rules.
-
-```sh
-vale --no-global --config=vale.ini docs
-```
+For example, link to `[Export a report](how-to/export.md#save)` in `docs/index.md`. Follow the link
+from `book/index.html`. It should open the **Save** heading in `book/how-to/export.html`.
+In a disposable copy, break the link's anchor and confirm
+that the gate fails. A missing chapter must fail the build without creating a file.
 
 Try “In order to export, set a filter as needed.” Expect warnings from `Guide.PlainWords` and
 `Guide.Condition`. A more useful instruction would be “To export unpaid invoices, set **Status** to **Unpaid**.”
-Review each warning in context. Warnings leave the exit status at zero. Errors still fail the check.
-
-If Vale cannot find `Guide`, check that `styles/Guide/` sits beside `vale.ini` and contains the rule files.
-Put product terminology in a separate style, such as `styles/Product/`, and add it to
-`BasedOnStyles = Guide, Product` after the rules exist.
+Warnings are advisory under the bundled rules. Errors fail the check. Preserve stricter project rules.
