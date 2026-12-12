@@ -50,15 +50,12 @@ work alone; the workflows run on them.
     terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
   comma is enough) and runs the session on the user settings alone.
-- **A short prompt cache**, to keep cache writes cheap: 5 minutes for Claude (`promptCacheTtl`,
-  `subagentPromptCacheTtl`), 30 minutes for Codex (the API's own, no setting). The `cache-warm` plugin tells the
-  agents the lifetime from `CACHE_WARM_TTL` (Codex's `environment` sets 30, Claude takes the plugin's default of 5):
-  keep it equal to the real one. In Claude the plugin also refuses a command in the foreground whose timeout
-  outlasts the cache, and holds the end of a turn while a subagent of the session runs in the background, sending
-  the agent back to check before the cache expires: a session whose turn has ended makes no request until that
-  subagent ends. In a workflow the plugin's rule is for what only the session can drive (a subagent, a service it
-  probes): a run whose output it would only read (a suite, a build) it hands to the loop, which makes it between the
-  sessions (`workflows/review-loop/README.md`, "A round").
+- **Claude's prompt cache** lasts five minutes for cheaper writes, both for the main session
+  (`promptCacheTtl`) and its subagents (`subagentPromptCacheTtl`). During long plan reviews the
+  [keeper](workflows/lib/plan-review.mjs) keeps the architect's thread warm between turns.
+- **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
+  Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
+  and [hand off to CI](workflows/review-loop/README.md#a-round).
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
@@ -69,8 +66,7 @@ work alone; the workflows run on them.
 
 Keep the instructions for each role identical in `claude-coder/plugin/agents/` and `codex-coder/agents/`.
 Each file selects the model. Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
-background (`background: true`) so their caller can keep its prompt cache warm while they work. The
-`cache-warm` plugin refuses other subagents requested in the foreground.
+background (`background: true`). Their caller checks their work before committing.
 
 | Claude Code | Codex | When to call |
 | --- | --- | --- |

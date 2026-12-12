@@ -3,7 +3,7 @@
 model = "gpt-6.3-astra"
 model_context_window = 600_000
 model_reasoning_effort = "high"
-# The harness compacts at 600k; the context-budget plugin warns at 300k and stops at 420k.
+# Compact after the context-budget warning at 300k and before its emergency stop at 460k.
 model_auto_compact_token_limit = 420_000
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
@@ -40,16 +40,10 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."dcg@kvokka-harness-plugins"]
 enabled = false
 
-[plugins."conventional-commits@kvokka-harness-plugins"]
-enabled = true
-
 [plugins."context-budget@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."shell-tools@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."cache-warm@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."gate-guard@kvokka-harness-plugins"]
