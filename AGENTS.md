@@ -14,7 +14,7 @@ This file holds the rules an agent must not miss and points to where the details
 ## A Fault Stays Visible
 
 - What shows that something does not work (a message that never came, an empty or wrong output, a red check, an error in a log, a run's journal) is the evidence, and it is left as it is until its cause is fixed. Making it look right by hand (posting on an issue or a thread what a broken step lost, rewriting a result, silencing an error, loosening a check) is no repair: it hides the fault from whoever fixes it next, and is forbidden.
-- Finding a fault, report it and change nothing around it. Repair the cause, or put anything in place of what the fault lost, only when the owner asks for that in so many words; asked to find out why, you find out and report.
+- When CI or a check fails during authorized work, fix its cause and run the check again. Keep the failure and its evidence visible; never make the check pass by hiding the fault or weakening it. When asked only to investigate a fault, report it without changing it or replacing what it lost.
 
 ## What Is No Longer Needed Goes
 
