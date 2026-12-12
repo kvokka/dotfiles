@@ -109,8 +109,18 @@ starting in column one. Give a nonblank condition. Epic supplies the map and rul
 and selected topics in full.
 Link shared rules from members. In the root, use local paths and omit the sibling lookup.
 
-Create or update `epic.json` with `repos` matching the map. Give each entry a relative `path` and its area as
-`about`. Include `root` at `.` for the root's code, stand, checks or published manual.
+Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
+Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
+Include `root` at `.` for the root's code, stand, checks or published manual.
+
+```json
+{
+  "repos": {
+    "root": { "path": ".", "about": "Shared checks and manual" },
+    "worker": { "path": "../worker", "about": "Job execution" }
+  }
+}
+```
 
 ## Check and hand over
 
@@ -118,7 +128,9 @@ Follow [the reader's path](rules-docs.md#verification). Remove stale links and p
 documentation checks from a clean checkout as the setup guide describes. Show that the actual CI command
 reaches them and propagates a failure in a disposable copy. Respect the project's limits on full runs.
 Report the commands, results and any blocker. A missing or skipped check leaves that part unfinished.
-Parse `t3.json` as JSON and inventories as TOML. Compare `epic.json` with the system map where present.
+Parse `t3.json` as JSON and inventories as TOML. Where `epic.json` is present, parse it and
+compare the keys of `repos` with the names in the system map. Resolve each path from the root and check the
+repository it names.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
