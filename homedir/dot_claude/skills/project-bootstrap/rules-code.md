@@ -51,8 +51,8 @@
 - Each interface has one suite of contract tests, which every implementation of it passes.
 - An edge has a test double only where [the test rules](rules-tests.md#how-tests-are-written) give it one. The test
   doubles are a part of their own, which is not shipped.
-- A new product starts with its skeleton: the thinnest path through every part, with its acceptance test, the gate
-  and CI, before any part grows. It shows that the boundaries hold before anything is built on them.
+- The product skeleton builds the thinnest path through every part. Extend the existing gate and CI with
+  its acceptance test before any part grows.
 - A task names the part it changes. It is worked on with that part and the contract: the rest is not read for it.
 
 This is more code at the start, and the one place where code is written before a second case: an interface at an
@@ -87,8 +87,9 @@ History is in git.
   satisfy it here (two rules that exclude each other, a rule for a framework the project lacks, a shape a tool
   demands). That is an assumption, not a question: it is listed in `engineering/assumptions.md` for the owner
   to confirm, and the work goes on. A rule switched off carries its reason where it is switched off; a suppression
-  on one line names the rule and the reason. A warning fails the gate, and every diagnostic the gate reports is
-  fixed, those present before your work too.
+  on one line names the rule and the reason. A warning fails the gate. Fix existing diagnostics too.
+  <The exception is advisory Vale style feedback. Review it in context. Keep errors and any stricter
+  project checks blocking.>
 - The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
   print left behind.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
@@ -109,7 +110,7 @@ History is in git.
 - The linters are no hook: the gate's task `lint` runs them. On a finding it applies the fixes the linter makes by
   itself (`clippy --fix`, `ruff check --fix`), for the review loop to commit, and fails with the findings: the list
   of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
-  linter while it works.
+  code linter while it works.
 - The gate runs the hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
   there, but a secret, which gitleaks looks for in staged changes only; CI's scan of the history holds that. No
   other task repeats a check of a hook.
@@ -141,6 +142,8 @@ History is in git.
   | `test:load` | the load tests, where the project has them; no part of `ci` |
   | `lint` | the hooks over the whole repository, then the linters' check, with their own fixes on a finding |
   | `build` | the build, where the project has one |
+  | `docs:build` | <build the book from a clean checkout with the project's settings> |
+  | `docs:check` | check prose with local Vale rules and verify local links and anchors, including rendered output after `docs:build` for a book |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../docs/how-to/bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
 

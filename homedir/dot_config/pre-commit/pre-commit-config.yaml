@@ -34,3 +34,11 @@ repos:
     rev: v2.15.1
     hooks:
       - id: hadolint
+  - repo: local
+    hooks:
+      - id: lychee
+        name: Check local Markdown links and anchors
+        language: system
+        # A repository's lychee.toml can run a preprocessor. Keep the global hook independent of it.
+        entry: lychee --config /dev/null --offline --include-fragments --root-dir . --
+        types: [markdown]
