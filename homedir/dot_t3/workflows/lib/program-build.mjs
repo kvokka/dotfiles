@@ -54,7 +54,7 @@ export const buildOf = (c) => (suffix, more, before) =>
               worktree: setup.worktree,
               ...setup.loop,
               ...(input.epic?.rounds ? { rounds: input.epic.rounds } : {}),
-              ...(input.epic?.passScore ? { passScore: input.epic.passScore } : {}),
+              ...(input.epic?.passScore !== undefined ? { passScore: input.epic.passScore } : {}),
               // The whole milestone is reviewed, the work begun before included: from the program's branch.
               ...(before ? { continue: before.built.runId, task: more } : { base: branch, task: fill(prompts.task, { title: milestone.title, n, task }) }),
               ...(ticket ? { issue: ticket } : {}),

@@ -1,7 +1,7 @@
 // That an answer of the owner reaches a coder of the same run (review-loop.mjs), what a session of it is shown of the
 // history, and the refusal of a brief too large (persist.mjs), without T3: `node lib/review-loop.test.mjs`.
 import assert from "node:assert/strict";
-import "./test-runtime.mjs";
+import { records } from "./test-runtime.mjs";
 
 const briefs = {}; // name of a session -> its brief
 const owner = [{ value: { choice: "answer", reason: "paint it blue" } }, null]; // the second question is withdrawn
@@ -22,7 +22,6 @@ const steps = {
 };
 const { step } = T3;
 T3.step = (name, options, body) => (name in steps ? Effect.succeed(steps[name]) : step(name, options, body));
-T3.store.transaction = (body) => body;
 T3.ask = () => Effect.sync(() => owner.shift());
 T3.stop = (reason) => Effect.succeed(reason);
 T3.agent = { try: (name, { brief }) => Effect.sync(() => {
@@ -56,6 +55,22 @@ assert.match(result.outcome, /^not passed: the tree changed/);
 assert.equal(result.head, "h");
 await assert.rejects(loop.body({ project: "/repo", task: "paint", rounds: 0 }, { id: "invalid" }).run(), /rounds a positive integer/);
 
+// A stalled score leaves the decision to the owner only while another round is available.
+steps["end-tree"] = steps["tree-3"];
+for (let round = 1; round <= 4; round++) {
+  sessions[`coder-${round}`] = sessions["coder-3"];
+  sessions[`reviewer-${round}`] = sessions["reviewer-3"];
+  steps[`ci-${round}`] = steps["ci-3"];
+  steps[`tree-${round}`] = steps["tree-3"];
+}
+const questions = [];
+T3.ask = (name) => Effect.sync(() => (questions.push(name), { value: { choice: "accept" } }));
+const stalled = (rounds) => loop.body({ project: "/repo", task: "paint", ci: "true", rounds }, { id: `stall-${rounds}` }).run();
+assert.match(await stalled(4), /^not passed by round 4/);
+assert.deepEqual(questions, []);
+assert.match((await stalled(5)).outcome, /^accepted by the owner/);
+assert.deepEqual(questions, ["stall-4"]);
+
 const { sinceReview } = await import("./review-loop-history.mjs");
 const { tooLarge } = await import("./persist.mjs");
 
@@ -73,3 +88,17 @@ assert.equal(sinceReview([]), "(none yet)");
 assert.ok(tooLarge("the agent could not be started: Could not start the thread: Message exceeds 120,000 characters after expanding quotes (it has 120,446). Shorten it and try again."));
 assert.ok(!tooLarge("the agent timed out"));
 assert.ok(!tooLarge(undefined));
+
+// Reading the board does not acknowledge it until the coder returns a result.
+records.set("epic/test/requests/client", [{ id: "api", to: "server", need: "endpoint", why: "client" }]);
+records.set("epic/test/answers/server", [{ from: "client", id: "api", status: "refused", note: "first" }]);
+T3.ask = () => Effect.succeed({ value: { choice: "stop" } });
+T3.agent.try = (name) => Effect.sync(() => {
+  if (name === "summary") return { outcome: "done", value: "summary" };
+  assert.equal(name, "coder-1");
+  assert.equal(records.has("epic/test/seen/client"), false);
+  return { outcome: "done", value: { ...blocked, requests: [{ id: "api", to: "server", need: "endpoint", why: "client" }] } };
+});
+await loop.body({ project: "/repo", task: "paint it", ci: "true", rounds: 1, epic: { id: "test", repo: "client", rules: "" } }, { id: "loop-board" }).run();
+const { board, unseen } = await import("./requests.mjs");
+assert.equal(unseen(await board("test").run(), "client").length, 0);
