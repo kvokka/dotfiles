@@ -8,11 +8,13 @@
 ## Where to start
 
 - <Area of the product and the entry point to read before changing it.>
+- See [development](engineering/development.md) for the stack, tasks, test filters and CI evidence.
+  Follow the [release and migration policy](engineering/rules-code.md#release-and-migration-policy).
 - Read the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules for the work.
   <Check [owner decisions](engineering/decisions.md) and [assumptions](engineering/assumptions.md).>
 - Check how the change affects readers. Before editing the README, [manual](docs/SUMMARY.md) or
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
-  Run `mise run docs:check` for documentation.
+  Check the `docs:check` result in CI.
 - <Always read `engineering/system/overview.md` and `engineering/system/rules.md` in the system root.
   Read topics in `engineering/system/rules/` whose `When:` applies. Use the worktree named by the epic.
   Outside an epic, find a sibling root at `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.
@@ -30,10 +32,12 @@
   work. Number questions across the session and give options, consequences and full links to issues, PRs and runs.
 - Use <English> for the product, code, docs, CI and commits. Report to the owner in <language>.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(cli): handle empty input`. The scope is optional.
-- Run targeted tests with filters. The loop and CI run `mise run ci` and lint. Respect test and CI budgets.
+- Run targeted tests with filters. Leave full suites, `mise run ci` and lint to the workflow or hosted CI.
+  Respect test and CI budgets.
   <Reserve expensive runs for the owner's request under the test rules.>
-- <Use a worktree and a PR against the default branch.> Commit one finished change with `git add` and
-  `git commit`. Let the hooks format it. Never bypass hooks or use `-a`. Protect others' changes and ignored
+- <Use a worktree and a PR against the default branch.> Use `git add` and plain `git commit`.
+  In a review loop checkpoint unfinished work before handing off for CI. Let hooks format it.
+  Never bypass hooks or use `-a`. Protect others' changes and ignored
   files. No `git clean`, bulk deletion, or stashing others' work. Keep machine paths and plaintext secrets out
   of git. <Commit secrets only in the encrypted store.>
 ```

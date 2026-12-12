@@ -5,14 +5,14 @@
 | When | What | Command |
 |---|---|---|
 | while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- FILTER`, `mise run test:acceptance -- FILTER` |
-| while you work | the documentation checks | `mise run docs:check` |
+| between sessions | the documentation checks | `mise run docs:check` |
 | between runs: the review loop, CI | **the gate**, as [the table of the tasks](rules-code.md#tools-and-dependencies) makes it up | `mise run ci` |
-| only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
+| outside the session, only when the owner asks | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
 - Use the filtered tasks for unit and acceptance tests to reuse [the gate's build](rules-code.md#tools-and-dependencies).
-  In a review loop, leave the full gate to the loop. The reviewer reads failures on the commit and the
-  next round addresses them.
+  Never run full suites, lint or the gate in an agent session or delegate them to another agent. Only the
+  workflow and hosted CI run them. The reviewer reads the logs and the next coder addresses failures.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - A loop does not wait for a hosted repeat of its gate. Report and fix discrepancies between those runs.

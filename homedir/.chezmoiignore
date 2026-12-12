@@ -46,6 +46,11 @@ Library/**
 .t3/zsh
 .gemini/**
 .claude/**
+# Codex reads this manual skill through a link in .agents/skills.
+!.claude
+!.claude/skills
+!.claude/skills/project-bootstrap
+!.claude/skills/project-bootstrap/**
 {{ end }}
 
 {{ if ne .github_login "kvokka" }}
