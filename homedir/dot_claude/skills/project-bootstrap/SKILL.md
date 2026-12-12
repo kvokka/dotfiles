@@ -81,14 +81,27 @@ Split the applicable topics into `rules/<topic>.md`, each with a `When: <tasks i
 the map and rules to every build session, and selected topics in full. Link shared rules from members.
 In the root, use local paths and omit the sibling lookup.
 
-Create or update `epic.json` with `repos` matching the map. Give each entry a relative `path` and its area as
-`about`. Include `root` at `.` for the root's code, stand, checks or published manual. The program's default plan
-is `engineering/roadmap.md`. Align an explicit `roadmap` and all references with the project's chosen path.
+Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
+Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
+Include `root` at `.` for the root's code, stand, checks or published manual.
+
+```json
+{
+  "repos": {
+    "root": { "path": ".", "about": "Shared checks and manual" },
+    "worker": { "path": "../worker", "about": "Job execution" }
+  }
+}
+```
+
+The program's default plan is `engineering/roadmap.md`. Align an explicit `roadmap` and all references with
+the project's chosen path.
 
 ## Check and hand over
 
 Check links, anchors and manual navigation. Remove stale references and placeholders. Verify commands and
-report discrepancies. Parse `t3.json` as JSON and inventories as TOML. Compare `epic.json` with the system map.
+report discrepancies. Parse `t3.json` as JSON and inventories as TOML. Parse `epic.json` and compare the keys of
+`repos` with the names in the system map. Resolve each path from the root and check the repository it names.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
