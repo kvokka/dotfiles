@@ -33,7 +33,7 @@ logs and engineering evidence outside `docs/` because mdBook can copy assets int
 ## Connect the gate
 
 Merge [tasks.toml](tasks.toml) into the project's `mise.toml`. The sample assumes a README, an English
-book with chapters one directory below `docs/`, and contributor guides in `engineering/`.
+book in `docs/` and contributor guides in `engineering/`.
 
 - Set the input paths to the project's real files. Keep the shipped skill glob so new skills enter the
   check. Adapt the rendered paths to the project's output directory. The sample checks local links and

@@ -68,7 +68,8 @@ Record assumptions separately from observed discrepancies.
 ## Published instructions
 
 Apply [the editing rules](rules-docs.md#editing) from the first edit, including a move, a new README or
-the [cloud guide](bootstrap.md). Give the writer the applicable [reader tasks](rules-docs.md#readers).
+the [cloud guide](bootstrap.md). Delegate the writer's pages with `docs-writing` and the relevant
+[reader tasks](rules-docs.md#readers). The coder edits nested chapters such as `docs/how-to/export/csv.md`.
 Create a manual only when there is material for it. Include only sections with content. A project with
 just a README or shipped skill still follows the writer and verification rules.
 
@@ -104,7 +105,8 @@ A program in a single repository needs no `epic.json` or sibling map. For a syst
 Only the root holds `engineering/system/`. Give `overview.md` a heading `The repositories` with each name and
 area, infrastructure ownership and where it is applied from, then the shared terms. Keep `rules.md` short.
 Split the applicable topics into `rules/<topic>.md`. Put the complete `When: <tasks it binds>` on one line
-starting in column one. Epic supplies the map and rules to every build session, and selected topics in full.
+starting in column one. Give a nonblank condition. Epic supplies the map and rules to every build session
+and selected topics in full.
 Link shared rules from members. In the root, use local paths and omit the sibling lookup.
 
 Create or update `epic.json` with `repos` matching the map. Give each entry a relative `path` and its area as

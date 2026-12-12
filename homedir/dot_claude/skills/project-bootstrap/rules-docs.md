@@ -33,8 +33,8 @@ the code. Report a conflict with evidence from both sources.
 
 Only the writer edits the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`,
 `docs/{tutorials,how-to,reference,concepts}/*.md` (one level) and `skills/NAME/SKILL.md`.
-The coder owns the remaining files, including engineering guides, example files, book settings, checks
-and generated output.
+The coder edits all other paths, including nested chapters such as `docs/how-to/export/csv.md`,
+engineering guides, examples, checks and book settings. The coder maintains and runs generators.
 
 When those pages need changes, call the native writer (Claude `coder:writer` or Codex `writer`) with
 `docs-writing` in the same worktree. Give it the audience, changed scenario, evidence and relevant diff.
@@ -71,9 +71,13 @@ behaviour with acceptance tests. Keep no parallel specification.
 
 Before retirement, trace every criterion to the merged work. Missing tests or reader instructions leave work
 open. Keep unresolved questions in `engineering/assumptions.md` and lasting owner choices in the decision record.
-Only the program architect removes this goal's PRD, its pointers and its work from the plan at completion.
-Leave unrelated work and other goals intact. Report the evidence and the commit where the PRD can be read.
-Outside a program, apply the same coverage check before retiring a completed brief within scope.
+Report the repository, file and line that support each criterion on the merged program branch.
+
+For a root `PRD.md` goal, the owning loops remove public pointers first. The program architect removes
+the PRD and internal pointers at completion, clears this program from the plan and cites the full parent
+commit of the removal. Leave unrelated work and other goals intact. If a retry reveals unfinished work,
+restore the PRD and its roadmap link before planning more work. Outside a program, apply the same coverage
+check before retiring a completed brief within scope.
 
 ## Measurements and experiments
 

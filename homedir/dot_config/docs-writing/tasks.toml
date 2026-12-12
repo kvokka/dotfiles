@@ -22,9 +22,7 @@ esac
 lychee --offline --include-fragments --extensions html --root-dir "$PWD/book" book
 
 # mdBook rejects missing and duplicate chapters but silently omits unlisted pages.
-for page in docs/*.md docs/*/*.md; do
-  [ -f "$page" ] || continue
-  [ "$page" != docs/SUMMARY.md ] || continue
+find docs -type f -name '*.md' ! -path docs/SUMMARY.md -print | while IFS= read -r page; do
   chapter=${page#docs/}
   if [ ! -s "book/${chapter%.md}.html" ]; then
     echo "No rendered chapter for $page. Check docs/SUMMARY.md." >&2
