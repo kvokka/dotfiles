@@ -29,6 +29,7 @@
 - Keep owner decisions. Record your assumptions and reasons separately and report them. Ask only what blocks
   work. Number questions across the session and give options, consequences and full links to issues, PRs and runs.
 - Use <English> for the product, code, docs, CI and commits. Report to the owner in <language>.
+- Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(cli): handle empty input`. The scope is optional.
 - Run targeted tests with filters. The loop and CI run `mise run ci` and lint. Respect test and CI budgets.
   <Reserve expensive runs for the owner's request under the test rules.>
 - <Use a worktree and a PR against the default branch.> Commit one finished change with `git add` and

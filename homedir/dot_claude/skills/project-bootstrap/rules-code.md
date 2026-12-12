@@ -104,6 +104,9 @@ History is in git.
   fixers: the formatters of the language and the fixers of files (trailing whitespace, the end of a file). It
   starts from the owner's default set, <the hooks of `~/.config/pre-commit/pre-commit-config.yaml`>, with the
   project's own added to it.
+- Include [conventional-pre-commit](https://github.com/compilerla/conventional-pre-commit) at `commit-msg`.
+  Set `default_install_hook_types: [pre-commit, commit-msg]` so `prek install` installs both hooks.
+  Use `default_stages: [pre-commit]` to keep file checks off the commit message.
 - Every hook that fixes a file has `stage_fixed: true`: prek adds its fix to the commit being made, and the commit
   goes on. An agent does not spend its context on formatting. prek stages fixes only on a plain `git commit`:
   commit with `git add` and `git commit`, never `git commit -a` or `git commit <path>`.
@@ -111,7 +114,7 @@ History is in git.
   itself (`clippy --fix`, `ruff check --fix`), for the review loop to commit, and fails with the findings: the list
   of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
   code linter while it works.
-- The gate runs the hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
+- The gate runs the `pre-commit` hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
   there, but a secret, which gitleaks looks for in staged changes only; CI's scan of the history holds that. No
   other task repeats a check of a hook.
 - A hook that runs a tool of the system (`language: system`, or a hook repository that calls one, as hadolint's

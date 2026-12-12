@@ -53,6 +53,7 @@ Record assumptions separately from observed discrepancies.
   to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
+- Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code.md#commit-hooks).
 - For a new product, start with `PRD.md` in the root. Capture the owner's goal, audience, scope, exclusions and
   checkable outcomes. Mark guesses as assumptions. Use it as the program's `goal` until completion. For a
   project already under way, preserve the goal and plan of any unfinished program. Use `engineering/roadmap.md`

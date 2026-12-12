@@ -38,6 +38,7 @@
     "git_status": true,
   },
   "agent": {
+    "commit_message_instructions": "Use Conventional Commits. Start with a lowercase type and an optional scope, as in 'fix: handle empty input' or 'feat(cli): add a dry run'.",
     "commit_message_model": {
       "provider": "openai-subscribed",
       "model": "gpt-6-luna",
