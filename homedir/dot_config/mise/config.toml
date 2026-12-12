@@ -29,6 +29,7 @@ shellcheck = '0.11'
 gitleaks = '8.30'
 rumdl = '0.3.2'     # too often version bumps
 vale = '3.24'
+lychee = '0.24'
 
 chezmoi = '2.74'
 bat = '0.26'

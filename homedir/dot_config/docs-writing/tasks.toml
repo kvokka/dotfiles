@@ -1,0 +1,38 @@
+[tasks."docs:check"]
+depends = ["docs:build"]
+run = '''
+set -eu
+set -- AGENTS.md
+for source in README.md docs skills/*/SKILL.md; do
+  if [ -e "$source" ]; then set -- "$@" "$source"; fi
+done
+vale --no-global --config=vale.ini "$@"
+if [ -d engineering ]; then set -- "$@" engineering; fi
+lychee --offline --include-fragments --extensions md "$@"
+
+# Check the path into the book as well as links within it.
+if ! lychee --offline --dump README.md | grep -E '/docs/SUMMARY\.md$' >/dev/null; then
+  echo 'Link README.md to docs/SUMMARY.md.' >&2
+  exit 1
+fi
+case "$(lychee --offline --dump docs/SUMMARY.md | sed -n '1p')" in
+  */docs/index.md) ;;
+  *) echo 'List index.md first in docs/SUMMARY.md.' >&2; exit 1 ;;
+esac
+lychee --offline --include-fragments --extensions html --root-dir "$PWD/book" book
+
+# mdBook rejects missing and duplicate chapters but silently omits unlisted pages.
+find docs -type f -name '*.md' ! -path docs/SUMMARY.md -print | while IFS= read -r page; do
+  chapter=${page#docs/}
+  if [ ! -s "book/${chapter%.md}.html" ]; then
+    echo "No rendered chapter for $page. Check docs/SUMMARY.md." >&2
+    exit 1
+  fi
+done
+'''
+
+[tasks."docs:build"]
+run = "mdbook build"
+
+[tasks.ci]
+depends = ["docs:check"]

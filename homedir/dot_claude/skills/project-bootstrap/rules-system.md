@@ -62,16 +62,18 @@ whole when the architect gives it to the task.>
 
 ## Acceptance
 
-- Each system criterion names the repositories that own the behaviour and the acceptance checks that hold it.
-  Preserve the outcome the owner requested. QA reports what it saw and never replaces an acceptance check.
+- For each behaviour, name the owning repository and its acceptance scenario. For instructions, say who
+  must be able to do what and which steps or results change. Preserve the outcome the owner requested.
+  QA reports what it saw and never replaces an acceptance check.
 
 ## Shared rules and documents
 
-- A rule or a fact that holds across repositories is written once, in `engineering/system/` of the root. A repository
-  links to it and does not retell it in its own files.
+- Keep shared engineering rules and the map in `engineering/system/` of the root. Link to them from each member.
 - [The overview](overview.md) maps repository areas and shared terms. Each repository's `AGENTS.md` maps its areas.
   The repository that owns a feature documents it in the same change. The provider documents an interface.
-  Assign a cross-repository guide to one repository and link to it from the others.
+  Assign a cross-repository guide to one repository and link to it from the others. Give that repository a
+  task even when only the guide changes. Its loop and writer own the text. Request changes from a neighbour
+  through the same channel as an interface change.
 - A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
   topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
   root needs is in the root's own `engineering/`, not here.

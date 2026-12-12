@@ -1,16 +1,16 @@
 ---
 name: project-bootstrap
-description: Bootstrap a repository or system with the owner's rules, a short agent map, a manual and a temporary product goal.
+description: Set up or realign a repository or system with the owner's rules, agent map, product and engineering documentation, working documentation checks and temporary product goal.
 disable-model-invocation: true
 ---
 
 # project-bootstrap
 
-Write the minimum documents the project needs, using its existing facts and commands. These templates become the
-project's own rules. Leave the bootstrap skill out of project documents. Preserve existing rules and active owner decisions.
-Merge existing rules and ask the owner about conflicts. Move unique material to its destination before removing
-superseded files and references. Keep decision identifiers, wording and links intact. Report any entries whose
-status is unclear to the owner. Never reclassify them on your own.
+Write the minimum documents the project needs and integrate their checks into the build. These templates become the
+project's own rules. Leave the bootstrap skill out of project documents. Preserve existing rules. Merge new
+guidance into the relevant guides and adapt links accordingly. Ask the owner about conflicting requirements.
+Move unique material before removing superseded files and references. Preserve active owner decisions,
+their identifiers, wording and links. Report unclear status to the owner. Never reclassify entries yourself.
 
 | Template | Destination when applicable |
 |---|---|
@@ -26,6 +26,12 @@ Read `AGENTS.md`, `CLAUDE.md`, their imports, existing decisions, documentation,
 `epic.json` here or in a neighbouring checkout that names this repository. Bootstrap a system from its root,
 using one set of answers for the root and all members. A member joining later gets its own run.
 
+Trace each audience's route from the README, book or shipped skill to a result. Check the implementation,
+tests and what actually ships. Find missing steps, conflicting answers and material in the wrong place.
+Check what consumes a file before moving it, including links, tests, packaging and workflow inputs.
+Correct stale instructions when the evidence is clear. If behaviour contradicts a requirement, preserve the
+requirement and report both sources to the owner.
+
 Ask in one round for facts you cannot establish. Offer what you found as defaults. Cover the product and report
 languages, active owner decisions and terms, users and compatibility, repository boundaries, release units, gate
 and time budgets, branch flow, protected directories and expensive runs. For a cloud product ask for the account,
@@ -36,60 +42,83 @@ the stand. Give the owner the provider links and steps for anything only they ca
 
 Replace `<...>` in templates with project facts. Select applicable alternatives and remove unused sections,
 rows and links, including links to optional files that do not exist. Leave command arguments like `FILTER` for
-the reader. Keep the project's own commands. Change no toolchain, code or CI. Report differences from the rules
-and record unresolved ones as assumptions.
+the reader. Keep the project's own commands. Omit unavailable tasks from instructions for readers.
+Implement the documentation toolchain, tests and gate in this change. Leave product behaviour, unrelated
+tools and deployment alone. Preserve existing checks and commands when updating their inputs.
+If a move needs changes outside scope, keep the working path and report what must change together.
+Record assumptions separately from observed discrepancies.
 
 - Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe. Merge
-  existing instructions before making `CLAUDE.md` import it. Keep contributor material in `engineering/`.
+  existing instructions before making `CLAUDE.md` import it. In `engineering/`, guide contributors by area
+  to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
-  Map parts and ownership only where the code or the owner establishes a boundary.
 - For a new product, start with `PRD.md` in the root. Capture the owner's goal, audience, scope, exclusions and
   checkable outcomes. Mark guesses as assumptions. Use it as the program's `goal` until completion. For a
-  project already under way, preserve the input of any unfinished program. Follow [the retirement rule](rules-docs.md#planning)
-  when consolidating existing requirements. Never turn a plan into a manual of features that do not work yet.
-- Set up `t3.json` as strict JSON. Its `scripts` array has a `ci` entry with the gate command, for example
-  `{"name":"ci","command":"mise run ci"}`. Add a `setup` entry with `runOnWorktreeCreate: true` only for an
-  existing checkout setup task. For a new product name the planned gate so the first skeleton task builds it.
-- For a cloud product, put [the bootstrap](bootstrap.md) and `secrets/<scope>/inventory.toml` in the
-  infrastructure repository. Use one scope per consumer and the [store fields](rules-code.md).
-  The skeleton builds the store, infrastructure and `infra:bootstrap`. The owner supplies the first value.
-  Require the store check and a smoke test of each consumer's decrypt rights without decrypting.
+  project already under way, preserve the goal and plan of any unfinished program. Use `engineering/roadmap.md`
+  unless `epic.json` names a different `roadmap`. Apply that path throughout the templates.
+  Follow [the retirement rule](rules-docs.md#planning) when consolidating requirements. Never publish planned
+  features as working instructions.
+- For a cloud product, put `secrets/<scope>/inventory.toml` in the infrastructure repository. Use one scope
+  per consumer and the [store fields](rules-code.md). The skeleton builds the store, infrastructure and
+  `infra:bootstrap`. Until the commands work, keep setup requirements in the goal and omit public links.
+  Then publish the [bootstrap guide](bootstrap.md). The owner supplies the first value. Require the store
+  check and a smoke test of each consumer's decrypt rights without decrypting.
 
-## The manual
+## Published instructions
 
-Use `docs-writing` and [the project's documentation rules](rules-docs.md). Start with real reader tasks. Add
-only the Diátaxis sections that have content. Keep shipped skills in `skills/`. Skip the manual and its tooling
-when there is no user documentation.
+Apply [the editing rules](rules-docs.md#editing) from the first edit, including a move, a new README or
+the [cloud guide](bootstrap.md). Delegate the writer's pages with `docs-writing` and the relevant
+[reader tasks](rules-docs.md#readers). The coder edits nested chapters such as `docs/how-to/export/csv.md`.
+Create a manual only when there is material for it. Include only sections with content. A project with
+just a README or shipped skill still follows the writer and verification rules.
 
-- Delegate [the writer's pages](rules-docs.md#editing) to a native writer with `docs-writing`. The coder
-  edits nested chapters such as `docs/how-to/export/csv.md`, even when they ship in the same book.
-- Use the samples in `~/.config/docs-writing/`. Copy `vale.ini` and `styles/Guide/{Condition,PlainWords}.yml`
-  to the same relative paths in the project, merging any project vocabulary and checks. Verify with
-  `vale --no-global --config=vale.ini docs`.
-- For a book, adapt the sample `book.toml` at the repository root. Keep `docs` as the source and creation of
-  missing pages off. Put the landing page `docs/index.md` first in `docs/SUMMARY.md`. Check relative links from
-  each page and build with `mdbook build`. On Linux ARM64 use `github:rust-lang/mdBook@0.5` in mise.
-- Only after the book is written and checked, offer projects using the named writer roles the option to commit
-  an empty `.writer-guard` at the Git root. Add it only on opt-in. Keep an existing guard in force. It guards
-  direct edits in supported clients. The role assignment applies regardless of the editing tool.
+Keep an existing `.writer-guard` in force. After verification, offer projects using the named writer roles
+the option to commit this empty file at the Git root. Add it only on opt-in. It guards direct edits in
+supported clients. The role assignment applies regardless of the editing tool.
+
+## Install the documentation checks
+
+In each repository, follow `~/.config/docs-writing/README.md` and merge the applicable parts of its
+`tasks.toml` into the project. The coder owns this setup. Commit everything the checks need locally.
+
+1. Pin Vale for English prose and Lychee for local links in the project's `mise.toml` with `mise use --pin`.
+   Merge `vale.ini` and the local `styles/Guide/` rules. For a book, also pin `github:rust-lang/mdBook`,
+   merge `book.toml` and add `docs:build`. Reuse equivalent existing tools and tasks.
+2. Create or extend `docs:check`. Cover the README, navigation, chapters, shipped skills and contributor
+   links. Check the built book too. Start with contributor instructions if there is no public text yet.
+3. Implement the applicable [example and archive checks](rules-tests.md#acceptance) in the project's own
+   test framework. Update paths, manifests and packaging with the pages. Check what the reader gets from
+   each existing distribution channel. Keep publishing and live services out of the gate.
+4. Connect the checks to the full gate and PR CI. A new project starts with a working `mise run ci` that
+   checks the documentation. For a project with a forge, add the PR job if missing. Keep the
+   [task list](rules-code.md#tools-and-dependencies) and [agent map](pointer.md) accurate.
+5. Merge scripts by name in strict JSON `t3.json`. Point `ci` at the actual full gate, for example
+   `{"name":"ci","command":"mise run ci"}`. Update any `epic.json` repository `ci` override that bypasses it.
+   Keep existing scripts. Use `runOnWorktreeCreate: true` for an existing checkout setup task. Map the root's
+   available stand commands to `stack-up`, `stack-down`, `stack-build` and `stack-e2e` without running them.
 
 ## A system of repositories
 
+A program in a single repository needs no `epic.json` or sibling map. For a system, follow the rules below.
+
 Only the root holds `engineering/system/`. Give `overview.md` a heading `The repositories` with each name and
 area, infrastructure ownership and where it is applied from, then the shared terms. Keep `rules.md` short.
-Split the applicable topics into `rules/<topic>.md`, each with `When: <tasks it binds>` on one line.
-Give a nonblank condition. Epic supplies the map and rules to every build session, and selected topics in full.
+Split the applicable topics into `rules/<topic>.md`. Put the complete `When: <tasks it binds>` on one line
+starting in column one. Give a nonblank condition. Epic supplies the map and rules to every build session
+and selected topics in full.
 Link shared rules from members. In the root, use local paths and omit the sibling lookup.
 
 Create or update `epic.json` with `repos` matching the map. Give each entry a relative `path` and its area as
-`about`. Include `root` at `.` for the root's code, stand, checks or published manual. The program's default plan
-is `engineering/roadmap.md`. Align an explicit `roadmap` and all references with the project's chosen path.
+`about`. Include `root` at `.` for the root's code, stand, checks or published manual.
 
 ## Check and hand over
 
-Check links, anchors and manual navigation. Remove stale references and placeholders. Verify commands and
-report discrepancies. Parse `t3.json` as JSON and inventories as TOML. Compare `epic.json` with the system map.
+Follow [the reader's path](rules-docs.md#verification). Remove stale links and placeholders. Verify the
+documentation checks from a clean checkout as the setup guide describes. Show that the actual CI command
+reaches them and propagates a failure in a disposable copy. Respect the project's limits on full runs.
+Report the commands, results and any blocker. A missing or skipped check leaves that part unfinished.
+Parse `t3.json` as JSON and inventories as TOML. Compare `epic.json` with the system map where present.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.

@@ -8,10 +8,11 @@
 ## Where to start
 
 - <Area of the product and the entry point to read before changing it.>
-- <Readers start at [the manual](docs/SUMMARY.md).>
-- <Shipped agent skills live in `skills/`.>
-- Before editing, read the relevant [code](engineering/rules-code.md), [test](engineering/rules-tests.md) or
-  [documentation](engineering/rules-docs.md) rules. Check `engineering/decisions.md` for binding owner choices.
+- Read the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules for the work.
+  <Check [owner decisions](engineering/decisions.md) and [assumptions](engineering/assumptions.md).>
+- Check how the change affects readers. Before editing the README, [manual](docs/SUMMARY.md) or
+  [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
+  Run `mise run docs:check` for documentation.
 - <Always read `engineering/system/overview.md` and `engineering/system/rules.md` in the system root.
   Read topics in `engineering/system/rules/` whose `When:` applies. Use the worktree named by the epic.
   Outside an epic, find a sibling root at `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.

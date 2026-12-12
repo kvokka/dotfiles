@@ -5,14 +5,14 @@
 | When | What | Command |
 |---|---|---|
 | while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- FILTER`, `mise run test:acceptance -- FILTER` |
+| while you work | the documentation checks | `mise run docs:check` |
 | between runs: the review loop, CI | **the gate**, as [the table of the tasks](rules-code.md#tools-and-dependencies) makes it up | `mise run ci` |
 | only when the owner asks: those named, or all of them | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
 
-- The tests you run while you work go through the tasks of the table, with a filter, never by a command of your own:
-  that builds [a second copy](rules-code.md#tools-and-dependencies) of what the gate builds. You do not run the
-  gate: what it finds on your commit is the next run's work. A red commit may reach the review; the reviewer reads
-  why.
+- Use the filtered tasks for unit and acceptance tests to reuse [the gate's build](rules-code.md#tools-and-dependencies).
+  In a review loop, leave the full gate to the loop. The reviewer reads failures on the commit and the
+  next round addresses them.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - A loop does not wait for a hosted repeat of its gate. Report and fix discrepancies between those runs.
@@ -86,6 +86,14 @@
   where only real infrastructure can show it, a smoke test outside the gate. A missing check leaves work open.
   Keep the owner's criteria intact. Change the code or ask the owner to change the requirement.
 - The acceptance report identifies checked and unchecked criteria. Neither a demo nor QA replaces a test.
+- For instructions, state what the reader must be able to do. Check the published examples themselves.
+  Feed complete commands and configuration from the README, manual and shipped skills to the product's
+  parsers. Compare sample results with the contract. Use fixtures for external effects. A check that finds
+  none of the examples it covers fails.
+- <For a book, check that the README leads to it and every chapter appears once in the outline. Check
+  links and anchors in the source and rendered output.>
+- <Unpack a release archive in isolation and verify the public file list, supporting assets, links and
+  examples there.>
 
 ## <Expensive runs>
 
