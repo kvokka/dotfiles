@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { existingWorktree } from "./lib/sessions.mjs";
 import { lessons, clearReceipt } from "./lib/lessons.mjs";
 import { afterReview, weighing } from "./lib/findings.mjs";
-import { Seen, boardText, declare, declaredText, markSeen, seenBy, unanswered } from "./lib/requests.mjs";
+import { Seen, boardText, declare, declaredText, seenBy, unanswered } from "./lib/requests.mjs";
 import { ASKS, comment, marker, questions } from "./lib/github.mjs";
 import { persist } from "./lib/persist.mjs";
 import { LOOP, LOOP_ROUNDS, Tree, bullets, fill, readPrompts, send, tree } from "./lib/shell.mjs";
@@ -29,7 +29,7 @@ const S = Schema;
 export default workflow(
   LOOP,
   {
-    version: 28,
+    version: 29,
     payload: Payload,
     asks: ASKS,
     // A loop another run waits for is told by that run. One of its own that is cancelled says so on its issue and to its thread.
@@ -237,14 +237,8 @@ export default workflow(
         yield* title(`r${round}/${last} ${headline}`);
         yield* keep(round);
         reached = round;
-        if (input.epic)
-          epicText = epicOf(
-            (yield* step(
-              `board-${round}`,
-              { returns: Seen },
-              Effect.flatMap(seenBy(input.epic.id, input.epic.repo), (seen) => Effect.as(markSeen(input.epic.id, input.epic.repo, seen.rows), seen)),
-            )).rows,
-          );
+        const board = input.epic ? (yield* step(`board-${round}`, { returns: Seen }, seenBy(input.epic.id, input.epic.repo))).rows : [];
+        if (input.epic) epicText = epicOf(board);
 
         // A coder that dies is followed by a new one in the same round, which finds the work of the dead one in the tree.
         const coded = yield* persist(
@@ -260,7 +254,7 @@ export default workflow(
           yield* step(
             `board-save-${round}`,
             { returns: S.String },
-            Effect.as(declare(input.epic.id, input.epic.repo, c.requests ?? [], c.answers ?? []), declaredText(c.requests ?? [], c.answers ?? [])),
+            Effect.as(declare(input.epic.id, input.epic.repo, c.requests ?? [], c.answers ?? [], board), declaredText(c.requests ?? [], c.answers ?? [])),
           );
         yield* learn(coded.name, c.observations, coded.brief);
         if (c.status === "blocked" && c.question) {
