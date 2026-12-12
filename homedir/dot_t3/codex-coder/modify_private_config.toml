@@ -1,10 +1,10 @@
 {{- /* chezmoi:modify-template */ -}}
 # CODEX_HOME of the T3 provider instance codex-coder: the host's provider and model, plus kvokka-harness-plugins.
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_context_window = 600_000
 model_reasoning_effort = "high"
 # The harness compacts at 600k; the context-budget plugin warns at 300k and stops at 420k.
-model_auto_compact_token_limit = 600_000
+model_auto_compact_token_limit = 420_000
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 web_search = "cached"
@@ -13,8 +13,8 @@ project_doc_fallback_filenames = ["CLAUDE.md"]
 model_provider = "myproxy"
 
 [model_providers.myproxy]
-# Have to use chezmoi interpolation since it does not support it from env var
 base_url = {{ .my_cli_llm_proxy.url | quote }}
+# Have to use chezmoi interpolation since it does not support it from env var
 name = "My Proxy for Codex"
 wire_api = "responses"
 env_key = "MY_CLI_LLM_PROXY_API_KEY"
@@ -88,10 +88,9 @@ enabled = false
 matcher = "mcp__t3_code__t3_mcp_server_update"
 
 [[hooks.PreToolUse.hooks]]
-type = "command"
-command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
+
 {{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
-       rewrites the file without asking. The projects listed here are trusted on top. */ -}}
+rewrites the file without asking. The projects listed here are trusted on top. */ -}}
 {{- $cur := fromToml .chezmoi.stdin -}}
 {{- $projects := dig "projects" dict $cur -}}
 {{- range list "proj/work" ".dotfiles" }}{{ $_ := set $projects (joinPath $.chezmoi.homeDir .) (dict "trust_level" "trusted") }}{{ end -}}
@@ -99,9 +98,11 @@ command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers
 [projects.{{ $path | quote }}]
 {{ toToml $v }}{{ end -}}
 {{- /* The hook above is ours: its hash is of its declaration alone, so it is pinned (a plugin's is not). Change the
-       hook and the hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
+hook and the hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
 {{- $state := dig "hooks" "state" dict $cur -}}
 {{- $_ := set $state (printf "%s:pre_tool_use:0:0" (joinPath .chezmoi.homeDir ".t3/codex-coder/config.toml")) (dict "trusted_hash" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622") -}}
 {{- range $hook, $v := $state }}
 [hooks.state.{{ $hook | quote }}]
 {{ toToml $v }}{{ end -}}
+type = "command"
+command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
