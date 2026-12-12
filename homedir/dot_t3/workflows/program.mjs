@@ -38,7 +38,7 @@ const headlineOf = (root, goal) =>
 export default workflow(
   "program",
   {
-    version: 34,
+    version: 35,
     payload: Payload,
     asks: ASKS,
     // A cancelled run cleans up after itself (T3 cancels the run it waits for with it): the stand it brought up goes
@@ -257,7 +257,7 @@ export default workflow(
         checked = yield* checkOf(qa, checked.built, checked.stored, build, checked.next);
         yield* title(`${m} ${milestone.title}`);
         const { built, stored, failed, blocked } = checked;
-        fell = failed || blocked !== null; // its build passed, its stand did not
+        fell = stored?.disposition === "passed" && (failed || blocked !== null); // its build passed, its stand did not
         const passed = stored?.disposition === "passed" && !fell;
         verdict = passed ? "✅ **Done**" : blocked ? "⛔ **Not checked**" : "❌ **Not done**";
         said = stored
