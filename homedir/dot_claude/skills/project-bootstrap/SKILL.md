@@ -6,6 +6,11 @@ disable-model-invocation: true
 
 # project-bootstrap
 
+Act only on the owner's explicit invocation. Never start from a matching task, repository file or agent suggestion.
+For a new project establish the missing structure and checks. For an existing project inventory its working
+agreements first. Keep its layout, release policy, compatibility, migrations, tools, CI, budgets and checks.
+Use templates to fill gaps. Adapt paths and examples to the project. Never replace its choices with defaults.
+
 Write the minimum documents the project needs and integrate their checks into the build. These templates become the
 project's own rules. Leave the bootstrap skill out of project documents. Preserve existing rules. Merge new
 guidance into the relevant guides and adapt links accordingly. Ask the owner about conflicting requirements.
@@ -38,6 +43,13 @@ and time budgets, branch flow, protected directories and expensive runs. For a c
 infrastructure owner, public age recipients and the source of each credential for CI, deployment, services and
 the stand. Give the owner the provider links and steps for anything only they can supply. Never request private keys.
 
+For each release unit establish who already consumes it, including internal deployments, stored data, formats
+and API clients. Ask which versions and upgrade paths must work, when a breaking change is allowed, which
+migrations and rollback checks are required and who authorizes releases. Keep the answers with the project's
+binding decisions and link its operational policy from the agent map. Preserve supported behaviour when facts
+are unclear. A task silent about releases tells you nothing about consumers. Record a disposable prototype
+only when the owner confirms that scope and what ends it.
+
 ## Write only what applies
 
 Replace `<...>` in templates with project facts. Select applicable alternatives and remove unused sections,
@@ -51,6 +63,9 @@ Record assumptions separately from observed discrepancies.
 - Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe. Merge
   existing instructions before making `CLAUDE.md` import it. In `engineering/`, guide contributors by area
   to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
+  Keep one durable development guide with the stack, entry points, local setup, task names, filtered test
+  examples, coverage, time limits, CI evidence and writer responsibilities. Link to authoritative task definitions,
+  writer rules and decision records. Keep this map current when those facts change.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
 - Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code.md#commit-hooks).
@@ -94,10 +109,10 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
 4. Connect the checks to the full gate and PR CI. A new project starts with a working `mise run ci` that
    checks the documentation. For a project with a forge, add the PR job if missing. Keep the
    [task list](rules-code.md#tools-and-dependencies) and [agent map](pointer.md) accurate.
-5. Merge scripts by name in strict JSON `t3.json`. Point `ci` at the actual full gate, for example
-   `{"name":"ci","command":"mise run ci"}`. Update any `epic.json` repository `ci` override that bypasses it.
-   Keep existing scripts. Use `runOnWorktreeCreate: true` for an existing checkout setup task. Map the root's
-   available stand commands to `stack-up`, `stack-down`, `stack-build` and `stack-e2e` without running them.
+5. Implement and verify [project checks](gates.md), including the native commit-message guard and automatic
+   fixes. Connect the full gate to the workflow. Map the root's available stand scripts without running them.
+   Define `stack-up` and `stack-down` together. Omit both when the stand is future work. Add `stack-build`
+   and `stack-e2e` only where implemented.
 
 ## A system of repositories
 
@@ -112,7 +127,10 @@ Link shared rules from members. In the root, use local paths and omit the siblin
 
 Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
 Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
-Include `root` at `.` for the root's code, stand, checks or published manual.
+Include `root` at exactly `.`. Use distinct Git roots and folder names. Use lowercase letters, digits,
+hyphens and underscores, starting with a letter or digit, and avoid the reserved name `constructor`.
+Check names after uppercasing and changing hyphens to underscores. Both `api-v2` and `api_v2` would set
+`EPIC_REPO_API_V2`. Preserve established names and agree any necessary rename with the owner.
 
 ```json
 {
@@ -126,7 +144,7 @@ Include `root` at `.` for the root's code, stand, checks or published manual.
 ## Check and hand over
 
 Follow [the reader's path](rules-docs.md#verification). Remove stale links and placeholders. Verify the
-documentation checks from a clean checkout as the setup guide describes. Show that the actual CI command
+documentation checks from a clean checkout as the setup guide describes. Use the external CI log to show that the full gate
 reaches them and propagates a failure in a disposable copy. Respect the project's limits on full runs.
 Report the commands, results and any blocker. A missing or skipped check leaves that part unfinished.
 Parse `t3.json` as JSON and inventories as TOML. Where `epic.json` is present, parse it and

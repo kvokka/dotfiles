@@ -20,9 +20,14 @@
 - Before a new mechanism, check whether the platform, the framework or the vendor of a tool already has it.
 - Use the current interfaces of the tools the project works with. A format or a method its vendor marks as legacy is
   used only on the owner's request.
-- <While the owner holds that nobody depends on the product yet:> nothing is kept for compatibility. What is retired
-  is removed whole, code and documents in one change, with no transition layer; a user who still writes the old form
-  gets one line that names the new one.
+- Follow the [release and migration policy](#release-and-migration-policy) when retiring a path.
+
+## Release and migration policy
+
+<For each release unit link the owner decision and record consumers, supported versions, persisted formats,
+upgrade paths, deprecation conditions, migration and rollback tests, release authority and required checks.
+Name any expressly disposable data and the boundary of that decision.>
+A task need not mention a release for these constraints to apply. Preserve existing contracts when in doubt.
 
 ## Parts and boundaries
 
@@ -110,12 +115,12 @@ History is in git.
 - Every hook that fixes a file has `stage_fixed: true`: prek adds its fix to the commit being made, and the commit
   goes on. An agent does not spend its context on formatting. prek stages fixes only on a plain `git commit`:
   commit with `git add` and `git commit`, never `git commit -a` or `git commit <path>`.
-- The linters are no hook: the gate's task `lint` runs them. On a finding it applies the fixes the linter makes by
-  itself (`clippy --fix`, `ruff check --fix`), for the review loop to commit, and fails with the findings: the list
-  of the next run's work. Only on a finding: a fix may check the whole project again. An agent does not run a
-  code linter while it works.
-- The gate runs the `pre-commit` hooks over the whole repository (`prek run --all-files`): what a commit got past them fails
-  there, but a secret, which gitleaks looks for in staged changes only; CI's scan of the history holds that. No
+- Commit hooks and the workflow's `ci-fix` step apply deterministic fixes. The latter stages only the
+  tracked files it fixed, by explicit path, and fails on any tool or Git error. The loop commits those
+  edits and reruns the fix step before full CI. Leave lint and formatting to these tools. The gate checks
+  the final commit without editing it. A test's side effects never belong in a fix commit.
+- The gate runs the `pre-commit` hooks over the whole repository with `prek run --all-files` in an isolated
+  copy. Fail on any edits. Gitleaks scans staged changes at commit time and CI scans the history. No
   other task repeats a check of a hook.
 - A hook that runs a tool of the system (`language: system`, or a hook repository that calls one, as hadolint's
   does) has that tool pinned in `mise.toml`: a machine without the owner's global tools, CI's, runs it too.
@@ -138,22 +143,23 @@ History is in git.
 
   | Task | What it runs |
   |---|---|
-  | `setup` | makes a fresh checkout ready: the dependencies as locked, the git hook where the machine has none (`git config --get core.hooksPath >/dev/null \|\| prek install`: `prek install` fails where the hooks of every checkout run from one place) |
+  | `setup` | install locked dependencies and enable the [commit hooks](#commit-hooks), preserving existing checks |
   | `test:unit` | the unit tests by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
   | `test:e2e` | the end-to-end tests, where the project has them, against a stand that is up; no part of `ci` |
   | `test:load` | the load tests, where the project has them; no part of `ci` |
-  | `lint` | the hooks over the whole repository, then the linters' check, with their own fixes on a finding |
+  | `ci:fix` | <apply deterministic lint fixes before the gate and stage only those edits> |
+  | `lint` | the hooks over the whole repository and lint checks in read-only mode |
   | `build` | the build, where the project has one |
   | `docs:build` | <build the book from a clean checkout with the project's settings> |
   | `docs:check` | check prose with local Vale rules and verify local links and anchors, including rendered output after `docs:build` for a book |
   | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../docs/how-to/bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
 
-- <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its script `ci` is
-  `mise run ci`, its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree, and
+- <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its only `ci` script runs
+  `mise run ci`, <`ci-fix` runs `mise run ci:fix`>, its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree, and
   where the project has end-to-end tests, its script `stack-e2e` is `mise run test:e2e --`.>
-- The gate is made of subtasks, `ci:CHECK`, one per check. It runs every one of them and reports every failure,
+- Keep `ci:fix` outside the read-only gate. The gate is made of subtasks, `ci:CHECK`, one per check. It runs every one of them and reports every failure,
   not the first, and the whole stops at `CI_BUDGET_SECONDS` ([the budget](rules-tests.md#what-to-run-and-when)).
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
   checks from outside that `ci` does not make: an application that reviews a pull request with agents of its own.
@@ -223,8 +229,8 @@ History is in git.
   description is stale. A format that one part writes and another reads is described by the part that receives and
   validates it.
 - A consumer derives its types and clients from that description and never copies a shape by hand.
-- An interface has a version from its first commit, stated in its description. One version is served and read: an
-  older one is supported only on the owner's word.
+- An interface has a version from its first commit, stated in its description. Serve and read the versions
+  required by the [release and migration policy](#release-and-migration-policy).
 
 ## <Configuration>
 
@@ -236,7 +242,7 @@ History is in git.
 ## <Persistent state>
 
 <When the product keeps data from one version to the next:> a change to the shape of the stored data comes with its
-migration, in the same change. The migration is tested on data the version before wrote.
+migration, in the same change. Test each supported upgrade path with synthetic data in its source format.
 
 ## <Logs>
 
