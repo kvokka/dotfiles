@@ -3,6 +3,14 @@
 .config/opencode/plugins/dcg-guard.js
 # A former name of the skill project-bootstrap.
 .claude/skills/house-rules
+# Retired workflow modules and prompts. Other files here may belong to local workflows.
+.t3/workflows/lib/epic-qa.mjs
+.t3/workflows/lib/faq.mjs
+.t3/workflows/lib/faq.test.mjs
+.t3/workflows/lib/repo-notes.mjs
+.t3/workflows/epic/qa.md
+.t3/workflows/epic/triage.md
+.t3/workflows/review-loop/faq.md
 # Gas City; .gc is only the link, its target stays.
 .config/bd
 .config/mise/config.gc.toml
