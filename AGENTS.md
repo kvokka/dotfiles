@@ -42,10 +42,12 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Subagents
 
-- Work that splits goes to subagents without being asked: an investigation across many runs, threads or files, independent changes, a review that should not be anchored on yours. In T3 it is `delegate_task` on Claude Opus 5.5 or on `codex-coder` `gpt-6.1-terra`; `gpt-6-luna` takes only routine with no judgement in it (a grep, a search, reading through a large HTML page or log), being too weak for anything T3 runs. Outside T3 the harness's native subagents follow the same split: the strong model for judgement, the cheap one for routine.
+- Delegate independent work, including investigations across runs or files and reviews that need a fresh perspective. Use the harness's native subagents where they fit and T3's `delegate_task` for other providers or settings.
+- Check the provider catalog before choosing or recommending a model. Use only the latest available release in each family. For judgement use Claude Opus or Codex Astra at high effort. Give substantial Codex implementation work to Astra. Sol and Terra are separate families. Reserve Luna for routine work such as searching logs.
 
 ## Asking The Owner
 
+- Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `homedir/.chezmoitemplates/session.md`.
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
 
 ## Verification
@@ -73,7 +75,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Flywheel Agent Stack (fw)
 
-- Off and unused: `miserc.toml` does not list `fw`. Its files (`homedir/dot_config/mise/config.fw.toml`, `homedir/dot_config/fw/`, the Agent Mail hooks `am-hook` and `am-subagent` among them) stay until they are cleaned up; do not wire any of it into a client or a task. The exception is `fw/templates/`, the source of this repository's dcg hooks (Repo Shape).
+- Off and unused: `miserc.toml` does not list `fw`. Its files (`homedir/dot_config/mise/config.fw.toml`, `homedir/dot_config/fw/`) stay until they are cleaned up; do not wire any of it into a client or a task. The exception is `fw/templates/`, the source of this repository's dcg hooks (Repo Shape).
 
 ## AI Client MCP Servers and Hooks
 
@@ -90,8 +92,8 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
 - `homedir/dot_t3/claude-coder/settings.json` is strict JSON: Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- The `expert` and `helper` subagents keep the same text in `homedir/dot_t3/claude-coder/plugin/agents/` and `homedir/dot_t3/codex-coder/agents/`. `CACHE_WARM_TTL` stays equal to each profile's real prompt cache lifetime.
-- Use code for what it can do reliably. Call an agent for judgement. See "Changing the workflows" in `homedir/dot_t3/workflows/README.md`.
+- The `writer` and `helper` subagents keep the same text in `homedir/dot_t3/claude-coder/plugin/agents/` and `homedir/dot_t3/codex-coder/agents/`. `CACHE_WARM_TTL` stays equal to each profile's real prompt cache lifetime.
+- Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain. See "Changing the workflows" in `homedir/dot_t3/workflows/README.md`.
 - The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.
 - The workflows have no backward compatibility at all: code, prompts and documents serve only the latest version. Write no shim, fallback or note for a run of an older version, keep no copy of an old version (a second file, a list of versions), and remove any you find.
 - Before you change a workflow or its `lib/`, read "Changing the workflows" in `homedir/dot_t3/workflows/README.md`: how its tests run, when its `version` is raised, and what becomes of unfinished runs. A change is applied, and the server restarted, only once no run of the workflows is unfinished (`t3 workflow list`): name those runs for the owner.

@@ -34,6 +34,12 @@ repos:
         stage_fixed: true
   - repo: local
     hooks:
+      - id: codex-coder
+        name: render the Codex coder hook and saved trust twice
+        language: system
+        entry: python3 tests/test_codex_coder.py
+        files: ^(homedir/dot_t3/codex-coder/modify_private_config\.toml|tests/test_codex_coder\.py)$
+        pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
         language: system

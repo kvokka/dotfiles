@@ -33,19 +33,17 @@ have their own, [`workflows/README.md`](workflows/README.md).
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `agent-mail` (the
-  sessions of a workflow work alone and have no one to write to) and `dcg` (it judges a command by its words, so it
-  refuses a session its own scratch files, its own containers and a file whose text names a deletion, and an
-  unattended session has no one to ask). `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
+- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `dcg`. It judges a
+  command by its words, so it can block a session from cleaning up its own files and containers or writing about
+  a deletion. An unattended session has no one to ask. `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
   subagent's worktree goes to `~/.t3/worktrees/<repository>/`, with a copy-on-write clone of the cargo `target/` of
   the session's checkout. A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
-  - Claude's `permissions.deny` names the tools made for a person at a terminal (`Workflow`, `ScheduleWakeup`,
-    `ReportFindings`, `AskUserQuestion`): a bare name there takes the tool out of the request, not only its calls.
+  - Claude's `permissions.deny` removes `Workflow` and `NotebookEdit` from the request by their bare names.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
-    for a chat with the owner (`epic`, `grilling`, `review-loop`, and Claude's `project-bootstrap` and `council`) are
+    for a chat with the owner (`epic`, `grilling`, `project-bootstrap`, `review-loop`, and Claude's `council`) are
     off in the profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a
     prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers.
   - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
@@ -76,9 +74,8 @@ background (`background: true`) so their caller can keep its prompt cache warm w
 
 | Claude Code | Codex | When to call |
 | --- | --- | --- |
-| `coder:expert` | `expert` | Ask the stronger model about a plan, a design choice or a stubborn bug. |
 | `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
-| `coder:writer` | `writer` | Ask the stronger model to edit product documentation and shipped skills. |
+| `coder:writer` | `writer` | Edit product documentation and shipped skills. |
 
 When a [page the writer owns](#who-edits-product-documentation) needs a change, call the writer before commit and CI.
 Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the

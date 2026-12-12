@@ -37,9 +37,8 @@ steps:
   - id: handoff
     after: record
     # The coding session is the scout session without its label.
-    # ntm assign claims the bead and picks an idle pane there. Its own file
-    # reservation takes paths from the bead title only and refuses the
-    # dispatch when there are none; the worker reserves through Agent Mail.
+    # ntm assign claims the bead and picks an idle pane there.
+    # --reserve-files=false lets it dispatch beads without paths in the title.
     # The prompt is work.md, a blank line and the brief.
     command: >-
       { cat "$HOME/.config/ntm/pipelines/prompts/work.md"; echo;

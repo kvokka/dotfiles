@@ -27,7 +27,6 @@
       "message": "{model_name} completed the task"
     }
   },
-  "zenModel": "minimax-m2.5-free",
   "homeDirectory": "/home/ubuntu/proj/active",
   "themeId": "flexoki-dark",
   "themeVariant": "dark",
@@ -43,7 +42,6 @@
   ],
   "usageDisplayMode": "usage",
   "gitmojiEnabled": true,
-  "defaultModel": "openai/gpt-5.4",
   "defaultAgent": "Sisyphus (Ultraworker)",
   "nativeNotificationsEnabled": true,
   "chatRenderMode": "live",

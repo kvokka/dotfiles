@@ -29,7 +29,6 @@ Library/**
 .config/mise/config.fw.toml
 .config/mise/tasks/fw/**
 .config/fw/**
-.config/mcp-agent-mail/**
 .config/dcg/**
 .config/sbh/**
 .config/ru/**

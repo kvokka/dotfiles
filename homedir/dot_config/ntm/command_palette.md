@@ -14,7 +14,7 @@
 #
 # The prompts are the Agent Flywheel author's: his ntm palette (acfs,
 # `onboard/docs/ntm/command_palette.md`) and THE_FLYWHEEL_APPROACH §24,
-# adapted to br/bv, Agent Mail and the AGENTS.md of `fw:init`. His palette
+# adapted to br/bv and the AGENTS.md of `fw:init`. His palette
 # ends a prompt with "Use /effort max.", ours with "Use ultrathink", the
 # keyword Claude Code turns into deeper reasoning for that turn; Codex and
 # Antigravity read either as plain text.
@@ -22,19 +22,16 @@
 ## Swarm Loop
 
 ### default_new_agent | Marching Orders
-First read ALL of the AGENTS.md file and README.md file super carefully and understand ALL of both! Then use your code investigation agent mode to fully understand the code, and technical architecture and purpose of the project. Then take your MCP Agent Mail identity as the session instructions say (in an ntm pane you are already registered) and introduce yourself to the other agents. Be sure to check your agent mail and to promptly respond if needed to any messages; then proceed meticulously with your next assigned beads, working on the tasks systematically and meticulously and tracking your progress via beads and agent mail messages. Don't get stuck in "communication purgatory" where nothing is getting done; be proactive about starting tasks that need to be done, but inform your fellow agents via messages when you do so and mark beads appropriately. When you're not sure what to do next, use the bv tool mentioned in AGENTS.md to prioritize the best beads to work on next; pick the next one that you can usefully work on and get started. Make sure to acknowledge all communication requests from other agents and that you are aware of all active agents and their names. Use ultrathink.
+First read ALL of the AGENTS.md file and README.md file super carefully and understand ALL of both! Then use your code investigation agent mode to fully understand the code, and technical architecture and purpose of the project. Work on your assigned beads and track your progress in br. When you're not sure what to do next, use the bv robot flags in AGENTS.md to pick the highest-priority bead you can work on. Claim it before editing. Use ultrathink.
 
 ### next_bead | Next Bead
-Reread AGENTS.md so it's still fresh in your mind. Use ultrathink. Use bv with the robot flags (see AGENTS.md for info on this) to find the most impactful bead(s) to work on next and then start on it. Remember to mark the beads appropriately and communicate with your fellow agents. Pick the next bead you can actually do usefully now and start coding on it immediately; communicate what you're working on to your fellow agents and mark beads appropriately as you work. And respond to any agent mail messages you've received.
+Reread AGENTS.md so it's still fresh in your mind. Use ultrathink. Use bv with the robot flags (see AGENTS.md for info on this) to find the most impactful bead(s) to work on next and then start on it. Claim the bead with br before you start coding and update it as you work.
 
 ### reread_agents_md | Reread AGENTS.md
 Reread AGENTS.md so it's still fresh in your mind. Use ultrathink.
 
-### check_and_respond_to_mail | Check Agent Mail
-Be sure to check your agent mail and to promptly respond if needed to any messages, and also acknowledge any contact requests; make sure you know the names of all active agents using the MCP Agent Mail system.
-
 ### analyze_beads_and_allocate | Allocate Beads via bv
-Re-read AGENTS.md first. Then, can you try using bv to get some insights on what each agent should most usefully work on? Then share those insights with the other agents via agent mail and strongly suggest in your messages the optimal work for each one and explain how/why you came up with that using bv. Use ultrathink.
+Re-read AGENTS.md first. Then, can you try using bv to get some insights on what each agent should most usefully work on? Recommend a bead for each agent and explain how bv led you to that choice. Use ultrathink.
 
 ### reality_check | Reality Check
 Where are we on this project? Do we actually have the thing we are trying to build? If not, what is blocking us? If we intelligently implement all open and in-progress beads, would we close that gap completely? Why or why not?
@@ -72,7 +69,7 @@ Do we have full unit test coverage without using mocks/fake stuff? What about co
 ## Ad Hoc
 
 ### do_all_of_it | Do All Of It
-OK, please do ALL of that now. Track work via br beads (no markdown TODO lists): create/claim/update/close beads as you go so nothing gets lost, and keep communicating via Agent Mail when you start/finish work.
+OK, please do ALL of that now. Track work via br beads (no markdown TODO lists): create/claim/update/close beads as you go so nothing gets lost.
 
 ### fix_bug | Fix Bug (press e, add details)
 I want you to very carefully diagnose and then fix the root underlying cause of the bugs/errors shown here, but fix them FOR REAL, not a superficial "bandaid" fix! Here are the details:

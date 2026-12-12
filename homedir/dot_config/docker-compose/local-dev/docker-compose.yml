@@ -58,7 +58,6 @@ services:
       - "8000:8000"
       - "5173:5173"
       - "4096:4096"
-      - "8765:8765" # fw agent-mail
       - "7337:7337" # fw ntm web
       - "3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
       - "2222:22" # compatibility with ssh-agent forwarding

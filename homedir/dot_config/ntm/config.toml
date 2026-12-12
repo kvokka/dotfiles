@@ -1,8 +1,8 @@
 # ntm (Named Tmux Manager) configuration, managed by chezmoi.
 #
 # This file deliberately breaks the "only values that differ from the default"
-# rule of the dotfiles: it is ntm's whole reference config (`ntm config init`)
-# with every default commented out, so it can be read as documentation. Only
+# rule of the dotfiles: it keeps ntm's reference config (`ntm config init`)
+# with defaults commented out, so it can be read as documentation. Only
 # the uncommented keys are ours. Section headers stay: ntm decodes this file
 # over its built-in defaults, so an empty table changes nothing. `ntm config
 # init` leaves a few settings out ([retry], [routing], [[command_hooks]]), and
@@ -79,19 +79,13 @@ codex = "{{if .SystemPromptFile}}CODEX_SYSTEM_PROMPT=\"$(cat {{shellQuote .Syste
 # Robot output format settings
 # format = "json"
 
+# ntm enables these integrations by default, even without a server.
 [agent_mail]
-# Agent Mail server settings for multi-agent coordination
-# Environment variables: AGENT_MAIL_URL, AGENT_MAIL_TOKEN, AGENT_MAIL_ENABLED
-# enabled = true
-# url = "http://127.0.0.1:8765/mcp/"
-# token = ""  # Or set AGENT_MAIL_TOKEN env var
-# auto_register = true
-# If true, ntm starts/stops `am serve-http` for session monitors.
-# Default false prevents ntm from hijacking a user-owned Agent Mail server.
-# supervisor_enabled = false
-# Agent Mail name of each pane in its tmux border, e.g. [BlueLake]; not in `ntm config init`.
-pane_badges = true
-# pane_badge_format = "[{name}{drift}]{lifecycle}"
+enabled = false
+auto_register = false
+
+[file_reservation]
+enabled = false
 
 [integrations]
 # External tool integrations (dcg, caam, caut, etc.)
@@ -248,7 +242,6 @@ default_codex = ""
 # agent_stuck_minutes = 5    # Minutes without output before alerting
 # disk_low_threshold_gb = 5.0  # Minimum free disk space (GB)
 # disk_full_horizon_hours = 0.0 # Alert when disk is projected full within this many hours (0 = disabled)
-# mail_backlog_threshold = 10  # Unread messages before alerting
 # bead_stale_hours = 24       # Hours before in-progress bead is stale
 # context_warning_threshold = 75.0 # Context usage percentage that triggers a warning
 # resolved_prune_minutes = 60 # How long to keep resolved alerts
@@ -344,7 +337,7 @@ default_codex = ""
 
 [bugs]
 # UBS bug push routing (ntm bugs watch)
-# push_routing = false  # Route NEW findings to reservation holders (opt-in)
+# push_routing = false
 # interval = "5m0s"  # Scan interval for 'ntm bugs watch'
 # cooldown_minutes = 10  # Minimum minutes between bug nudges to the same pane
 
@@ -390,9 +383,9 @@ default_codex = ""
 # require_confirm = false           # Require user confirmation before rotating
 
 [recovery]
+include_agent_mail = false
 # Smart session recovery context injection defaults
 # enabled = true
-# include_agent_mail = true
 # include_cm_memories = true
 # include_beads_context = true
 # max_recovery_tokens = 2000
@@ -427,18 +420,6 @@ default_codex = ""
 # claude_max_concurrent = 3
 # codex_max_concurrent = 2
 # gemini_max_concurrent = 2
-
-[file_reservation]
-# Automatic Agent Mail file reservation settings
-# enabled = true
-# auto_reserve = true
-# auto_release_idle_minutes = 10
-# notify_on_conflict = true
-# extend_on_activity = true
-# default_ttl_minutes = 15
-# poll_interval_seconds = 10
-# capture_lines = 100
-# debug = false
 
 [memory]
 # cass-memory integration defaults
@@ -516,8 +497,7 @@ default_codex = ""
 # window_size = 3
 
 [coordinator]
-# Session coordinator (ntm coordinator run): monitoring, digests, auto-assign,
-# conflict handling, and the Agent Mail idle-pane nudge (GH#231)
+# Session coordinator (ntm coordinator run): monitoring, digests, auto-assign and conflict handling
 # poll_interval = "5s"  # How often to poll agent status
 # digest_interval = "5m0s"  # How often to send digests
 # auto_assign = false  # Automatically assign work to idle agents
@@ -527,9 +507,6 @@ default_codex = ""
 # conflict_negotiate = false  # Attempt automatic conflict resolution
 # send_digests = false  # Send periodic digests to the human agent
 # human_agent = "Human"  # Agent name digests are sent to
-# mail_nudge = false  # Nudge idle panes that have unread Agent Mail
-# nudge_cooldown_seconds = 60  # Minimum seconds between nudges to the same pane
-# nudge_message = ""  # Optional override for the nudge prompt (empty = built-in)
 
 # Command Palette entries
 # Add your own prompts here
@@ -629,14 +606,6 @@ default_codex = ""
 # prompt = """
 # Pull latest changes from main branch and resolve any conflicts.
 # Run tests after merging to ensure nothing is broken."""
-
-# [[palette]]
-# key = "check_project_inbox"
-# label = "Check Project Inbox"
-# category = "Coordination"
-# prompt = """
-# Check the project inbox for any new messages from other agents or the human overseer.
-# Run 'ntm mail inbox' to see the full list of messages."""
 
 # Investigation
 # [[palette]]

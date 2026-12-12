@@ -69,29 +69,29 @@
   },
   "agent": {
     "title": {
-      "model": "openai/gpt-5.6-sol",
+      "model": "openai/gpt-6.2-sol",
       "thinkingLevel": "high"
     },
     "summary": {
-      "model": "openai/gpt-5.6-sol",
+      "model": "openai/gpt-6.2-sol",
       "thinkingLevel": "medium"
     },
     "explore": {
-      "model": "openai/gpt-5.6-luna",
+      "model": "openai/gpt-6-luna",
       "thinkingLevel": "high"
     },
     // this is used by ALL models for compaction
     "compaction": {
-      "model": "openai/gpt-5.6-sol",
+      "model": "openai/gpt-6.2-sol",
       "thinkingLevel": "high"
     },
     "general": {
-      "model": "openai/gpt-5.6-sol",
+      "model": "openai/gpt-6.2-sol",
       "thinkingLevel": "high"
     }
   },
-  "model": "openai/gpt-5.6-sol",
-  "small_model": "openai/gpt-5.6-terra",
+  "model": "openai/gpt-6.2-sol",
+  "small_model": "openai/gpt-6.1-terra",
   "enabled_providers": [
     "opencode",
     "openai",
@@ -105,13 +105,6 @@
     //     "baseURL": "{env:MY_CLI_LLM_PROXY_URL}"
     //   },
     // },
-    "opencode": {
-      // "whitelist": [
-      //   "big-pickle",
-      //   "minimax-m2.5-free",
-      //   "nemotron-3-super-free"
-      // ]
-    },
     "openai": {
       "name": "OpenAI",
       "npm": "@ai-sdk/openai",
@@ -120,20 +113,11 @@
         "baseURL": "{env:MY_CLI_LLM_PROXY_URL}"
       },
       "whitelist": [
-        "gpt-5.6-sol",
-        "gpt-5.6-sol-pro",
-        "gpt-5.6-sol-fast",
-        "gpt-5.6-terra",
-        "gpt-5.6-terra-pro",
-        "gpt-5.6-terra-fast",
-        "gpt-5.6-luna",
-        "gpt-5.6-luna-pro",
-        "gpt-5.6-luna-fast",
-        "gpt-5.5",
-        "gpt-5.4-mini",
-        "gpt-image-2",
-        "gpt-5.3-codex",
-        "gpt-5.3-codex-spark"
+        "gpt-6.3-astra",
+        "gpt-6.2-sol",
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+        "gpt-image-2"
       ]
     }
   }
