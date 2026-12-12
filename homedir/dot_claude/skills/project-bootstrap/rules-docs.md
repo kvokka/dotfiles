@@ -10,11 +10,15 @@ in `skills/NAME/SKILL.md`. Keep `AGENTS.md` a short map by area.
 
 ## Editing
 
-Only the writer edits published prose in the README, manual and shipped skills. Before committing, give the native
-writer the audience, change, evidence and diff in the brief. Work in the same worktree. Use Claude `coder:writer`
+Only the writer edits the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`, `*.md` directly inside
+`docs/{tutorials,how-to,reference,concepts}/` and `skills/<name>/SKILL.md`. The coder edits all other paths,
+including nested chapters such as `docs/how-to/export/csv.md`.
+
+When the writer's pages need changes, give it the audience, change, evidence and diff in the brief.
+Work in the same worktree. Use Claude `coder:writer`
 or Codex `writer` with `docs-writing`. Where the role is absent, assign a separate native subagent as editor with
 that skill. A project with `.writer-guard` requires the named role. The coder checks accuracy, requests corrections
-and commits before CI. The coder owns code, engineering comments, internal records, configuration and generated output.
+and commits before CI. The coder runs generators and maintains their configuration.
 
 Update changed behaviour in the same commit. Verify instructions against code and tests. Check relative links,
 navigation and examples. Preserve required PR and release checks. Check links and build the book where the
