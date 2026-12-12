@@ -105,13 +105,23 @@ commands and generators can write files without those calls. Use the edit tools 
 1. **The text generator's API key**: enter it in T3's Settings. T3 keeps it in `userdata/secrets`.
 2. **T3 Connect**: `t3 connect`.
 3. **The plugins of `claude-coder`**: Claude loads the plugins its `settings.json` enables from `~/.claude/plugins`,
-   shared with the main Claude profile. `claude plugin list` shows what is installed; install what is missing:
+   shared with the main Claude profile. Add any missing marketplaces.
 
    ```sh
    claude plugin marketplace add kvokka/kvokka-harness-plugins
    claude plugin marketplace add DietrichGebert/ponytail
-   claude plugin install <name>@kvokka-harness-plugins    # each one enabledPlugins names
-   claude plugin install ponytail@ponytail
+   ```
+
+   Use `claude plugin list --json --available` to check installed and available plugins. If an existing
+   catalog lacks `writer-guard`, run `claude plugin marketplace update kvokka-harness-plugins`.
+   Install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`. Installation enables
+   a plugin at user scope. Keep `writer-guard` off there so only the coder profile enables it.
+
+   ```sh
+   claude plugin install writer-guard@kvokka-harness-plugins
+   claude plugin disable --scope user writer-guard@kvokka-harness-plugins
+   claude plugin list
+   claude --settings ~/.t3/claude-coder/settings.json plugin list
    ```
 
 4. **The plugins of `codex-coder`**: `CODEX_HOME=~/.t3/codex-coder codex plugin list` shows what is installed;

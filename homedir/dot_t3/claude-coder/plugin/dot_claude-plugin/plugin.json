@@ -1,5 +1,6 @@
 {
   "name": "coder",
+  "version": "1.0.0",
   "description": "Subagents for design, routine tasks and documentation in the claude-coder profile.",
   "author": {
     "name": "kvokka"
