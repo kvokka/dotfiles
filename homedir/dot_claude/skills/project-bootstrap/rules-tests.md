@@ -67,8 +67,9 @@
   a walk by hand.
 - An end-to-end test is a test of the whole system, so it is written where the whole is known and run where it
   runs: <in the repository that holds the stand,> once the work it tests is built, against a stand that is up.
-  `test:e2e` starts and stops no stand: it runs the tests its filter names on the one it is pointed at (<the
-  stand's name, `EPIC_ID`>). <A task of one repository of a system writes and runs none: it knows its own part
+  `test:e2e` uses the running stand (<the stand's name, `EPIC_ID`>) and leaves it up. Pass the requested
+  names for a subset. For a full run, omit the filter so the runner discovers the tests after the build.
+  <A task of one repository of a system writes and runs none: it knows its own part
   and has no system running.>
 - A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
   and corrected, code whose intent a test has to explain or hold in place. No share of covered lines is a goal, and
