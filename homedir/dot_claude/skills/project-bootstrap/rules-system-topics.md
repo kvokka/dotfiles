@@ -17,7 +17,15 @@ When: work on a check, a CI workflow or a commit hook that more than one reposit
   it there and holds no copy, and no workflow restates its rule.
 - A member runs shared checks from `EPIC_ROOT`. Verify that `git -C "$EPIC_ROOT" rev-parse HEAD`
   equals `EPIC_ROOT_SHA` before use. An epic supplies a temporary checkout of the wave's root commit
-  to the member's fixer and CI. Never infer it from the member's Git directory.
+  to the member's fixer, fix commit hooks, CI and requested checks. Never infer it from the member's Git directory.
+  In a Git hook run Git commands for the root in a subshell after `unset $(git rev-parse --local-env-vars)`
+  so the member's index and worktree variables cannot redirect them.
+- For manual commits and seam work use the explicit root path and full SHA from the epic brief.
+  Outside an epic use the root checkout and selected commit from the project's base check.
+  Clone that root into a temporary directory with `git clone --shared --no-checkout`, check out
+  that SHA detached there and export the path as `EPIC_ROOT` and SHA as `EPIC_ROOT_SHA`.
+  Verify a clean checkout at that commit before running hooks. Remove the temporary clone afterwards.
+  If either input is missing, ask for it before committing.
 - For hosted CI, pass that full SHA as a required input or pin it in the reviewed member change.
   Publish the root commit first. Fetch it into a separate checkout, set the same variables and fail
   if it cannot be fetched or verified. Record the SHA with the result.
