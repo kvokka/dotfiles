@@ -75,6 +75,10 @@ Record assumptions separately from observed discrepancies.
   to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
   agent map there. Keep the guide current and verify its examples against the task definitions.
+  For binding guides kept outside the template paths, set the Git attribute `t3-rule` on each tracked
+  file in that repository. For example, add `CONTRIBUTING.md t3-rule` to `.gitattributes` and verify
+  with `git ls-files -- ':(attr:t3-rule)'`. A rule change must invalidate the review loop's temporary hints.
+  Use regular files within the Git root.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
 - Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code.md#commit-hooks).
@@ -167,7 +171,8 @@ Make sure each member can find the root's `engineering/system/rules.md` from a w
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
 Run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
-For a system include `--system` to require the shared rules and overview at the selected commit.
+For a system pass the agreed names to `--system` (for example `--system root,worker`) to check the route,
+map, shared rules and overview at the selected commit.
 Report the route, project paths, working HEADs, selected commits and differences. A change on a
 feature branch needs to reach the selected base in every repository.
 Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run

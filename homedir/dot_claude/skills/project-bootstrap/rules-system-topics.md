@@ -16,8 +16,10 @@ When: work on a check, a CI workflow or a commit hook that more than one reposit
 - A check that has to give the same answer in several repositories lives once, in the root. Each repository calls
   it there and holds no copy, and no workflow restates its rule.
 - A member runs shared checks from `EPIC_ROOT`. Verify that `git -C "$EPIC_ROOT" rev-parse HEAD`
-  equals `EPIC_ROOT_SHA` before use. An epic supplies a temporary checkout of the wave's root commit
-  to the member's fixer, fix commit hooks, CI and requested checks. Never infer it from the member's Git directory.
+  equals `EPIC_ROOT_SHA` before use. The loop supplies a temporary checkout of the root commit
+  to the member's fixer, fix commit hooks, CI and requested checks. An epic selects it for each wave.
+  For a standalone loop pass the root main checkout and full SHA from the base check as `shared.root`
+  and `shared.head`. Never infer it from the member's Git directory.
   In a Git hook run Git commands for the root in a subshell after `unset $(git rev-parse --local-env-vars)`
   so the member's index and worktree variables cannot redirect them.
 - For manual commits and seam work use the explicit root path and full SHA from the epic brief.
