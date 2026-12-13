@@ -8,7 +8,8 @@ have their own, [`workflows/README.md`](workflows/README.md).
 
 - `userdata/`: T3's settings and themes. T3 rewrites `settings.json` itself, so chezmoi's `modify_` template
   merges its pinned keys into the current file. The text generator's `baseUrl` and the usage limit source's `url`
-  are rendered from `.my_cli_llm_proxy`: T3 expands no variables in its settings. Secrets stay in `userdata/secrets`.
+  are rendered from `.my_cli_llm_proxy`: T3 expands no variables in its settings. Its secrets are files of
+  `userdata/secrets`; chezmoi writes those of the proxy from fnox.
 - `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
   `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
@@ -94,8 +95,9 @@ commands and generators can write files without those calls. Use the edit tools 
 
 ## Manual steps, once per machine
 
-1. **The text generator's API key and the management key of the usage limit source**: enter them in T3's
-   Settings. T3 keeps them in `userdata/secrets`.
+1. **The text generator's API key and the management key of the usage limit source**: chezmoi writes them to
+   `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). Where fnox
+   cannot give them, the apply goes on without them: enter them in T3's Settings.
 2. **T3 Connect**: `t3 connect`.
 3. **The plugins of `claude-coder`**: Claude loads the plugins its `settings.json` enables from `~/.claude/plugins`,
    shared with the main Claude profile. Add any missing marketplaces.

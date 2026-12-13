@@ -6,14 +6,13 @@
   stay as the UI wrote them.
 
   The text generator's baseUrl must be a literal URL: t3 expands no variables
-  in settings, so chezmoi renders the proxy URL. Its apiKey is not pinned: t3
-  keeps the key in ~/.t3/userdata/secrets and writes only a mask here, so the
-  key is entered once in Settings and the merge keeps the mask.
+  in settings, so chezmoi renders the proxy URL.
 
-  The usage limit source of the proxy is keyed as T3's UI keys it,
-  "cliproxy-<host>", since T3 names the file of its management key in
-  userdata/secrets after that id. Its managementKey, like the apiKey, is
-  entered once in Settings and only its mask is kept here.
+  T3 keeps a secret field (the text generator's apiKey, the usage limit
+  source's managementKey) in a file of userdata/secrets and writes only a mask
+  here; it reads the file only while the field holds the mask. chezmoi writes
+  those files from fnox (secrets/), so the mask is pinned when fnox has the
+  key. Without it the field is left to the UI, where the key is entered once.
 
   mergeOverwrite never overwrites with a false value, so the pinned
   "enabled" false only holds while the UI leaves it off.
@@ -30,6 +29,9 @@
 {{- if and (hasKey .chezmoi "stdin") .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
+{{- $mask := "••••••" -}}
+{{- $apiKey := includeTemplate "fnox-get" "MY_CLI_LLM_PROXY_API_KEY" -}}
+{{- $managementKey := includeTemplate "fnox-get" "MY_CLI_PROXY_MANAGEMENT_PASSWORD" -}}
 {{- $codexModels := dict
       "hiddenModels" (list "gpt-5.5" "gpt-5.6-luna" "gpt-5.6-terra" "gpt-5.6-sol" "gpt-6-sol" "gpt-6-astra" "gpt-6.1-sol" "gpt-6.2-astra")
       "modelOrder" (list "gpt-6.3-astra" "gpt-6.2-sol" "gpt-6.1-terra" "gpt-6-luna") -}}
@@ -81,10 +83,12 @@
           "label" "my"
           "baseUrl" .my_cli_llm_proxy.url))
       "usageLimitSources" (dict
-        (printf "cliproxy-%s" (urlParse .my_cli_llm_proxy.host).host | lower) (dict
+        "cliproxy" (dict
           "kind" "cliproxy"
           "url" .my_cli_llm_proxy.host
           "enabled" true)) -}}
+{{- if $apiKey }}{{ $_ := set $pinned.textGenerators.custom "apiKey" $mask }}{{ end -}}
+{{- if $managementKey }}{{ $_ := set $pinned.usageLimitSources.cliproxy "managementKey" $mask }}{{ end -}}
 {{- /* Keep additional models hidden by the owner in each instance. */ -}}
 {{- range $id, $prefs := $pinned.providerModelPreferences -}}
 {{-   $hidden := dig "providerModelPreferences" $id "hiddenModels" (list) $current -}}
