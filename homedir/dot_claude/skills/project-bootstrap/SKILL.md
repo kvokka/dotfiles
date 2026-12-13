@@ -20,6 +20,7 @@ their identifiers, wording and links. Report unclear status to the owner. Never 
 | Template | Destination when applicable |
 |---|---|
 | [pointer.md](pointer.md) | `AGENTS.md`; `CLAUDE.md` imports it with `@AGENTS.md` |
+| [development.md](development.md) | `engineering/development.md` or the existing development guide |
 | [rules-code.md](rules-code.md), [rules-tests.md](rules-tests.md), [rules-docs.md](rules-docs.md) | `engineering/rules-code.md`, `engineering/rules-tests.md`, `engineering/rules-docs.md` |
 | [decisions.md](decisions.md), [assumptions.md](assumptions.md) | `engineering/decisions.md`, `engineering/assumptions.md` when needed |
 | [bootstrap.md](bootstrap.md) | `docs/how-to/bootstrap.md` in the infrastructure repository of a cloud product |
@@ -72,9 +73,8 @@ Record assumptions separately from observed discrepancies.
 - Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe. Merge
   existing instructions before making `CLAUDE.md` import it. In `engineering/`, guide contributors by area
   to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
-  Keep one durable development guide with the stack, entry points, local setup, task names, filtered test
-  examples, coverage, time limits, CI evidence and writer responsibilities. Link to authoritative task definitions,
-  writer rules and decision records. Keep this map current when those facts change.
+  Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
+  agent map there. Keep the guide current and verify its examples against the task definitions.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
 - Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code.md#commit-hooks).
@@ -87,7 +87,7 @@ Record assumptions separately from observed discrepancies.
 - For a cloud product, put `secrets/<scope>/inventory.toml` in the infrastructure repository. Use one scope
   per consumer and the [store fields](rules-code.md). The skeleton builds the store, infrastructure and
   `infra:bootstrap`. Until the commands work, keep setup requirements in the goal and omit public links.
-  Point the store rules to `../docs/how-to/bootstrap.md` when installing the guide.
+  Point links in the engineering guides to `../docs/how-to/bootstrap.md` when installing the guide.
   When the commands are ready, include the [bootstrap guide](bootstrap.md) in the infrastructure change.
   Follow the [first apply handoff](gates.md#first-cloud-apply) before expecting a green gate.
 
@@ -118,7 +118,7 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
    each existing distribution channel. Keep publishing and live services out of the gate.
 4. Connect the checks to the full gate and PR CI. A new project starts with a working `mise run ci` that
    checks the documentation. For a project with a forge, add the PR job if missing. Keep the
-   [task list](rules-code.md#tools-and-dependencies) and [agent map](pointer.md) accurate.
+   [task list](development.md#tasks) and [agent map](pointer.md) accurate.
 5. Implement and verify [project checks](gates.md), including the native commit-message guard and automatic
    fixes. Connect the full gate to the workflow. Map the root's available stand scripts without running them.
    Define `stack-up` and `stack-down` together. Omit both when the stand is future work. Add `stack-build`

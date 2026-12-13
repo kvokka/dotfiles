@@ -2,17 +2,11 @@
 
 ## What to run, and when
 
-| When | What | Command |
-|---|---|---|
-| while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- FILTER`, `mise run test:acceptance -- FILTER` |
-| once inside the external gate | the documentation checks | `mise run docs:check` |
-| between runs: the review loop, CI | **the gate**, as [the table of the tasks](rules-code.md#tools-and-dependencies) makes it up | `mise run ci` |
-| outside the session, only when the owner asks | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
-| only when the owner asks | <the expensive runs> | `<command>` |
-
-- Use the filtered tasks for unit and acceptance tests to reuse [the gate's build](rules-code.md#tools-and-dependencies).
-  Never run full suites, lint or the gate in an agent session or delegate them to another agent. Only the
-  workflow and hosted CI run them. The reviewer reads the logs and the next coder addresses failures.
+- While working, run only [filtered unit and acceptance tests](development.md#tasks) affected by your change.
+  Use the gate's build and runner. Reject empty filters. Run the documentation checks once inside the gate.
+- Only the workflow and hosted CI run full suites, lint and the gate. Never delegate these to another agent.
+  The reviewer reads the logs and the next coder addresses failures.
+- Run end-to-end tests outside the session on a running stand only when the owner asks.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
 - A loop does not wait for a hosted repeat of its gate. Report and fix discrepancies between those runs.
@@ -22,22 +16,9 @@
 - You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
   not make is handed over, not waited for: in a review loop you name it in `checks` of your result, and the loop
   makes it between the runs.
-- Time is a budget. The gate runs on every round of work, so a slow test is paid for again each round, and a test
-  too slow to run while you work is no help while you work. Two variables of the project's environment set the
-  budget, and the test runner, the gate, CI and the review loop all read them:
-
-  | Variable | Default | What it limits |
-  |---|---|---|
-  | `TEST_BUDGET_SECONDS` | `20` | one test, in every run of tests: a test that reaches it is killed and fails |
-  | `CI_BUDGET_SECONDS` | `300` | a whole run, its build included: the gate, and every run of `test:unit` and `test:acceptance`; a run that reaches it is stopped, and is red |
-
-  The test tasks run through the gate's own runner, so the budget holds in every run of tests, not in the gate
-  alone. What does not fit in one run is the gate's: the whole suites run only there, and `test:unit` and
-  `test:acceptance` refuse a run without a filter.
-
-  `mise.toml` sets one (`[env]`) only where the project departs from the default. The budget is the owner's: an
-  agent never raises it. Work that does not fit makes the tests faster, or tells the owner what does not fit and
-  why.
+- Enforce [time limits](development.md#time-limits) in the test runner, gate, CI and review loop.
+  Kill a test or run that reaches its limit and mark it failed. Set overrides only in `mise.toml` under
+  `[env]`. Only the owner raises a limit. Speed up the tests or report what exceeds the budget and why.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
   explicit limit: the tool's own timeout or `timeout SECONDS COMMAND`. A limit you wait out in the foreground is
   shorter than your prompt cache lives; a run that may take longer goes to the background, and one longer than the
@@ -67,8 +48,8 @@
   a walk by hand.
 - An end-to-end test is a test of the whole system, so it is written where the whole is known and run where it
   runs: <in the repository that holds the stand,> once the work it tests is built, against a stand that is up.
-  `test:e2e` uses the running stand (<the stand's name, `EPIC_ID`>) and leaves it up. Pass the requested
-  names for a subset. For a full run, omit the filter so the runner discovers the tests after the build.
+  The [end-to-end task](development.md#tasks) uses the running stand (<the stand's name, `EPIC_ID`>) and leaves
+  it up. For a full run, the runner discovers the tests after the build.
   <A task of one repository of a system writes and runs none: it knows its own part
   and has no system running.>
 - A unit test has a reason, and coverage is not one: a defect that happened, a behaviour that was understood wrong
@@ -76,9 +57,8 @@
   no test is written to raise one.
 - A test is a signal to its reader: what it holds matters, or is so on purpose, however odd it looks. A test that
   holds nothing anyone needs weakens that signal and is not written.
-- The kinds are run apart (`test:unit`, `test:acceptance`, `test:e2e`), so the loop of development never waits for
-  the whole system.
-- A load test is a kind of its own (`test:load`). It is never an acceptance test and shows no criterion: it runs
+- Run each kind separately so development never waits for the whole system.
+- A load test is a kind of its own. It is never an acceptance test and shows no criterion: it runs
   only when the owner asks, and never in the gate.
 
 ## Acceptance

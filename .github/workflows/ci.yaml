@@ -2,6 +2,9 @@ name: ci
 
 on:
   push:
+    # Feature branches run through pull_request; a push runs only on master and the `full` tag.
+    branches: [master]
+    tags: [full]
     # The smoke test is testing only chezmoi config, this elliminates waste of resources
     paths:
     - .github/workflows/**

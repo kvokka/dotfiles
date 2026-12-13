@@ -29,7 +29,7 @@ This file holds the rules an agent must not miss and points to where the details
   ```
 - The chezmoi source is `~/.dotfiles` on the host and in the devcontainer, not the default `~/.local/share/chezmoi`: the compose file bind-mounts the host checkout there, and `chezmoi init --source` persists the path into `~/.config/chezmoi/chezmoi.yaml`. `chezmoi init` clones only when the source directory holds no git repository. Both sides apply the checked-out branch of that one checkout, so keep `master` checked out there and work on feature branches in a `git worktree`.
 - Do not run install/bootstrap/`chezmoi apply` casually: they install tools, apply dotfiles, and mutate home state.
-- CI lives in `.github/workflows/ci.yaml`. Push CI is path-filtered; PR CI is not.
+- CI lives in `.github/workflows/ci.yaml`. Push CI runs only on `master` and the `full` tag and is path-filtered (feature branches run through `pull_request`); PR CI is not path-filtered.
 - `run_once_after_100_mise-bootstrap.sh` installs the mise binary (or self-updates one older than the `min_version` of `config.fw.toml`) and runs `mise bootstrap` after apply, once chezmoi has written `~/.config/mise/config.toml`. Post-tools setup (atuin, openspec stores) lives in the mise `bootstrap` task, not in extra chezmoi scripts: chezmoi scripts run with chezmoi's own `PATH`, which has no `~/.local/bin`, and `mise run` installs the whole toolset before a task.
 - CI light mode passes `DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task` and `DOTFILES_BOOTSTRAP_TOOLS="chezmoi oh-my-posh fnox"` to that script.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
@@ -98,7 +98,7 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 - The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.
 - The workflows have no backward compatibility at all: code, prompts and documents serve only the latest version. Write no shim, fallback or note for a run of an older version, keep no copy of an old version (a second file, a list of versions), and remove any you find.
 - Before you change a workflow or its `lib/`, read "Changing the workflows" in `homedir/dot_t3/workflows/README.md`: how its tests run, when its `version` is raised, and what becomes of unfinished runs. A change is applied, and the server restarted, only once no run of the workflows is unfinished (`t3 workflow list`): name those runs for the owner.
-- The skills `epic` and `review-loop` start runs from a chat; `homedir/dot_claude/skills/` and `homedir/dot_agents/skills/` hold the same text.
+- The skills `epic` and `review-loop` start runs from a chat. Edit them in `homedir/dot_claude/skills/`. Codex links to them from `homedir/dot_agents/skills/`, as it does for `project-bootstrap`.
 
 ## Local Dev Compose
 

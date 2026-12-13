@@ -138,38 +138,22 @@ History is in git.
 - A version is stated once: a tool's in `mise.toml`, a package's in the manifest of its package manager. No
   document, script, test or check repeats it or checks the version of the tool it finds. A project starts with no
   `mise.lock`.
-- Every check is a mise task, a list of plain commands. mise is a convenience of development, not a requirement of
-  the product: the commands of a task run by hand as well. The tasks have the same names in every project:
-
-  | Task | What it runs |
-  |---|---|
-  | `setup` | install locked dependencies and enable the [commit hooks](#commit-hooks), preserving existing checks |
-  | `test:unit` | the unit tests by a filter, under [the budget](rules-tests.md#what-to-run-and-when) of the gate; without a filter it refuses: the whole suite runs in `ci` |
-  | `test:acceptance` | the acceptance tests by a filter, under the budget of the gate; without a filter it refuses: the whole suite runs in `ci` |
-  | `test:e2e` | the end-to-end tests, where the project has them, against a stand that is up; no part of `ci` |
-  | `test:load` | the load tests, where the project has them; no part of `ci` |
-  | `ci:fix` | <apply deterministic lint fixes before the gate and stage only those edits> |
-  | `lint` | the hooks over the whole repository and lint checks in read-only mode |
-  | `build` | the build, where the project has one |
-  | `docs:build` | <build the book from a clean checkout with the project's settings> |
-  | `docs:check` | check prose with local Vale rules and verify local links and anchors, including rendered output after `docs:build` for a book |
-  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](bootstrap.md)) |
-  | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
-
-- <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its only `ci` script runs
-  `mise run ci`, <`ci-fix` runs `mise run ci:fix`>, its script `setup`, marked `runOnWorktreeCreate`, is `mise run setup` for a new worktree, and
-  where the project has end-to-end tests, its script `stack-e2e` is `mise run test:e2e --`.>
-- Keep `ci:fix` outside the read-only gate. The gate is made of subtasks, `ci:CHECK`, one per check. It runs every one of them and reports every failure,
-  not the first, and the whole stops at `CI_BUDGET_SECONDS` ([the budget](rules-tests.md#what-to-run-and-when)).
+- Make each check a mise task of plain commands that can also run directly. Keep mise out of the
+  product's runtime. Document the [commands](development.md#tasks) once, beside links to their definitions.
+- <Have `t3.json` call those tasks for repeatable worktree setup, the gate, automatic fixes and
+  end-to-end tests where applicable. Pass the selected test names through unchanged.>
+- The gate includes lint, the build, the complete unit and acceptance suites and every other required check.
+  Hosted CI runs that same gate.
+- Keep automatic fixes outside the read-only gate. Run each check as a subtask (`ci:CHECK`) and report
+  every failure within the [time limit](development.md#time-limits).
 - The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
   checks from outside that `ci` does not make: an application that reviews a pull request with agents of its own.
   What those report is feedback of the gate like the rest: the next run's work.
-- `<engineering/development.md>` lists the toolchain and the tasks: what each checks, when it runs, how long it takes.
 - What a build writes stays small: every worktree keeps its own, and nothing removes it. The build configuration
   keeps the debug info to what a backtrace needs and links the tests into as few binaries as the runner allows:
   <for Rust, `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and the
   integration tests of a crate as one binary, `tests/it/main.rs` with a module per file>. Every build is one the
-  gate makes too: while you work, the tasks of the table with a filter. Another selection (<`cargo test -p`>,
+  gate makes too: while you work, the filtered test tasks. Another selection (<`cargo test -p`>,
   another feature set, profile or flags) is a second copy of the whole build.
 - A dependency is at its latest release when added, by the package manager with no version given, and the lock file
   is in git. No update without a reason; an update is a commit of its own.
