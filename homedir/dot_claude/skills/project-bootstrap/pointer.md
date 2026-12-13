@@ -16,7 +16,9 @@
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
   Check the `docs:check` result in CI.
 - <Always read `engineering/system/overview.md` and `engineering/system/rules.md` in the system root.
-  Read topics in `engineering/system/rules/` whose `When:` applies. Use the worktree named by the epic.
+  Read topics in `engineering/system/rules/` whose `When:` applies. A file supplied in full in the
+  epic brief counts as read. Read any linked snapshot and fetch missing applicable topics from the
+  root worktree named by the epic.
   Outside an epic, find a sibling root at `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.
   Change only this repository. Request work from a neighbour through its owner.>
 
