@@ -167,6 +167,7 @@ Make sure each member can find the root's `engineering/system/rules.md` from a w
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
 Run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
+For a system include `--system` to require the shared rules and overview at the selected commit.
 Report the route, project paths, working HEADs, selected commits and differences. A change on a
 feature branch needs to reach the selected base in every repository.
 Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run
