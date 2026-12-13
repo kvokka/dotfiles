@@ -10,6 +10,11 @@
   keeps the key in ~/.t3/userdata/secrets and writes only a mask here, so the
   key is entered once in Settings and the merge keeps the mask.
 
+  The usage limit source of the proxy is keyed as T3's UI keys it,
+  "cliproxy-<host>", since T3 names the file of its management key in
+  userdata/secrets after that id. Its managementKey, like the apiKey, is
+  entered once in Settings and only its mask is kept here.
+
   mergeOverwrite never overwrites with a false value, so the pinned
   "enabled" false only holds while the UI leaves it off.
 
@@ -74,7 +79,12 @@
         "custom" (dict
           "kind" "openaiCompatible"
           "label" "my"
-          "baseUrl" .my_cli_llm_proxy.url)) -}}
+          "baseUrl" .my_cli_llm_proxy.url))
+      "usageLimitSources" (dict
+        (printf "cliproxy-%s" (urlParse .my_cli_llm_proxy.host).host | lower) (dict
+          "kind" "cliproxy"
+          "url" .my_cli_llm_proxy.host
+          "enabled" true)) -}}
 {{- /* Keep additional models hidden by the owner in each instance. */ -}}
 {{- range $id, $prefs := $pinned.providerModelPreferences -}}
 {{-   $hidden := dig "providerModelPreferences" $id "hiddenModels" (list) $current -}}
