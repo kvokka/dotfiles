@@ -90,6 +90,8 @@ Record assumptions separately from observed discrepancies.
   Use regular files within the Git root.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
+  For new and existing projects, record any explicit delegation with its scope and source.
+  Repository access alone gives no authority to change requirements or approve spending.
   In new and existing projects, keep reasoned rejections with the area they cover. Reuse the project's
   review record or create one on the first such finding. Link it in the area map. Record the rejected
   change, outcome (disproved or trade-off), reason, evidence link and what would warrant reopening.
