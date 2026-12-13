@@ -1,1 +1,9 @@
-{{ template "session.md" . -}}
+{{ template "session.md" . }}
+## Only as the primary review-loop coder
+
+Keep your own effort at high. Leave `helper` and `writer` on their configured settings. For other native
+subagents, choose `reasoning_effort` at each `spawn_agent` call. Use `low` for a narrow question with
+an easy check, `medium` to trace behaviour across components, and `high` for competing explanations,
+costly mistakes or uncertainty. Omit `model` and set `fork_turns="none"`. Give the agent a self-contained
+brief with only the evidence and paths it needs. If it needs your full history, omit `fork_turns` and
+`reasoning_effort` to inherit high effort.
