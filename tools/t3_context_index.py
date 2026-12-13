@@ -13,6 +13,7 @@ SCOPE = (
     "--",
     WORKFLOWS,
     BOOTSTRAP,
+    WORKFLOWS.parent / "README.md",
     WORKFLOWS.parent / "claude-coder",
     WORKFLOWS.parent / "codex-coder",
 )
