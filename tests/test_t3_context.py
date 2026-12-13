@@ -165,6 +165,8 @@ class Navigation(unittest.TestCase):
             self.context("--files", "source.mjs")
 
     def test_check_detects_drift_without_executing_modules(self):
+        (self.workflows.parent / "README.md").write_text("# Coder setup\n")
+        self.assertIn("homedir/dot_t3/README.md", self.context("Coder setup"))
         for profile in ("claude-coder", "codex-coder"):
             directory = self.workflows.parent / profile
             directory.mkdir()
