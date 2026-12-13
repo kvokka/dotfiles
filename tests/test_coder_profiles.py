@@ -53,18 +53,21 @@ class CoderProfile(unittest.TestCase):
         self.assertEqual(settings["claudeMdExcludes"], [str(chat)])
         self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
 
-    def test_review_guard_profiles_and_scope(self):
-        plugin = "review-guard@kvokka-harness-plugins"
+    def test_chat_and_workflow_plugins(self):
+        plugins = ("before-after@kvokka-harness-plugins", "review-guard@kvokka-harness-plugins")
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
-            self.assertTrue(settings["enabledPlugins"][plugin])
+            for plugin in plugins:
+                self.assertTrue(settings["enabledPlugins"][plugin])
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
         for scope in ("dot_codex", "dot_t3/codex-coder"):
             config = self.templates / scope / "modify_private_config.toml"
             profile = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
-            self.assertTrue(profile["plugins"][plugin]["enabled"])
+            for plugin in plugins:
+                self.assertTrue(profile["plugins"][plugin]["enabled"])
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
+    def test_review_guard_scope(self):
         source = self.templates.parent
         mapping = json.loads((source / ".review-guard.json").read_text())
         self.assertCountEqual(mapping["areas"], [
