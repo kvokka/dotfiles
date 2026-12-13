@@ -1,0 +1,7 @@
+{{- /*
+  The fnox secret named by the argument, or "" when fnox cannot give it. Unlike
+  a script, which calls a tool directly, this swallows every failure: the
+  dotfiles also go to machines with no fnox, no key to its secrets, or a fnox of
+  their own, and an apply there goes on without the secret.
+*/ -}}
+{{- output "sh" "-c" (printf "fnox get %s </dev/null 2>/dev/null || true" .) | trim -}}
