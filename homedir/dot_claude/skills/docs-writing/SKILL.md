@@ -70,6 +70,7 @@ public examples.
 ## Verify the result
 
 Read the final diff against the code. Try the changed steps with disposable data where safe. Compare the result
-and error text with the page. Check links, anchors and the book outline after moves or deletions. Run the project's
-documentation checks. A successful build alone cannot confirm the examples or the visibility of data.
+and error text with the page. Check affected links, anchors and examples within the project's test budget.
+In a review loop leave lint, full suites and `docs:check` to the external gate. Use its log for those results.
+Paid, live or load scenarios require an explicit owner request, including after edits.
 Return evidence for any discrepancy and name what you could not verify.

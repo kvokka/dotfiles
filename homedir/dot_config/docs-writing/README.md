@@ -51,8 +51,10 @@ book in `docs/` and contributor guides in `engineering/`.
 ## Verify a clean checkout
 
 Include the tools, tasks, local styles, settings, sources and supporting files in the change.
-Run `mise run docs:check` in a clean checkout with the project configuration alone. Verify that
-`mise run ci` or the project's equivalent reaches it. Keep generated output out of git.
+During installation, exercise the external gate in a clean checkout with the project's configuration
+alone. Verify from its log that `mise run ci` or the equivalent runs `docs:check` once. Keep generated
+output out of git. In a review loop the writer checks the affected path and examples within budget.
+Leave lint and full checks to the workflow or hosted CI.
 
 For a book, follow the README link to `docs/SUMMARY.md`. List `index.md` first.
 

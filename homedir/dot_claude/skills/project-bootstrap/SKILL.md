@@ -31,6 +31,15 @@ Read `AGENTS.md`, `CLAUDE.md`, their imports, existing decisions, documentation,
 `epic.json` here or in a neighbouring checkout that names this repository. Bootstrap a system from its root,
 using one set of answers for the root and all members. A member joining later gets its own run.
 
+Before editing, check each Git root for `.writer-guard` and the client's available roles for
+[the named writer](rules-docs.md#editing). If a guarded page needs an edit and the main client lacks
+the role, use T3 in the same checkout. Check `orchestrator_capabilities` for the matching `codex-coder`
+or `claude-coder` provider instance. Use `delegate_task` with that `target.providerInstanceId` and
+`isolation: "shared"`. Give the coder the exact worktree, pages, reader task and diff. Have it confirm
+its native writer is available, delegate the edits to that role with `docs-writing` and return the
+diff and focused checks without committing. Keep bootstrap in the main client. If neither route is
+available, report the missing role before editing and leave the guard and its pages intact.
+
 Trace each audience's route from the README, book or shipped skill to a result. Check the implementation,
 tests and what actually ships. Find missing steps, conflicting answers and material in the wrong place.
 Check what consumes a file before moving it, including links, tests, packaging and workflow inputs.
@@ -78,8 +87,9 @@ Record assumptions separately from observed discrepancies.
 - For a cloud product, put `secrets/<scope>/inventory.toml` in the infrastructure repository. Use one scope
   per consumer and the [store fields](rules-code.md). The skeleton builds the store, infrastructure and
   `infra:bootstrap`. Until the commands work, keep setup requirements in the goal and omit public links.
-  Then publish the [bootstrap guide](bootstrap.md). The owner supplies the first value. Require the store
-  check and a smoke test of each consumer's decrypt rights without decrypting.
+  Point the store rules to `../docs/how-to/bootstrap.md` when installing the guide.
+  When the commands are ready, include the [bootstrap guide](bootstrap.md) in the infrastructure change.
+  Follow the [first apply handoff](gates.md#first-cloud-apply) before expecting a green gate.
 
 ## Published instructions
 
@@ -112,7 +122,8 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
 5. Implement and verify [project checks](gates.md), including the native commit-message guard and automatic
    fixes. Connect the full gate to the workflow. Map the root's available stand scripts without running them.
    Define `stack-up` and `stack-down` together. Omit both when the stand is future work. Add `stack-build`
-   and `stack-e2e` only where implemented.
+   and `stack-e2e` only where implemented. Install and exercise the [stand contract](gates.md#stand-scripts)
+   for any stand, including one in a single project.
 
 ## A system of repositories
 
@@ -155,8 +166,8 @@ compare the keys of `repos` with the names in the system map.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
-Repeat [the local check](gates.md#check-the-working-copies) on the committed worktrees. Report each project
-path, the working directory checked, its HEAD and any local changes. Say which commits the run would start
-from. A change on a feature branch needs to reach the selected base in every repository.
+Run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
+Report the route, project paths, working HEADs, selected commits and differences. A change on a
+feature branch needs to reach the selected base in every repository.
 Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run
 the workflows. Report missing projects or unavailable access as blockers to launching there.

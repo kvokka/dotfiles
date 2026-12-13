@@ -153,7 +153,7 @@ History is in git.
   | `build` | the build, where the project has one |
   | `docs:build` | <build the book from a clean checkout with the project's settings> |
   | `docs:check` | check prose with local Vale rules and verify local links and anchors, including rendered output after `docs:build` for a book |
-  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](../docs/how-to/bootstrap.md)) |
+  | `infra:bootstrap` | <where the product runs in a cloud:> the first apply of the infrastructure, by the owner's login and once: a local state, then moved into the bucket it made ([the bootstrap](bootstrap.md)) |
   | `ci` | the gate: `lint`, `build`, the unit tests and the whole acceptance suite, with every other check these rules give the gate; CI runs this same task |
 
 - <`t3.json` gives the T3 workflows these tasks and repeats no command of theirs: its only `ci` script runs
@@ -280,7 +280,7 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
   key of a provider) it reads from a variable, `<engineering/development.md>` says where to get it, and the developer
   keeps it outside the repository (fnox is the default).>
 
-## <Secret store>
+## Secret store
 
 <When the product runs in a cloud, the CI that deploys it included:>
 
@@ -292,7 +292,7 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
   CI is trusted by). The inventories come before it, with the credentials the owner named when the project
   started. Verify the store and each consumer's access as described in the bootstrap.
 - CI applies the infrastructure, wherever it runs, by an identity of its own. A person's login applies it once: the
-  owner's, before CI can. The closed list of [the bootstrap](../docs/how-to/bootstrap.md) says how, and everything not on
+  owner's, before CI can. The closed list of [the bootstrap](bootstrap.md) says how, and everything not on
   it is code.
 - A directory is a scope. `.sops.yaml` encrypts it to that scope's KMS key and to the owner's two age recipients
   (the working key and the offline reserve), so the store is read without the cloud too. A right to decrypt is
@@ -310,7 +310,9 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
   there.
 - An agent adds the line of the inventory and the code that reads the key; the owner puts the value in by that
   line's instruction. Until then the gate fails and names the key and the instruction: the work waits for the
-  owner, and no placeholder value is invented.
+  owner, and no placeholder value is invented. For the first apply, give the owner the reviewed
+  infrastructure commit with the inventory and setup guide while this failure is visible. Resume
+  verification on the owner's encrypted-value commit. Merge only after the full gate passes.
 - Each consumer decrypts for itself, and the check of the store needs no private key. It is a guard of the git hook:
   every value is encrypted, every key of the store has its line in the inventory, each file is encrypted to exactly
   the recipients `.sops.yaml` declares, no decrypted copy lies in the tree. It warns 30 days before a value must be

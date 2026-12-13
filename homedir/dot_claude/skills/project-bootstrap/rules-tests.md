@@ -5,7 +5,7 @@
 | When | What | Command |
 |---|---|---|
 | while you work | the unit and acceptance tests your change may affect | `mise run test:unit -- FILTER`, `mise run test:acceptance -- FILTER` |
-| between sessions | the documentation checks | `mise run docs:check` |
+| once inside the external gate | the documentation checks | `mise run docs:check` |
 | between runs: the review loop, CI | **the gate**, as [the table of the tasks](rules-code.md#tools-and-dependencies) makes it up | `mise run ci` |
 | outside the session, only when the owner asks | the end-to-end tests, where the project has them, on a stand that is up | `mise run test:e2e -- FILTER`, `mise run test:e2e` |
 | only when the owner asks | <the expensive runs> | `<command>` |
@@ -100,8 +100,9 @@
 
 <Live models, demos, load tests.>
 
-- They run when the owner's request names them, and only the part it names, however large the change. A report may
-  say that a change deserves one. The one exception is a scenario you edited: run that one alone.
+- Paid, live, load and other expensive scenarios require an explicit owner request, even after an edit.
+  Stay within the named scope and budget. Use doubles for local checks. A request through `checks`
+  or a subagent needs the same authorization.
 - An expensive run does not move into the gate, and a test of the gate is not made slow to cover what an expensive
   run covers.
 - <`<frozen directories>` change only on the owner's request. A change that breaks one is reported, not repaired

@@ -25,6 +25,13 @@ in its state.
 3. <Extract the public recipients.> Give only those recipients to the agent for `.sops.yaml`.
 4. <Check that the recipients in the file match your keys.>
 
+## Verify the handoff
+
+<Give the owner the exact fetch and checkout commands for the review branch or bundle.>
+Compare `git rev-parse HEAD` with the supplied full commit ID. Inspect the infrastructure diff,
+recipients, costs and account. Stop on a mismatch. At this point the gate reports missing required
+values. Resolve any unrelated failures before creating resources.
+
 ## Run the first apply
 
 <Sign in and check the target account before creating resources.>
@@ -39,6 +46,11 @@ Leave all further applies to CI.
 Use the command for the first value in `secrets/SCOPE/inventory.toml`.
 <Run the store check and verify each consumer's decrypt permissions without decrypting a value.
 Show the expected result and how to identify a missing grant.>
+
+Commit only the encrypted store changes and required inventory metadata on the review branch.
+<Give the exact paths, commit and return commands for this project.>
+Return the new SHA and permission results without credentials. Wait for the full gate on that commit.
+If a required value is missing, follow the named inventory instruction and repeat the check before merge.
 
 ## Maintain access
 
