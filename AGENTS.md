@@ -98,7 +98,7 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 - The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.
 - The workflows have no backward compatibility at all: code, prompts and documents serve only the latest version. Write no shim, fallback or note for a run of an older version, keep no copy of an old version (a second file, a list of versions), and remove any you find.
 - Before you change a workflow or its `lib/`, read "Changing the workflows" in `homedir/dot_t3/workflows/README.md`: how its tests run, when its `version` is raised, and what becomes of unfinished runs. A change is applied, and the server restarted, only once no run of the workflows is unfinished (`t3 workflow list`): name those runs for the owner.
-- The skills `epic` and `review-loop` start runs from a chat; `homedir/dot_claude/skills/` and `homedir/dot_agents/skills/` hold the same text.
+- The skills `epic` and `review-loop` start runs from a chat. Edit them in `homedir/dot_claude/skills/`. Codex links to them from `homedir/dot_agents/skills/`, as it does for `project-bootstrap`.
 
 ## Local Dev Compose
 

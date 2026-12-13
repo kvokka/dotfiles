@@ -46,11 +46,13 @@ Library/**
 .t3/zsh
 .gemini/**
 .claude/**
-# Codex reads this manual skill through a link in .agents/skills.
+# Codex follows these links from .agents/skills even where Claude settings are skipped.
 !.claude
 !.claude/skills
-!.claude/skills/project-bootstrap
-!.claude/skills/project-bootstrap/**
+{{ range list "epic" "project-bootstrap" "review-loop" }}
+!.claude/skills/{{ . }}
+!.claude/skills/{{ . }}/**
+{{ end }}
 {{ end }}
 
 {{ if ne .github_login "kvokka" }}

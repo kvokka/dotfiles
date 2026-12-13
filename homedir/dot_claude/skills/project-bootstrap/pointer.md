@@ -10,7 +10,7 @@
 - <Area of the product and the entry point to read before changing it.>
 - See [development](engineering/development.md) for the stack, tasks, test filters and CI evidence.
   Follow the [release and migration policy](engineering/rules-code.md#release-and-migration-policy).
-- Read the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules for the work.
+- Follow the applicable sections of the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules.
   <Check [owner decisions](engineering/decisions.md) and [assumptions](engineering/assumptions.md).>
 - Check how the change affects readers. Before editing the README, [manual](docs/SUMMARY.md) or
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
@@ -34,8 +34,8 @@
   work. Number questions across the session and give options, consequences and full links to issues, PRs and runs.
 - Use <English> for the product, code, docs, CI and commits. Report to the owner in <language>.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(cli): handle empty input`. The scope is optional.
-- Run targeted tests with filters. Leave full suites, `mise run ci` and lint to the workflow or hosted CI.
-  Respect test and CI budgets.
+- Use [test filters](engineering/development.md#tasks) and respect [budgets](engineering/development.md#time-limits).
+  Leave full suites, the gate and lint to the workflow or hosted CI.
   <Reserve expensive runs for the owner's request under the test rules.>
 - <Use a worktree and a PR against the default branch.> Use `git add` and plain `git commit`.
   In a review loop checkpoint unfinished work before handing off for CI. Let hooks format it.

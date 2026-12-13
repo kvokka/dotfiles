@@ -51,8 +51,8 @@ see the result, what persists and how to recover from a likely error. Use dispos
 test limits. Claim support only where verified. In engineering guides, link each guarantee to its test
 or identify the gap.
 
-CI runs `mise run docs:check`. Extend it with each new source of instructions. With the first book, pin mdBook,
-add `docs:build` and make `docs:check` build the book and verify the rendered links and anchors, including
+CI runs the [documentation checks](development.md#tasks). Extend them with each new source of instructions.
+With the first book, pin mdBook and make the checks build the book and verify the rendered links and anchors, including
 links from the landing page. Keep required PR and release checks. When distributing a book
 or archive, explicitly select the public files and their dependencies. Verify the contents, links and examples
 from the delivered artifact without relying on the checkout.
