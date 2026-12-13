@@ -107,7 +107,9 @@ Record assumptions separately from observed discrepancies.
   checkable outcomes. Mark guesses as assumptions. Use it as the program's `goal` until completion. For a
   project already under way, preserve the goal and plan of any unfinished program. Use `engineering/roadmap.md`
   unless `epic.json` names a different `roadmap`. Apply that path throughout the templates.
-  Commit the goal file in the chosen base. Its first heading names the program's own GitHub issue.
+  For a file goal, commit a nonblank regular file in the chosen base and pass its path to
+  [the handoff check](gates.md#check-the-selected-base) with `--goal`.
+  The file's first heading names the program's own GitHub issue.
   Check that the plan has a separate root-relative path, including when adopting an existing plan.
   Follow [the retirement rule](rules-docs.md#planning) when consolidating requirements. Never publish planned
   features as working instructions.

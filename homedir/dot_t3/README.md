@@ -79,8 +79,8 @@ background (`background: true`). Their caller checks their work before committin
 | `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
 | `coder:writer` | `writer` | Edit product documentation and shipped skills. |
 
-The main clients and coder profiles make the [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
-available on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
+After [checking the profiles](#check-the-coder-profiles), use the [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
+on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
 once per host. Agents sharing a profile can see its description. Only the agent assigned to capture a
 comparison needs the skill instructions. When delegating to a helper, name the skill, revisions and scenario
 in its brief. Have it return the PNG paths and results.
@@ -129,30 +129,61 @@ the judgment behind recommendations remain the agent's responsibility.
    Use `claude plugin list --json --available` to check installed and available plugins. If the catalog
    lacks a required plugin, run `claude plugin marketplace update kvokka-harness-plugins`.
    Install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`. Installation enables
-   a plugin at user scope. Keep `writer-guard` off there so only the coder profile enables it.
+   a plugin at user scope, even with `--settings`. Run these commands only when shared installation
+   is intended. Keep `writer-guard` off there so only the coder profile enables it.
 
    ```sh
    claude plugin install before-after@kvokka-harness-plugins
    claude plugin install review-guard@kvokka-harness-plugins
    claude plugin install writer-guard@kvokka-harness-plugins
    claude plugin disable --scope user writer-guard@kvokka-harness-plugins
-   claude plugin list
-   claude --settings ~/.t3/claude-coder/settings.json plugin list
    ```
 
-4. **The plugins of `codex-coder`**: `CODEX_HOME=~/.t3/codex-coder codex plugin list` shows what is installed;
-   install what `config.toml` enables and is missing:
+4. **The plugins of `codex-coder`** have a separate installation. Use its own home for every command,
+   including the marketplace refresh. Install each missing plugin enabled in its `config.toml`.
 
    ```sh
-   codex plugin marketplace upgrade
-   codex plugin add before-after@kvokka-harness-plugins
-   codex plugin add review-guard@kvokka-harness-plugins
-   CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade
+   CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
-   CODEX_HOME=~/.t3/codex-coder codex plugin add <name>@<marketplace>
+   CODEX_HOME=~/.t3/codex-coder codex plugin add review-guard@kvokka-harness-plugins
    ```
 
-   In main Codex, trust the installed review guard with `/hooks` after installation or updates.
+   For main Codex, run the same commands without the `CODEX_HOME` override and approve the review
+   guard in `/hooks` after installation or updates.
+
+## Check the coder profiles
+
+Check on the host before relying on a workflow. If installation fails after a refresh, check the
+[Claude catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.claude-plugin/marketplace.json)
+and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
+An enabled entry needs a published plugin. After publication, refresh, install and check again.
+
+Run Claude with T3's settings and inline agents. Check that the list shows each plugin enabled.
+Look for `helper` and `writer` under `coder`, the `review-guard` hooks and the `before-after` skill.
+
+```sh
+(
+  set -- --settings "$HOME/.t3/claude-coder/settings.json" --plugin-dir "$HOME/.t3/claude-coder/plugin"
+  claude "$@" plugin list --json
+  claude "$@" plugin details coder
+  claude "$@" plugin details review-guard
+  claude "$@" plugin details before-after
+)
+```
+
+Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
+in the agent tool and `before-after:before-after` and `docs-writing` in the skills. In the interactive
+session open `/hooks` and verify that `review-guard` and `writer-guard` are enabled and trusted.
+For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
+needs installation even if the trust wrapper starts successfully.
+
+```sh
+(
+  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="kvokka-harness-plugins ponytail"
+  "$CODEX_HOME/bin/codex-trusted" debug prompt-input
+  "$CODEX_HOME/bin/codex-trusted"
+)
+```
 
 ## codex-coder: plugin hooks
 
