@@ -51,8 +51,7 @@ work alone; the workflows run on them.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
   comma is enough) and runs the session on the user settings alone.
 - **Claude's prompt cache** lasts five minutes for cheaper writes, both for the main session
-  (`promptCacheTtl`) and its subagents (`subagentPromptCacheTtl`). During long plan reviews the
-  [keeper](workflows/lib/plan-review.mjs) keeps the architect's thread warm between turns.
+  (`promptCacheTtl`) and its subagents (`subagentPromptCacheTtl`).
 - **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
   Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
   and [hand off to CI](workflows/review-loop/README.md#a-round).
