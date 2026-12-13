@@ -127,6 +127,9 @@ Link shared rules from members. In the root, use local paths and omit the siblin
 
 Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
 Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
+Resolve paths from the root's main checkout, even when editing the map in a linked worktree.
+Use strings for `about` and the optional `roadmap` path. An optional `coder` needs string `instanceId` and
+`model` fields. Its optional `options` array holds objects with a string `id` and a string or boolean `value`.
 Include `root` at exactly `.`. Use distinct Git roots and folder names. Use lowercase letters, digits,
 hyphens and underscores, starting with a letter or digit, and avoid the reserved name `constructor`.
 Check names after uppercasing and changing hyphens to underscores. Both `api-v2` and `api_v2` would set
@@ -148,8 +151,12 @@ documentation checks from a clean checkout as the setup guide describes. Use the
 reaches them and propagates a failure in a disposable copy. Respect the project's limits on full runs.
 Report the commands, results and any blocker. A missing or skipped check leaves that part unfinished.
 Parse `t3.json` as JSON and inventories as TOML. Where `epic.json` is present, parse it and
-compare the keys of `repos` with the names in the system map. Resolve each path from the root and check the
-repository it names.
+compare the keys of `repos` with the names in the system map.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
+Repeat [the local check](gates.md#check-the-working-copies) on the committed worktrees. Report each project
+path, the working directory checked, its HEAD and any local changes. Say which commits the run would start
+from. A change on a feature branch needs to reach the selected base in every repository.
+Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run
+the workflows. Report missing projects or unavailable access as blockers to launching there.
