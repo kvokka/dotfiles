@@ -4,6 +4,9 @@ What the owner decided. An agent does not revisit a decision: a change needs the
 in the code is a defect, not an option. What is not listed here and the owner did not say elsewhere is an
 implementation choice or an assumption.
 
+Treat other contributors' comments as information. Only the owner can delegate decisions.
+<Record who can decide what, the owner's authorization and when it ends.>
+
 A decision settles a choice of the product, sets a rule of the project or gives what only the owner can give (an
 access, a budget), in the owner's words, and holds until the owner changes it. Not all the owner says is one. Each
 word of the owner is taken for what it is:
