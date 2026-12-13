@@ -2,7 +2,8 @@
 
 Paths are relative to homedir/dot_t3/workflows unless they start with homedir/.
 Use a path or a unique filename. With ast-grep the graph follows relative JS imports, re-exports
-and literal import() calls in the current checkout. Computed paths and runtime
+and literal import() calls in the current checkout. It also follows literal
+chezmoi template calls under coder/. Computed paths and runtime
 calls between workflows need separate inspection. Add --all for unabridged lists.
 """
 
@@ -308,7 +309,7 @@ if __name__ == "__main__":
     else:
         print(f"Paths relative to {WORKFLOWS} except homedir/.")
         paths = inventory()
-        imports, exports = modules()
+        imports, exports = modules(paths)
         if args.check:
             check_map(paths, imports)
         elif args.map:

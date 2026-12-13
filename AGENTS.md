@@ -99,7 +99,7 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
 - `homedir/dot_t3/claude-coder/settings.json.tmpl` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- The `writer` and `helper` subagents keep the same text in `homedir/dot_t3/claude-coder/plugin/agents/` and `homedir/dot_t3/codex-coder/agents/`. Default workflow roles live in `homedir/dot_t3/workflows/lib/sessions.mjs`.
+- Edit the shared `writer`, `helper` and `docs-writing` instructions in `homedir/.chezmoitemplates/coder/`. See [subagents](homedir/dot_t3/README.md#subagents) for provider settings. Default workflow roles live in `homedir/dot_t3/workflows/lib/sessions.mjs`.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain. See "Changing the workflows" in `homedir/dot_t3/workflows/README.md`.
 - The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.
 - The workflows have no backward compatibility at all: code, prompts and documents serve only the latest version. Write no shim, fallback or note for a run of an older version, keep no copy of an old version (a second file, a list of versions), and remove any you find.

@@ -35,8 +35,8 @@
   and decisions govern behaviour. Use the project's terms. Keep files within 500 lines.
 - Use a free tool of acceptable quality first, including forge CI and registry for a public project. Size paid
   resources to measured need and report the cost. <Private builds follow the owner's instructions.>
-- Keep owner decisions. Record your assumptions and reasons separately and report them. Ask only what blocks
-  work. Number questions across the session and give options, consequences and full links to issues, PRs and runs.
+- Keep owner decisions. Record your assumptions and reasons separately and report them.
+  [Ask the owner](engineering/development.md#questions-to-the-owner) only what blocks work.
 - Use <English> for the product, code, docs, CI and commits. Report to the owner in <language>.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(cli): handle empty input`. The scope is optional.
 - Use [test filters](engineering/development.md#tasks) and respect [budgets](engineering/development.md#time-limits).

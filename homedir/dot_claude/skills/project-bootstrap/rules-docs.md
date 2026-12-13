@@ -54,8 +54,9 @@ or identify the gap.
 The writer checks the affected reader path and examples on disposable data within the test budget.
 Leave lint, full suites and the complete documentation check to the external gate.
 CI runs the [documentation checks](development.md#tasks) once. Extend them with each new source of instructions.
-With the first book, pin mdBook and make the checks build the book and verify the rendered links and anchors, including
-links from the landing page. Keep required PR and release checks. When distributing a book
+With the first book, pin mdBook. Check the source chapters against the table of contents, build the
+book and verify the rendered links and anchors, including links from the landing page.
+Keep required PR and release checks. When distributing a book
 or archive, explicitly select the public files and their dependencies. Verify the contents, links and examples
 from the delivered artifact without relying on the checkout.
 
@@ -63,15 +64,17 @@ For missing or misleading guidance, cite the step, observed result and consequen
 
 ## Planning
 
-Keep only current work in `engineering/roadmap.md`. Use a regular file under the root, separate from
-the goal and configuration files, with no symlinks in its path. Link to the goal and binding decisions
+Keep only current work in `engineering/roadmap.md`. Use a regular non-executable file under the root,
+separate from the goal, configuration and manual, with no symlinks in its path. Link to the goal and binding decisions
 in `engineering/decisions.md`. Remove completed work and expired directions. Git and issues keep history.
 
 A root `PRD.md` is temporary input. Preserve it and the plan for the program architect through interruptions,
 retries and partial builds. As work lands, document what readers can do in the owning repository and cover
-behaviour with acceptance tests. Keep no parallel specification.
+behaviour with acceptance tests. Code, scripts, CI and published instructions need review in that repository's
+loop, even when planning uncovers the work. Keep no parallel specification.
 
-Before retirement, trace every criterion to the merged work. Missing tests or reader instructions leave work
+Before retirement, compare the goal at the original base with the final input. Trace every criterion
+to the merged work or cite the owner's decision to remove or narrow it. Missing tests or reader instructions leave work
 open. Keep unresolved questions in `engineering/assumptions.md` and lasting owner choices in the decision record.
 Report the repository, file and line that support each criterion on the merged program branch.
 
