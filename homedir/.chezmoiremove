@@ -24,6 +24,18 @@
 .t3/workflows/epic/qa.md
 .t3/workflows/epic/triage.md
 .t3/workflows/review-loop/faq.md
+# Keep local replacements, including links, even on a forced apply.
+{{ range $name, $digest := dict
+  ".t3/workflows/lib/review-loop-brief.mjs" "2099e38b9d2872a0e308d3f02c7fc25457ef0ba6f6bd59e742139bf658c6f588"
+  ".t3/workflows/review-loop/judge.md" "4596340a278ee5e00090880499dddceb468479fe145d3ba909f83b3b1ae4841b"
+}}
+{{ $file := joinPath $.chezmoi.destDir $name }}
+{{ with lstat $file }}
+{{ if and (eq .type "file") (eq (include $file | sha256sum) $digest) }}
+{{ $name }}
+{{ end }}
+{{ end }}
+{{ end }}
 # Gas City; .gc is only the link, its target stays.
 .config/bd
 .config/mise/config.gc.toml
