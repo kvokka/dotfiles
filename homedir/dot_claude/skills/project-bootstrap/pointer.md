@@ -16,10 +16,9 @@
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
   Check the `docs:check` result in CI.
 - <Always read `engineering/system/overview.md` and `engineering/system/rules.md` in the system root.
-  Read topics in `engineering/system/rules/` whose `When:` applies. A file supplied in full in the
-  epic brief counts as read. Read any linked snapshot and fetch missing applicable topics from the
-  root worktree named by the epic.
-  Outside an epic, find a sibling root at `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.
+  Read the topics in `engineering/system/rules/` whose `When:` applies. Use the supplied texts, linked
+  snapshots and pinned root revision when provided. Otherwise find the sibling root at
+  `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.
   Change only this repository. Request work from a neighbour through its owner.>
 
 ## Every change
@@ -37,9 +36,8 @@
 - Use [test filters](engineering/development.md#tasks) and respect [budgets](engineering/development.md#time-limits).
   Leave full suites, the gate and lint to the workflow or hosted CI.
   <Reserve expensive runs for the owner's request under the test rules.>
-- <Use a worktree and a PR against the default branch.> Use `git add` and plain `git commit`.
-  In a review loop checkpoint unfinished work before handing off for CI. Let hooks format it.
-  Never bypass hooks or use `-a`. Protect others' changes and ignored
+- <Use a worktree and a PR against the default branch.> Use `git add` and plain `git commit`. Let hooks
+  format the staged files. Never bypass hooks or use `-a`. Protect others' changes and ignored
   files. No `git clean`, bulk deletion, or stashing others' work. Keep machine paths and plaintext secrets out
   of git. <Commit secrets only in the encrypted store.>
 ```

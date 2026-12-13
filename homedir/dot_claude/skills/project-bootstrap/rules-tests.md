@@ -2,10 +2,9 @@
 
 ## What to run, and when
 
-- While working, run only [filtered unit and acceptance tests](development.md#tasks) affected by your change.
+- Local checks cover only [filtered unit and acceptance tests](development.md#tasks) affected by the change.
   Use the gate's build and runner. Reject empty filters. Run the documentation checks once inside the gate.
 - Only the workflow and hosted CI run full suites, lint and the gate. Never delegate these to another agent.
-  The reviewer reads the logs and the next coder addresses failures.
 - Run end-to-end tests outside the session on a running stand only when the owner asks.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
@@ -13,9 +12,7 @@
   Preserve the project's required PR and release checks.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
   test did there, and how long it takes, is read in the gate's output, not found out by running it again.
-- You wait for no run whose output you would only read. One that outlives your prompt cache and that the gate does
-  not make is handed over, not waited for: in a review loop you name it in `checks` of your result, and the loop
-  makes it between the runs.
+- Hand off long runs that need no interaction. Keep the command and results available for verification.
 - Enforce [time limits](development.md#time-limits) in the test runner, gate, CI and review loop.
   Kill a test or run that reaches its limit and mark it failed. Set overrides only in `mise.toml` under
   `[env]`. Only the owner raises a limit. Speed up the tests or report what exceeds the budget and why.

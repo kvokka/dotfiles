@@ -315,8 +315,12 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
 
 ## <Data for agents>
 
-<When the product puts data into an agent's context (a prompt, a tool result, the reply of a CLI an agent reads):>
-it is written as TOON, not JSON, for fewer tokens. JSON stays for programs that parse it, behind an explicit flag.
+<For a product that builds agent prompts, select instructions by role, provider and task before sending them.
+Keep only common rules in shared prompts. Check the assembled inputs, including inherited context, to verify
+that each agent and subagent receives its own instructions and no other role's.>
+
+<For data in a prompt, tool result or CLI response an agent reads, use TOON to save tokens.
+Keep JSON behind an explicit flag for programs that parse it.>
 
 ## <Releasing>
 

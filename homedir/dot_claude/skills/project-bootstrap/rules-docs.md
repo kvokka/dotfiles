@@ -36,8 +36,8 @@ Only the writer edits the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`,
 The coder edits all other paths, including nested chapters such as `docs/how-to/export/csv.md`,
 engineering guides, examples, checks and book settings. The coder maintains and runs generators.
 
-When those pages need changes, call the native writer (Claude `coder:writer` or Codex `writer`) with
-`docs-writing` in the same worktree. Give it the audience, changed scenario, evidence and relevant diff.
+When those pages need changes, call the native writer with `docs-writing` in the same worktree.
+Give it the audience, changed scenario, evidence and relevant diff.
 With `.writer-guard` at the Git root the named role is required. Otherwise a separate native subagent
 with that skill can fill a missing role.
 Report a missing prerequisite and leave the pages to the writer. The coder waits, checks the result against
@@ -59,8 +59,7 @@ links from the landing page. Keep required PR and release checks. When distribut
 or archive, explicitly select the public files and their dependencies. Verify the contents, links and examples
 from the delivered artifact without relying on the checkout.
 
-The reviewer traces the changed scenario using the diff and recorded evidence without running checks. For missing or misleading guidance, cite the step,
-observed result and consequence for the reader. Style preferences do not affect the review score.
+For missing or misleading guidance, cite the step, observed result and consequence for the reader.
 
 ## Planning
 

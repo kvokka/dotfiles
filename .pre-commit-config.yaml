@@ -40,11 +40,11 @@ repos:
         stage_fixed: true
   - repo: local
     hooks:
-      - id: codex-coder
-        name: render the Codex coder hook and saved trust twice
+      - id: coder-profiles
+        name: check workflow instructions and Codex hook trust
         language: system
-        entry: python3 tests/test_codex_coder.py
-        files: ^(homedir/dot_t3/codex-coder/modify_private_config\.toml|tests/test_codex_coder\.py)$
+        entry: python3 tests/test_coder_profiles.py
+        files: ^(homedir/(\.chezmoitemplates/session\.md|dot_claude/CLAUDE\.md\.tmpl|dot_codex/AGENTS\.md\.tmpl|dot_t3/(claude|codex)-coder/.*)|tests/test_coder_profiles\.py)$
         pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines

@@ -19,7 +19,7 @@ their identifiers, wording and links. Report unclear status to the owner. Never 
 
 | Template | Destination when applicable |
 |---|---|
-| [pointer.md](pointer.md) | `AGENTS.md`; `CLAUDE.md` imports it with `@AGENTS.md` |
+| [pointer.md](pointer.md) | Shared instructions in `AGENTS.md`, imported by `CLAUDE.md` with `@AGENTS.md` |
 | [development.md](development.md) | `engineering/development.md` or the existing development guide |
 | [rules-code.md](rules-code.md), [rules-tests.md](rules-tests.md), [rules-docs.md](rules-docs.md) | `engineering/rules-code.md`, `engineering/rules-tests.md`, `engineering/rules-docs.md` |
 | [decisions.md](decisions.md), [assumptions.md](assumptions.md) | `engineering/decisions.md`, `engineering/assumptions.md` when needed |
@@ -28,15 +28,17 @@ their identifiers, wording and links. Report unclear status to the owner. Never 
 
 ## Read and ask
 
-Read `AGENTS.md`, `CLAUDE.md`, their imports, existing decisions, documentation, code, tools and CI. Look for an
+Read `AGENTS.md`, `CLAUDE.md`, their imports, existing decisions, documentation, code, tools and CI.
+Trace which files each client loads automatically, including for subagents. Look for an
 `epic.json` here or in a neighbouring checkout that names this repository. Bootstrap a system from its root,
 using one set of answers for the root and all members. A member joining later gets its own run.
 
 Before editing, check each Git root for `.writer-guard` and the client's available roles for
-[the named writer](rules-docs.md#editing). If a guarded page needs an edit and the main client lacks
-the role, use T3 in the same checkout. Check `orchestrator_capabilities` for the matching `codex-coder`
-or `claude-coder` provider instance. Use `delegate_task` with that `target.providerInstanceId` and
-`isolation: "shared"`. Give the coder the exact worktree, pages, reader task and diff. Have it confirm
+[the named writer](rules-docs.md#editing) (Claude `coder:writer`, Codex `writer`). If a guarded page needs
+an edit and the main client lacks the role, use T3 in the same checkout. Check `orchestrator_capabilities`
+for the matching `codex-coder` or `claude-coder` provider instance. Use `delegate_task` with that
+`target.providerInstanceId` and `isolation: "shared"`. Give the coder the exact worktree, pages, reader
+task and diff. Have it confirm
 its native writer is available, delegate the edits to that role with `docs-writing` and return the
 diff and focused checks without committing. Keep bootstrap in the main client. If neither route is
 available, report the missing role before editing and leave the guard and its pages intact.
@@ -70,9 +72,15 @@ tools and deployment alone. Preserve existing checks and commands when updating 
 If a move needs changes outside scope, keep the working path and report what must change together.
 Record assumptions separately from observed discrepancies.
 
-- Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe. Merge
-  existing instructions before making `CLAUDE.md` import it. In `engineering/`, guide contributors by area
-  to the relevant code, constraints, tests and operational evidence. Map ownership only where established.
+- Give each agent only the instructions needed for its role, provider and task. Keep only common rules and
+  entry points in automatically shared files. A conditional heading still sends its contents to everyone.
+  When consolidating existing files, merge only shared rules into `AGENTS.md`. Keep Claude-specific rules
+  in `CLAUDE.md` alongside the import. Preserve other client and role instructions in their own entry points.
+  Put task details in the guide or system topic for that work. Leave workflow procedures in the prompts that
+  assign them. Give subagents a fresh brief with just their assignment, constraints and relevant evidence.
+- Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe.
+  In `engineering/`, guide contributors by area to the relevant code, constraints, tests and operational
+  evidence. Map ownership only where established.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
   agent map there. Keep the guide current and verify its examples against the task definitions.
   For binding guides kept outside the template paths, set the Git attribute `t3-rule` on each tracked
@@ -134,11 +142,14 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
 A program in a single repository needs no `epic.json` or sibling map. For a system, follow the rules below.
 
 Only the root holds `engineering/system/`. Give `overview.md` a heading `The repositories` with each name and
-area, infrastructure ownership and where it is applied from, then the shared terms. Keep `rules.md` short.
+area, infrastructure ownership and where it is applied from, then the shared terms. Keep the overview and
+`rules.md` to facts and constraints every task needs. Keep root-only rules in the root's own guides.
 Split the applicable topics into `rules/<topic>.md`. Put the complete `When: <tasks it binds>` on one line
 starting in column one. Give a nonblank condition. Epic supplies the map and rules to every build session
 and selected topics in full.
-Link shared rules from members. In the root, use local paths and omit the sibling lookup.
+Link shared rules from members. Put [manual checkout steps](development.md#manual-commits-with-shared-checks)
+in the development guide of each member that runs shared checks. In the root, use local paths and omit
+the sibling lookup.
 
 Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
 Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
@@ -160,6 +171,10 @@ Check names after uppercasing and changing hyphens to underscores. Both `api-v2`
 ```
 
 ## Check and hand over
+
+Check what each affected agent receives after imports and delegation. Verify both that the intended agent
+gets its instructions and that other roles and clients do not. Include the shared system rules and selected
+topics when checking a system. Preserve the project's own constraints when moving misplaced instructions.
 
 Follow [the reader's path](rules-docs.md#verification). Remove stale links and placeholders. Verify the
 documentation checks from a clean checkout as the setup guide describes. Use the external CI log to show that the full gate
