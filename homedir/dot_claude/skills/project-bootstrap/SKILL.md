@@ -54,7 +54,8 @@ Ask in one round for facts you cannot establish. Offer what you found as default
 languages, active owner decisions and terms, users and compatibility, repository boundaries, release units, gate
 and time budgets, branch flow, protected directories and expensive runs. For a cloud product ask for the account,
 infrastructure owner, public age recipients and the source of each credential for CI, deployment, services and
-the stand. Give the owner the provider links and steps for anything only they can supply. Never request private keys.
+the stand. For anything only the owner can supply, link the exact provider page, give the steps or commands
+and say what they unblock. Never request private keys.
 
 For each release unit establish who already consumes it, including internal deployments, stored data, formats
 and API clients. Ask which versions and upgrade paths must work, when a breaking change is allowed, which
@@ -85,8 +86,11 @@ Record assumptions separately from observed discrepancies.
   For new and existing projects with a code navigation tool, link it in the agent map. Keep its index
   and CI check in sync when moving files or changing conventions the tool reads.
   For new and existing projects, link the development guide's before-and-after examples from the agent map.
-  Adapt the capture and sharing instructions to the project's tools and publication policy.
+  Adapt the capture and sharing instructions to the project's tools and publication policy. Identify who
+  checks a comparison, who publishes it and how the pair and its revisions reach the PR and the owner.
   Keep the skill and delegation steps in the guide for the person or agent taking the captures.
+  Link the [owner question guidance](development.md#questions-to-the-owner) from the agent map too.
+  Keep the details in the guide for whoever needs to ask.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
   agent map there. Keep the guide current and verify its examples against the task definitions.
   For binding guides kept outside the template paths, set the Git attribute `t3-rule` on each tracked
@@ -111,9 +115,10 @@ Record assumptions separately from observed discrepancies.
   For a file goal, commit a nonblank regular file in the chosen base and pass its path to
   [the handoff check](gates.md#check-the-selected-base) with `--goal`.
   The file's first heading names the program's own GitHub issue.
-  Check that the plan has a separate root-relative path, including when adopting an existing plan.
-  Follow [the retirement rule](rules-docs.md#planning) when consolidating requirements. Never publish planned
-  features as working instructions.
+  In new and existing projects, use a separate root-relative plan file outside the public manual and
+  executable inputs. Keep planning records as regular non-executable files.
+  Record the source of owner-approved scope changes and follow the
+  [retirement rule](rules-docs.md#planning). Never publish planned features as working instructions.
 - For a cloud product, put `secrets/<scope>/inventory.toml` in the infrastructure repository. Use one scope
   per consumer and the [store fields](rules-code.md). The skeleton builds the store, infrastructure and
   `infra:bootstrap`. Until the commands work, keep setup requirements in the goal and omit public links.
@@ -140,9 +145,10 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
 
 1. Pin Vale for English prose and Lychee for local links in the project's `mise.toml` with `mise use --pin`.
    Merge `vale.ini` and the local `styles/Guide/` rules. For a book, also pin `github:rust-lang/mdBook`,
-   merge `book.toml` and add `docs:build`. Reuse equivalent existing tools and tasks.
+   merge `book.toml` with its `chapters.py` check and add `docs:build`. Reuse equivalent existing tools and tasks.
 2. Create or extend `docs:check`. Cover the README, navigation, chapters, shipped skills and contributor
-   links. Check the built book too. Start with contributor instructions if there is no public text yet.
+   links. For new and existing books, check chapter sources against the table of contents and
+   verify rendered links separately. Start with contributor instructions if there is no public text yet.
 3. Implement the applicable [example and archive checks](rules-tests.md#acceptance) in the project's own
    test framework. Update paths, manifests and packaging with the pages. Check what the reader gets from
    each existing distribution channel. Keep publishing and live services out of the gate.
@@ -208,11 +214,16 @@ compare the keys of `repos` with the names in the system map.
 Make sure each member can find the root's `engineering/system/rules.md` from a worktree or report that the
 root needs setup first. Report retained and omitted rules, open questions, owner steps and checks.
 Commit by the project's branch flow, one change per repository.
-Run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
+
+For a standalone loop with shared checks, use the [member check](gates.md#check-a-standalone-member).
+Report the member's HEAD and the root commit.
+
+For epic or program run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
 For a system pass the agreed names to `--system` (for example `--system root,worker`) to check the route,
 map, shared rules and overview at the selected commit.
 Report the route, project paths, working HEADs, selected commits and differences. For a continuing
 program pass `--program <id>`, its original base and its issue URL on GitHub. New members join
 from that base. Make sure each intended change reaches the selected commit in its repository.
+
 Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run
 the workflows. Report missing projects or unavailable access as blockers to launching there.

@@ -9,6 +9,7 @@ from pathlib import Path
 
 WORKFLOWS = Path("homedir/dot_t3/workflows")
 BOOTSTRAP = Path("homedir/dot_claude/skills/project-bootstrap")
+TEMPLATES = Path("homedir/.chezmoitemplates")
 SCOPE = (
     "--",
     WORKFLOWS,
@@ -16,6 +17,9 @@ SCOPE = (
     WORKFLOWS.parent / "README.md",
     WORKFLOWS.parent / "claude-coder",
     WORKFLOWS.parent / "codex-coder",
+    TEMPLATES / "coder",
+    Path("homedir/dot_agents/skills/docs-writing"),
+    Path("homedir/dot_claude/skills/docs-writing"),
 )
 RULE = """id: modules
 language: JavaScript
@@ -53,7 +57,7 @@ def versions(root):
     return ""
 
 
-def modules():
+def modules(paths):
     # Read syntax without executing a workflow or loading an installed module.
     imports, exports = defaultdict(dict), defaultdict(dict)
     matches = run(
@@ -73,6 +77,11 @@ def modules():
         elif text[1:].startswith(("./", "../")):
             target = Path(os.path.normpath(path.parent / text[1:-1]))
             imports[path][target] = min(line, imports[path].get(target, line))
+    for path, source in paths.items():
+        if path.suffix == ".tmpl":
+            for n, line in enumerate(source.read_text().splitlines(), 1):
+                for target in re.findall(r'{{-?\s*template\s+"(coder/[^"]+)"', line):
+                    imports[path].setdefault(TEMPLATES / target, n)
     return imports, exports
 
 
@@ -172,7 +181,8 @@ def check_map(paths, imports):
                 and Path(os.path.normpath(path.parent / spec)) not in imports[path]
             ):
                 raise SystemExit(f"{path} missing import in map: {spec}")
-        for target, line in imports[path].items():
+    for path, targets in imports.items():
+        for target, line in targets.items():
             if target not in paths:
                 raise SystemExit(f"{path}:{line} unindexed import {target}")
 

@@ -70,8 +70,9 @@ work alone; the workflows run on them.
 
 ### Subagents
 
-Keep the instructions for each role identical in `claude-coder/plugin/agents/` and `codex-coder/agents/`.
-Each file selects the model. Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
+Edit each role's instructions once in `homedir/.chezmoitemplates/coder/`. The templates in
+`claude-coder/plugin/agents/` and `codex-coder/agents/` select the model and provider settings.
+Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
 background (`background: true`). Their caller checks their work before committing.
 
 | Claude Code | Codex | When to call |
@@ -90,9 +91,11 @@ Give it the audience, scope and diff. For example, “Check the new export flag 
 user guide and reference, then verify the changed example. Report any mismatch.” The writer works in the same checkout.
 Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.
 
-Claude preloads `docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/`
-even with a separate `CODEX_HOME`. Keep both copies identical. The writer can read the latter directly on
-machines where chezmoi skips `~/.claude/`. For a project's own checks, see `~/.config/docs-writing/README.md`.
+Chezmoi renders `docs-writing.md` from the same directory into each client's skills. Claude preloads
+`docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/` even with a
+separate `CODEX_HOME` or when chezmoi skips Claude. Run `python3 tests/test_coder_profiles.py` from
+the source checkout to verify the rendered roles and skills. For a project's own checks, see
+`~/.config/docs-writing/README.md`.
 
 ### Who edits product documentation
 

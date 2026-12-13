@@ -171,6 +171,17 @@ class Navigation(unittest.TestCase):
             directory = self.workflows.parent / profile
             directory.mkdir()
             (directory / "config").touch()
+        templates = self.root / "homedir/.chezmoitemplates/coder"
+        templates.mkdir(parents=True)
+        (templates / "guide.md").touch()
+        (templates / "helper.md").touch()
+        for app in ("agents", "claude"):
+            skill = self.root / f"homedir/dot_{app}/skills/docs-writing"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md.tmpl").write_text('{{ template "coder/guide.md" . -}}\n')
+        consumers = self.context("--impact", "guide.md")
+        self.assertIn("dot_agents/skills/docs-writing/SKILL.md.tmpl:1", consumers)
+        self.assertIn("dot_claude/skills/docs-writing/SKILL.md.tmpl:1", consumers)
         (self.bootstrap / "SKILL.md").touch()
         guard = {
             "record": "homedir/dot_t3/workflows/reviews.md",
@@ -186,6 +197,7 @@ class Navigation(unittest.TestCase):
         (self.lib / "source.mjs").write_text("throw Error('must not execute');\n")
         self.context("--check")
         for path, error in [
+            (templates / "guide.md", "unindexed import"),
             ("lib/source.mjs", "unindexed import"),
             ("lib/flow.test.mjs", "unindexed evidence"),
             ("build.mjs", "entry points disagree"),
