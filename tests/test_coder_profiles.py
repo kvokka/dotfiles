@@ -22,6 +22,8 @@ class CoderProfile(unittest.TestCase):
         self.config.write_text(
             '[data.my_cli_llm_proxy]\nurl = "https://example.invalid/v1"\n'
         )
+        for path in (".chezmoitemplates/coder", "dot_t3/claude-coder", "dot_t3/codex-coder"):
+            shutil.copytree(self.templates / path, self.source / path)
 
     def chezmoi(self, *args, previous=""):
         return subprocess.check_output(
@@ -41,10 +43,6 @@ class CoderProfile(unittest.TestCase):
             target = self.source / path
             target.parent.mkdir(exist_ok=True)
             shutil.copyfile(self.templates / path, target)
-        for name in ("claude-coder", "codex-coder"):
-            path = f"dot_t3/{name}"
-            shutil.copytree(self.templates / path, self.source / path)
-
         self.chezmoi("apply")
         chat = self.home / ".claude/CLAUDE.md"
         self.assertTrue(chat.read_text().strip())
@@ -52,6 +50,24 @@ class CoderProfile(unittest.TestCase):
         settings = json.loads((self.home / ".t3/claude-coder/settings.json").read_text())
         self.assertEqual(settings["claudeMdExcludes"], [str(chat)])
         self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
+
+    def test_shared_roles_and_writer_skill(self):
+        shared = self.source / ".chezmoitemplates/coder"
+        for role in ("helper", "writer"):
+            instructions = (shared / f"{role}.md").read_text()
+            claude = self.chezmoi("cat", f"~/.t3/claude-coder/plugin/agents/{role}.md")
+            codex = self.chezmoi("cat", f"~/.t3/codex-coder/agents/{role}.toml")
+            metadata, body = claude.split("\n---\n\n", 1)
+            self.assertEqual(body, instructions)
+            self.assertEqual(tomllib.loads(codex)["developer_instructions"], instructions)
+            self.assertEqual("  - docs-writing" in metadata, role == "writer")
+
+        # Render Codex first, with no Claude skills in either the source or the home.
+        for app in ("agents", "claude"):
+            path = f"dot_{app}/skills/docs-writing"
+            shutil.copytree(self.templates / path, self.source / path)
+            skill = self.chezmoi("cat", f"~/.{app}/skills/docs-writing/SKILL.md")
+            self.assertEqual(skill, (shared / "docs-writing.md").read_text())
 
     def test_chat_and_workflow_plugins(self):
         plugins = ("before-after@kvokka-harness-plugins", "review-guard@kvokka-harness-plugins")

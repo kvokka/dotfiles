@@ -3,3 +3,7 @@ src = "docs"
 
 [build]
 create-missing = false
+
+[preprocessor.chapters]
+command = "python3 chapters.py"
+renderers = ["html"]
