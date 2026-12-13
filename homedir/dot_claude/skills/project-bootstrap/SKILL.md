@@ -120,10 +120,10 @@ In each repository, follow `~/.config/docs-writing/README.md` and merge the appl
    checks the documentation. For a project with a forge, add the PR job if missing. Keep the
    [task list](development.md#tasks) and [agent map](pointer.md) accurate.
 5. Implement and verify [project checks](gates.md), including the native commit-message guard and automatic
-   fixes. Connect the full gate to the workflow. Map the root's available stand scripts without running them.
-   Define `stack-up` and `stack-down` together. Omit both when the stand is future work. Add `stack-build`
-   and `stack-e2e` only where implemented. Install and exercise the [stand contract](gates.md#stand-scripts)
-   for any stand, including one in a single project.
+   fixes. Connect the full gate to the workflow. For every project with a stand, including a single
+   repository, adapt the [stand contract](development.md#stand) into its development guide, map the implemented
+   scripts in the root's `t3.json` and exercise the [acceptance scenarios](gates.md#stand-scripts) with doubles.
+   Leave out the stand scripts when the stand is future work. Keep live infrastructure out of bootstrap.
 
 ## A system of repositories
 
