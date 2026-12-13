@@ -8,6 +8,8 @@
 ## Where to start
 
 - <Area of the product and the entry point to read before changing it.>
+- <Link the project's code navigation tool. Update it and its CI check in the same change if the
+  paths or conventions it reads change.>
 - <Before recommendations or edits in this area, read its [review record](engineering/reviews.md).
   Reopen only with new evidence. Report regressions and pass relevant entries to delegates.>
 - See [development](engineering/development.md) for the stack, tasks, test filters and CI evidence.
