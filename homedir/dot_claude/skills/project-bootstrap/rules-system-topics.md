@@ -75,9 +75,10 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
 - What the system must do is held by acceptance tests, in the repository that owns the behaviour. The stand holds
   no behaviour of the product: it is where the owner sees and tries the work.
 - When the owner requests an end-to-end test for a path across repositories, follow the test
-  rules of the repository that holds the stand: they say who writes one, and when. It runs against the stand that
-  is up, never in a repository's gate: one command runs the tests it is given by name, all of them given none, and
-  starts and stops no stand (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>).
+  rules of the repository that holds the stand. Keep these tests out of the gate. The command
+  (<`stack-e2e` of the root's `t3.json`, the task `test:e2e`>) uses the running stand and leaves it up.
+  For `none`, skip the command. For `named`, pass each requested name as a separate argument.
+  For `all`, pass no arguments so the command discovers the suite on the built branch.
 - QA uses on the stand, once and as its user would, what the work just built: it goes through the door a user
   goes through (a page in the browser, a command of the CLI, a call of the API), keeps what it saw as evidence, and
   says whether it is what the task asks. Its doors are those the stand's start printed, and its logins the
@@ -126,9 +127,11 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   Taking it down removes all of it.
 - The command returns when the system answers from outside (a health check, the first page), not when its own steps
   have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
-- A command of the stand that lacks what no code of the system gives (an access or a credential, a budget, a tool
-  of the machine) <exits 75> and says last what is missing and where the owner gets it. Whoever called it then asks
-  the owner, where any other failure sends the work back to be built again.
+- Reserve <exit 75> in <`stack-build`, `stack-up` and `stack-e2e`> for a missing prerequisite outside the system
+  (access, budget or a host tool). End stderr with what is missing, the link or command to get it and the steps
+  to enable it, without secrets. After a successful build the program asks the owner immediately. They can
+  supply it and retry on the same commits or stop with the work unmerged. A product defect uses another
+  failure code. A failed <`stack-down`> keeps the stand recorded for cleanup.
 - The whole system starts for real only on the stand <of a program's milestone>. A start that fails there is a gap
   of the gate: its fix comes with a test of the gate that fails the same way first, never with a longer wait, a
   retry or a skipped step.
