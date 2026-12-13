@@ -38,7 +38,7 @@ This file holds the rules an agent must not miss and points to where the details
 ## Steering Agents
 
 - Before recommending or making changes to workflows or project-bootstrap, read [the review record](homedir/dot_t3/workflows/reviews.md) with `Read` or `cat homedir/dot_t3/workflows/reviews.md`. Give relevant entries to reviewers and implementers. Record a reasoned rejection there with evidence and a condition for reopening it.
-- Use [`python3 tools/t3-context.py --help`](tools/t3-context.py) to locate workflow code, dependencies, tests, prior decisions and installed differences. Share relevant context when delegating.
+- Use [`python3 tools/t3-context.py --help`](tools/t3-context.py) to locate workflow code, dependencies, tests, prior decisions and installed differences. Share relevant context when delegating. If a change to workflows, project-bootstrap or coder profiles affects navigation, [update and verify the index](homedir/dot_t3/workflows/README.md#changing-the-workflows) in the same change.
 
 - When the owner asks to apply a new instruction, apply it to both the [workflows](homedir/dot_t3/workflows/) and [project-bootstrap](homedir/dot_claude/skills/project-bootstrap/) in the same change. Check the skill and its templates for both new and existing projects.
 - Give each agent only the instructions it needs. Select them by role, provider and task when building its brief. Keep shared profiles and prompts to rules every recipient needs. A heading or an “if this is your role” still sends the text to everyone. Check what each affected agent actually receives, including subagents.

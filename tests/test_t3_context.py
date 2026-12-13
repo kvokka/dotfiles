@@ -1,5 +1,6 @@
 """Exercise navigation in a disposable checkout with no T3 server."""
 
+import json
 import os
 import subprocess
 import sys
@@ -162,6 +163,44 @@ class Navigation(unittest.TestCase):
         (other / "source.mjs").write_text("export const other = 2;\n")
         with self.assertRaises(subprocess.CalledProcessError):
             self.context("--files", "source.mjs")
+
+    def test_check_detects_drift_without_executing_modules(self):
+        for profile in ("claude-coder", "codex-coder"):
+            directory = self.workflows.parent / profile
+            directory.mkdir()
+            (directory / "config").touch()
+        (self.bootstrap / "SKILL.md").touch()
+        guard = {
+            "record": "homedir/dot_t3/workflows/reviews.md",
+            "areas": [
+                "homedir/dot_t3/workflows",
+                "homedir/dot_claude/skills/project-bootstrap",
+            ],
+        }
+        (self.root / ".review-guard.json").write_text(json.dumps(guard))
+        (self.lib / "versions.mjs").write_text(
+            "export const versions = { build: 1 };\n"
+        )
+        (self.lib / "source.mjs").write_text("throw Error('must not execute');\n")
+        self.context("--check")
+        for path, error in [
+            ("lib/source.mjs", "unindexed import"),
+            ("lib/flow.test.mjs", "unindexed evidence"),
+            ("build.mjs", "entry points disagree"),
+        ]:
+            with self.subTest(path=path):
+                file = self.workflows / path
+                original = file.read_bytes()
+                file.unlink()
+                with self.assertRaises(subprocess.CalledProcessError) as failure:
+                    self.context("--check")
+                self.assertIn(error, failure.exception.stderr)
+                self.assertIn(Path(path).stem, failure.exception.stderr)
+                file.write_bytes(original)
+        self.fake("ast-grep", "exit 0")
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.context("--check")
+        self.assertIn("missing import in map", failure.exception.stderr)
 
 
 if __name__ == "__main__":

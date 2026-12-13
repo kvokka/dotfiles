@@ -82,6 +82,8 @@ Record assumptions separately from observed discrepancies.
 - Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe.
   In `engineering/`, guide contributors by area to the relevant code, constraints, tests and operational
   evidence. Map ownership only where established.
+  For new and existing projects with a code navigation tool, link it in the agent map. Keep its index
+  and CI check in sync when moving files or changing conventions the tool reads.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
   agent map there. Keep the guide current and verify its examples against the task definitions.
   For binding guides kept outside the template paths, set the Git attribute `t3-rule` on each tracked

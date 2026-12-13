@@ -7,47 +7,23 @@ calls between workflows need separate inspection. Add --all for unabridged lists
 """
 
 import argparse
-import json
 import os
-import re
-import subprocess
 from collections import defaultdict
 from pathlib import Path
 
-WORKFLOWS = Path("homedir/dot_t3/workflows")
-BOOTSTRAP = Path("homedir/dot_claude/skills/project-bootstrap")
-SCOPE = (
-    "--",
-    WORKFLOWS,
+from t3_context_index import (
     BOOTSTRAP,
-    WORKFLOWS.parent / "claude-coder",
-    WORKFLOWS.parent / "codex-coder",
+    SCOPE,
+    WORKFLOWS,
+    check_map,
+    inventory,
+    kind,
+    modules,
+    review_links,
+    run,
+    short,
+    versions,
 )
-RULE = """id: modules
-language: JavaScript
-severity: hint
-rule:
-  any:
-    - kind: string
-      inside:
-        field: source
-        any:
-          - kind: import_statement
-          - kind: export_statement
-    - kind: string
-      inside:
-        kind: arguments
-        inside:
-          pattern: import($SOURCE)
-    - kind: export_statement
-"""
-
-
-def run(*cmd):
-    try:
-        return subprocess.check_output(cmd, text=True).rstrip()
-    except subprocess.CalledProcessError as error:
-        raise SystemExit(error.returncode) from error
 
 
 def files(root):
@@ -94,62 +70,15 @@ def environment():
     disk(WORKFLOWS, installed)
     disk(BOOTSTRAP, Path.home() / ".claude/skills/project-bootstrap")
     for label, root in [("Source", WORKFLOWS), ("Installed", installed)]:
-        versions = root / "lib/versions.mjs"
-        if versions.is_file():
-            for line in versions.read_text().splitlines():
-                if line.startswith("export const versions"):
-                    print(label, line.removeprefix("export const versions = "))
-    report("Entry points", sorted(p.name for p in WORKFLOWS.glob("*.mjs")))
+        if table := versions(root):
+            print(label, table)
+    report(
+        "Entry points",
+        sorted(p.name for p in WORKFLOWS.iterdir() if p.suffix in (".js", ".mjs")),
+    )
     print(
         "Checks  .github/workflows/t3-workflows.yaml  |  node --test homedir/dot_t3/workflows/lib/*.test.mjs"
     )
-
-
-def modules():
-    # Read syntax without executing a workflow or loading an installed module.
-    imports, exports = defaultdict(dict), defaultdict(dict)
-    matches = run(
-        "ast-grep", "scan", "--inline-rules", RULE, "--json=stream", WORKFLOWS
-    )
-    for row in matches.splitlines():
-        match = json.loads(row)
-        path = Path(match["file"]).relative_to(WORKFLOWS)
-        line = match["range"]["start"]["line"] + 1
-        text = match["text"]
-        if text.startswith("export"):
-            name = re.match(
-                r"export\s+(?:async\s+)?(?:const|function|class)\s+([$\w]+)", text
-            )
-            if name:
-                exports[path][name[1]] = line
-        elif text[1:].startswith(("./", "../")):
-            target = Path(os.path.normpath(path.parent / text[1:-1]))
-            imports[path][target] = min(line, imports[path].get(target, line))
-    return imports, exports
-
-
-def review_links(evidence, key=None):
-    record = WORKFLOWS / "reviews.md"
-    if not record.is_file():
-        print("Missing review record:", record)
-        return
-    for n, line in enumerate(record.read_text().splitlines(), 1):
-        row = re.match(r"\| ([^|]+) \| \[([^\]]+)\]", line)
-        if row and (
-            (key and key in line.casefold()) or any(f"]({p})" in line for p in evidence)
-        ):
-            print(f"reviews.md:{n} [{row[1]}] {row[2]}")
-
-
-def short(path):
-    return path.relative_to(WORKFLOWS) if path.is_relative_to(WORKFLOWS) else path
-
-
-def inventory():
-    raw = run(
-        "git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", *SCOPE
-    )
-    return {short(p): p for p in map(Path, raw.split("\0")[:-1]) if p.is_file()}
 
 
 def select(name, paths):
@@ -182,18 +111,6 @@ def changes(base):
     for status in sorted(set(delta.values())):
         print(status, ", ".join(str(p) for p in sorted(delta) if delta[p] == status))
     return set(delta)
-
-
-def kind(path):
-    if path.parts[0] == "homedir":
-        return "Bootstrap and profiles"
-    if ".test." in path.name:
-        return "Tests"
-    if path.suffix in (".mjs", ".js"):
-        return "Code"
-    if path.suffix == ".md":
-        return "Docs and prompts"
-    return "Scripts and configuration"
 
 
 def overview(paths, imports):
@@ -273,7 +190,7 @@ def describe(selected, imports, exports, paths):
 def references(paths, query):
     hits = {}
     for path, file in sorted(paths.items()):
-        if file.suffix not in (
+        if file.suffix not in [
             ".md",
             ".mjs",
             ".js",
@@ -282,7 +199,7 @@ def references(paths, query):
             ".toml",
             ".tmpl",
             ".json",
-        ):
+        ]:
             continue
         lines = [
             str(n)
@@ -341,6 +258,9 @@ if __name__ == "__main__":
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check", action="store_true", help="check the map against the checkout"
+    )
     mode.add_argument("term", nargs="?", help="module, export or literal text")
     mode.add_argument(
         "--map",
@@ -373,7 +293,9 @@ if __name__ == "__main__":
             "Run from the repository root with workflows and project-bootstrap checked out."
         )
     print("HEAD", run("git", "rev-parse", "--short", "HEAD"))
-    navigation = args.term or args.map or args.files or args.impact or args.since
+    navigation = (
+        args.check or args.term or args.map or args.files or args.impact or args.since
+    )
     if args.env or not navigation:
         environment()
     if not navigation:
@@ -387,7 +309,9 @@ if __name__ == "__main__":
         print(f"Paths relative to {WORKFLOWS} except homedir/.")
         paths = inventory()
         imports, exports = modules()
-        if args.map:
+        if args.check:
+            check_map(paths, imports)
+        elif args.map:
             overview(paths, imports)
         elif args.term:
             focus(args.term, imports, exports, paths)
