@@ -8,6 +8,10 @@
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
   "agent_buffer_font_size": 16.0,
+  "node": {
+    "path": "~/.config/zed/node",
+    "npm_path": "~/.local/share/mise/shims/npm",
+  },
   "git_panel": {
     "group_by": "staging"
   },

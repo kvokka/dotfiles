@@ -1,0 +1,10 @@
+#!/bin/sh
+# Zed's `node.path`: Zed runs its language servers with bun instead of node.
+# Zed checks `node --version` against its minimum node release, which bun does not answer.
+case "$1" in
+  -v | --version)
+    echo v24.99.0
+    exit 0
+    ;;
+esac
+exec bun "$@"
