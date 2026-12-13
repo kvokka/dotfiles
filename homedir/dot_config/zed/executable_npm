@@ -35,7 +35,10 @@ case $cmd in
   # `config list --json`: Zed reads only `before`, a release-date cutoff we do not set.
   config) echo '{}' ;;
   info) exec bun info "$@" --json ;;
-  install) exec bun add --exact "$@" ;;
+  install)
+    if [ $# -eq 0 ]; then exec bun install; else exec bun add --exact "$@"; fi
+    ;;
+  run-script) exec bun run "$@" ;;
   *)
     echo "zed npm shim: npm $cmd has no bun counterpart here" >&2
     exit 1

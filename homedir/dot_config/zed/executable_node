@@ -7,4 +7,4 @@ case "$1" in
     exit 0
     ;;
 esac
-exec bun "$@"
+exec bun --preload "${0%/*}/heap-stats.js" "$@"
