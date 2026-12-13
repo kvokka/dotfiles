@@ -37,8 +37,9 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Steering Agents
 
+- Give each agent only the instructions it needs. Select them by role, provider and task when building its brief. Keep shared profiles and prompts to rules every recipient needs. A heading or an “if this is your role” still sends the text to everyone. Check what each affected agent actually receives, including subagents.
 - An agent gets an instruction of what to do, not an argument for it: a workflow's prompt, a project's rules. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.
-- These hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `homedir/dot_t3/claude-coder/settings.json` and `homedir/dot_t3/codex-coder/modify_private_config.toml`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository.
+- These hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `homedir/dot_t3/claude-coder/settings.json.tmpl` and `homedir/dot_t3/codex-coder/modify_private_config.toml`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository.
 
 ## Subagents
 
@@ -92,7 +93,7 @@ This file holds the rules an agent must not miss and points to where the details
 Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~/.t3/README.md`: the server, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`), `homedir/dot_t3/workflows/README.md` (what the workflows share), and the `README.md` of `epic/`, `program/` and `review-loop/` next to it.
 
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
-- `homedir/dot_t3/claude-coder/settings.json` is strict JSON: Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
+- `homedir/dot_t3/claude-coder/settings.json.tmpl` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
 - The `writer` and `helper` subagents keep the same text in `homedir/dot_t3/claude-coder/plugin/agents/` and `homedir/dot_t3/codex-coder/agents/`. Default workflow roles live in `homedir/dot_t3/workflows/lib/sessions.mjs`.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain. See "Changing the workflows" in `homedir/dot_t3/workflows/README.md`.
 - The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.

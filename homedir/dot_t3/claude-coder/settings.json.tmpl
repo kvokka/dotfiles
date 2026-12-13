@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "claudeMdExcludes": [{{ joinPath .chezmoi.homeDir ".claude/CLAUDE.md" | toJson }}],
   "cleanupPeriodDays": 99999,
   "env": {
     "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|coder:helper)$",

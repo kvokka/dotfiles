@@ -26,6 +26,7 @@
 .t3/workflows/review-loop/faq.md
 # Keep local replacements, including links, even on a forced apply.
 {{ range $name, $digest := dict
+  ".t3/codex-coder/AGENTS.md" "324b1ee710967c8c450366d4514d967ae17e1d26d38f4fe84b9e7c18f02196e2"
   ".t3/workflows/lib/review-loop-brief.mjs" "2099e38b9d2872a0e308d3f02c7fc25457ef0ba6f6bd59e742139bf658c6f588"
   ".t3/workflows/review-loop/judge.md" "4596340a278ee5e00090880499dddceb468479fe145d3ba909f83b3b1ae4841b"
 }}

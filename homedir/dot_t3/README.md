@@ -45,6 +45,9 @@ work alone; the workflows run on them.
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
+  - The owner's chat instructions stay in `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Codex uses a separate
+    `CODEX_HOME` without an `AGENTS.md`. Claude shares the user's settings, so chezmoi renders the absolute path
+    of the user's file in `claudeMdExcludes`. Project instructions still reach the workflow and its subagents.
   - Claude's `permissions.deny` removes `Workflow` and `NotebookEdit` from the request by their bare names.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
     for a chat with the owner (`epic`, `grilling`, `project-bootstrap`, `review-loop`, and Claude's `council`) are
