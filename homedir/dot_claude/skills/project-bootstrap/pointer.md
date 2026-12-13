@@ -16,6 +16,7 @@
   Follow the [release and migration policy](engineering/rules-code.md#release-and-migration-policy).
 - Follow the applicable sections of the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules.
   <Check [owner decisions](engineering/decisions.md) and [assumptions](engineering/assumptions.md).>
+- Show user-visible changes [before and after](engineering/development.md#before-and-after) on synthetic data.
 - Check how the change affects readers. Before editing the README, [manual](docs/SUMMARY.md) or
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
   Check the `docs:check` result in CI.

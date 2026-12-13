@@ -79,6 +79,12 @@ background (`background: true`). Their caller checks their work before committin
 | `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
 | `coder:writer` | `writer` | Edit product documentation and shipped skills. |
 
+The main clients and coder profiles make the [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
+available on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
+once per host. Agents sharing a profile can see its description. Only the agent assigned to capture a
+comparison needs the skill instructions. When delegating to a helper, name the skill, revisions and scenario
+in its brief. Have it return the PNG paths and results.
+
 When a [page the writer owns](#who-edits-product-documentation) needs a change, call the writer before commit and CI.
 Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the
 user guide and reference, then verify the changed example. Report any mismatch.” The writer works in the same checkout.
@@ -120,12 +126,13 @@ the judgment behind recommendations remain the agent's responsibility.
    claude plugin marketplace add DietrichGebert/ponytail
    ```
 
-   Use `claude plugin list --json --available` to check installed and available plugins. If an existing
-   catalog lacks `writer-guard`, run `claude plugin marketplace update kvokka-harness-plugins`.
+   Use `claude plugin list --json --available` to check installed and available plugins. If the catalog
+   lacks a required plugin, run `claude plugin marketplace update kvokka-harness-plugins`.
    Install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`. Installation enables
    a plugin at user scope. Keep `writer-guard` off there so only the coder profile enables it.
 
    ```sh
+   claude plugin install before-after@kvokka-harness-plugins
    claude plugin install review-guard@kvokka-harness-plugins
    claude plugin install writer-guard@kvokka-harness-plugins
    claude plugin disable --scope user writer-guard@kvokka-harness-plugins
@@ -138,8 +145,10 @@ the judgment behind recommendations remain the agent's responsibility.
 
    ```sh
    codex plugin marketplace upgrade
+   codex plugin add before-after@kvokka-harness-plugins
    codex plugin add review-guard@kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade
+   CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add <name>@<marketplace>
    ```
 

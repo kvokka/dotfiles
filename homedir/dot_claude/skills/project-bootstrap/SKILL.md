@@ -84,6 +84,8 @@ Record assumptions separately from observed discrepancies.
   evidence. Map ownership only where established.
   For new and existing projects with a code navigation tool, link it in the agent map. Keep its index
   and CI check in sync when moving files or changing conventions the tool reads.
+  For new and existing projects, link the development guide's before-and-after examples from the agent map.
+  Adapt the capture and sharing instructions to the project's tools and publication policy.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the
   agent map there. Keep the guide current and verify its examples against the task definitions.
   For binding guides kept outside the template paths, set the Git attribute `t3-rule` on each tracked
