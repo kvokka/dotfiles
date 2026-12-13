@@ -1,0 +1,4 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* The apiKey of the text generator "custom"; T3 names the file after both, base64url. */ -}}
+{{- $key := includeTemplate "fnox-get" "MY_CLI_LLM_PROXY_API_KEY" -}}
+{{- if $key -}}{{ $key }}{{- else -}}{{ .chezmoi.stdin }}{{- end -}}

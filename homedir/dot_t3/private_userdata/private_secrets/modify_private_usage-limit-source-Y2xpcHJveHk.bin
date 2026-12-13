@@ -1,0 +1,4 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* The managementKey of the usage limit source "cliproxy"; T3 names the file after it, base64url. */ -}}
+{{- $key := includeTemplate "fnox-get" "MY_CLI_PROXY_MANAGEMENT_PASSWORD" -}}
+{{- if $key -}}{{ $key }}{{- else -}}{{ .chezmoi.stdin }}{{- end -}}
