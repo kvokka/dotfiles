@@ -2,8 +2,7 @@
 
 What holds for every task in every repository of <system>. These rules, [the overview](overview.md) and the topics
 of [`rules/`](rules/), each binding the work its line `When:` names, are written in the root, `<root>`, and read
-from there: no repository keeps a copy. <Under an epic they come in the task: these and the overview whole, a topic
-whole when the architect gives it to the task.>
+from there. Each repository uses the originals.
 
 ## Who owns what
 
@@ -28,8 +27,6 @@ whole when the architect gives it to the task.>
   taken from are simpler after it.
 - The boundary is one of responsibility, and it is settled before the place. A module of its own inside a
   repository is often enough; a repository of its own needs [more than that](#who-owns-what).
-- Whoever plans work across repositories looks for both, and gives the shared thing to its one owner in the plan
-  instead of a copy to each repository.
 
 ## A task and its repository
 
@@ -57,28 +54,21 @@ whole when the architect gives it to the task.>
 - A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
 - <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
   shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
-- <Changes to the root's own code or manual go through its task and gate as `root` in `epic.json`.
-  The epic architect edits only the shared rules, map, glossary and owner decisions.>
+- <Changes to the root's own code or manual go through its task and gate as `root` in `epic.json`.>
 
 ## Acceptance
 
 - For each behaviour, name the owning repository and its acceptance scenario. For instructions, say who
   must be able to do what and which steps or results change. Preserve the outcome the owner requested.
-  QA reports what it saw and never replaces an acceptance check.
+  QA observations cannot replace an acceptance check.
 
 ## Shared rules and documents
 
 - Keep shared engineering rules and the map in `engineering/system/` of the root. Link to them from each member.
 - [The overview](overview.md) maps repository areas and shared terms. Each repository's `AGENTS.md` maps its areas.
   The repository that owns a feature documents it in the same change. The provider documents an interface.
-  Assign a cross-repository guide to one repository and link to it from the others. Give that repository a
-  task even when only the guide changes. Its loop and writer own the text. Request changes from a neighbour
+  Each cross-repository guide has one owning repository. The others link to it and request changes
   through the same channel as an interface change.
-- A shared rule that every task needs is in this file. One that binds only work of a kind (secrets, the stand) is a
-  topic of `rules/`, with its line `When:`: a task carries the rules it comes under, and no more. A rule only the
-  root needs is in the root's own `engineering/`, not here.
-- This file and the overview go whole into every task, so a line in either costs every session its reading: they
-  hold what binds and the map, and the detail is in a topic or in the document of the repository that owns it.
 - A repository's own rules add detail inside the shared ones and never change what they decide.
 - Where two documents disagree, the report names both statements and the case in which they give different answers.
   A repository's document that contradicts a shared rule is the one corrected. Between two documents of equal
