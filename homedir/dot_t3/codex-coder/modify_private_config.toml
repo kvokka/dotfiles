@@ -37,6 +37,9 @@ max_depth = 2
 source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
+[plugins."review-guard@kvokka-harness-plugins"]
+enabled = true
+
 [plugins."dcg@kvokka-harness-plugins"]
 enabled = false
 

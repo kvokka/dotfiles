@@ -99,6 +99,13 @@ and `skills/<name>/SKILL.md` for the writer. The coder handles everything else, 
 `book.toml` and `engineering/`. The hook checks direct `Edit`, `Write` and `apply_patch` calls only. Shell
 commands and generators can write files without those calls. Use the edit tools and review the complete diff.
 
+### Review records
+
+The main clients and coder profiles enable `review-guard@kvokka-harness-plugins`. In a project with
+`.review-guard.json`, use `Read` or a single `cat <record>` before recommendations or edits in its areas.
+Each agent needs the current record. The hook checks delivery before direct edits. Shell writes and
+the judgment behind recommendations remain the agent's responsibility.
+
 ## Manual steps, once per machine
 
 1. **The text generator's API key and the management key of the usage limit source**: chezmoi writes them to
@@ -119,6 +126,7 @@ commands and generators can write files without those calls. Use the edit tools 
    a plugin at user scope. Keep `writer-guard` off there so only the coder profile enables it.
 
    ```sh
+   claude plugin install review-guard@kvokka-harness-plugins
    claude plugin install writer-guard@kvokka-harness-plugins
    claude plugin disable --scope user writer-guard@kvokka-harness-plugins
    claude plugin list
@@ -129,9 +137,13 @@ commands and generators can write files without those calls. Use the edit tools 
    install what `config.toml` enables and is missing:
 
    ```sh
+   codex plugin marketplace upgrade
+   codex plugin add review-guard@kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade
    CODEX_HOME=~/.t3/codex-coder codex plugin add <name>@<marketplace>
    ```
+
+   In main Codex, trust the installed review guard with `/hooks` after installation or updates.
 
 ## codex-coder: plugin hooks
 
