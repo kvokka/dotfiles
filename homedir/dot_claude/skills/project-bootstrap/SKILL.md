@@ -88,6 +88,7 @@ Record assumptions separately from observed discrepancies.
   For new and existing projects, link the development guide's before-and-after examples from the agent map.
   Adapt the capture and sharing instructions to the project's tools and publication policy. Identify who
   checks a comparison, who publishes it and how the pair and its revisions reach the PR and the owner.
+  Keep the skill and delegation steps in the guide for the person or agent taking the captures.
   Link the [owner question guidance](development.md#questions-to-the-owner) from the agent map too.
   Keep the details in the guide for whoever needs to ask.
   Keep commands, filters and budgets in one [development guide](development.md). Point rules and the

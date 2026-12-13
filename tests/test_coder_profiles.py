@@ -61,6 +61,8 @@ class CoderProfile(unittest.TestCase):
             self.assertEqual(body, instructions)
             self.assertEqual(tomllib.loads(codex)["developer_instructions"], instructions)
             self.assertEqual("  - docs-writing" in metadata, role == "writer")
+            self.assertNotIn("before-after", claude)
+            self.assertNotIn("before-after", codex)
 
         # Render Codex first, with no Claude skills in either the source or the home.
         for app in ("agents", "claude"):
@@ -71,16 +73,21 @@ class CoderProfile(unittest.TestCase):
 
     def test_chat_and_workflow_plugins(self):
         plugins = ("before-after@kvokka-harness-plugins", "review-guard@kvokka-harness-plugins")
+        capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
             for plugin in plugins:
                 self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
         for scope in ("dot_codex", "dot_t3/codex-coder"):
             config = self.templates / scope / "modify_private_config.toml"
             profile = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
             for plugin in plugins:
                 self.assertTrue(profile["plugins"][plugin]["enabled"])
+            for skill in profile.get("skills", {}).get("config", []):
+                if skill.get("name") in ("before-after", capture):
+                    self.assertTrue(skill["enabled"])
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
     def test_review_guard_scope(self):
