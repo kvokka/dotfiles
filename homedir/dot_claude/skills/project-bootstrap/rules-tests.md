@@ -3,7 +3,7 @@
 ## What to run, and when
 
 - While working, run only [filtered unit and acceptance tests](development.md#tasks) affected by your change.
-  Use the gate's build and runner. Reject empty filters. Run documentation checks between sessions.
+  Use the gate's build and runner. Reject empty filters. Run the documentation checks once inside the gate.
 - Only the workflow and hosted CI run full suites, lint and the gate. Never delegate these to another agent.
   The reviewer reads the logs and the next coder addresses failures.
 - Run end-to-end tests outside the session on a running stand only when the owner asks.
@@ -80,8 +80,9 @@
 
 <Live models, demos, load tests.>
 
-- They run when the owner's request names them, and only the part it names, however large the change. A report may
-  say that a change deserves one. The one exception is a scenario you edited: run that one alone.
+- Paid, live, load and other expensive scenarios require an explicit owner request, even after an edit.
+  Stay within the named scope and budget. Use doubles for local checks. A request through `checks`
+  or a subagent needs the same authorization.
 - An expensive run does not move into the gate, and a test of the gate is not made slow to cover what an expensive
   run covers.
 - <`<frozen directories>` change only on the owner's request. A change that breaks one is reported, not repaired

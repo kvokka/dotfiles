@@ -75,7 +75,7 @@ background (`background: true`). Their caller checks their work before committin
 
 When a [page the writer owns](#who-edits-product-documentation) needs a change, call the writer before commit and CI.
 Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the
-user guide and reference, then build the book. Report any mismatch.” The writer works in the same checkout.
+user guide and reference, then verify the changed example. Report any mismatch.” The writer works in the same checkout.
 Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.
 
 Claude preloads `docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/`

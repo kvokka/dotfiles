@@ -294,7 +294,9 @@ the environment it runs in. No secret is written to a log. Logs an agent reads r
   there.
 - An agent adds the line of the inventory and the code that reads the key; the owner puts the value in by that
   line's instruction. Until then the gate fails and names the key and the instruction: the work waits for the
-  owner, and no placeholder value is invented.
+  owner, and no placeholder value is invented. For the first apply, give the owner the reviewed
+  infrastructure commit with the inventory and setup guide while this failure is visible. Resume
+  verification on the owner's encrypted-value commit. Merge only after the full gate passes.
 - Each consumer decrypts for itself, and the check of the store needs no private key. It is a guard of the git hook:
   every value is encrypted, every key of the store has its line in the inventory, each file is encrypted to exactly
   the recipients `.sops.yaml` declares, no decrypted copy lies in the tree. It warns 30 days before a value must be

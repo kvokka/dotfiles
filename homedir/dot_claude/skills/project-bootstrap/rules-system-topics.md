@@ -15,6 +15,12 @@ When: work on a check, a CI workflow or a commit hook that more than one reposit
 
 - A check that has to give the same answer in several repositories lives once, in the root. Each repository calls
   it there and holds no copy, and no workflow restates its rule.
+- A member runs shared checks from `EPIC_ROOT`. Verify that `git -C "$EPIC_ROOT" rev-parse HEAD`
+  equals `EPIC_ROOT_SHA` before use. An epic supplies a temporary checkout of the wave's root commit
+  to the member's fixer and CI. Never infer it from the member's Git directory.
+- For hosted CI, pass that full SHA as a required input or pin it in the reviewed member change.
+  Publish the root commit first. Fetch it into a separate checkout, set the same variables and fail
+  if it cannot be fetched or verified. Record the SHA with the result.
 - What differs between repositories is an input of the check. A call that gives none fails: it does not skip.
 - A repository holds the workflows it runs and calls no workflow of another repository.
 ```
@@ -124,7 +130,9 @@ When: work on how the system is brought up whole, on its stand, or on what a ser
   rely on it: it asks for what is not built, and waits for it.
 - A stand is made for one run and goes with it. Its caller names it (<`EPIC_ID`>), and everything it creates
   carries that name (the ports, the processes, the data), so two stands run at once and neither meets the other.
-  Taking it down removes all of it.
+  Keep stable resource identifiers and private connection details under `EPIC_STATE` for the next
+  process. Stop from the start commit with those identifiers. Repeated stops after partial startup
+  succeed only once all resources of that ID are gone. Test that a neighbouring ID remains intact.
 - The command returns when the system answers from outside (a health check, the first page), not when its own steps
   have returned. The wait has a limit; reaching it fails the command, which names what did not answer.
 - Reserve <exit 75> in <`stack-build`, `stack-up` and `stack-e2e`> for a missing prerequisite outside the system

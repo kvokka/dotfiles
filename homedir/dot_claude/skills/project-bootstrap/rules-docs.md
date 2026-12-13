@@ -51,13 +51,15 @@ see the result, what persists and how to recover from a likely error. Use dispos
 test limits. Claim support only where verified. In engineering guides, link each guarantee to its test
 or identify the gap.
 
-CI runs the [documentation checks](development.md#tasks). Extend them with each new source of instructions.
+The writer checks the affected reader path and examples on disposable data within the test budget.
+Leave lint, full suites and the complete documentation check to the external gate.
+CI runs the [documentation checks](development.md#tasks) once. Extend them with each new source of instructions.
 With the first book, pin mdBook and make the checks build the book and verify the rendered links and anchors, including
 links from the landing page. Keep required PR and release checks. When distributing a book
 or archive, explicitly select the public files and their dependencies. Verify the contents, links and examples
 from the delivered artifact without relying on the checkout.
 
-The reviewer independently follows the changed scenario. For missing or misleading guidance, cite the step,
+The reviewer traces the changed scenario using the diff and recorded evidence without running checks. For missing or misleading guidance, cite the step,
 observed result and consequence for the reader. Style preferences do not affect the review score.
 
 ## Planning
