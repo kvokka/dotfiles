@@ -126,16 +126,21 @@ the judgment behind recommendations remain the agent's responsibility.
    claude plugin marketplace add DietrichGebert/ponytail
    ```
 
-   Use `claude plugin list --json --available` to check installed and available plugins. If the catalog
-   lacks a required plugin, run `claude plugin marketplace update kvokka-harness-plugins`.
-   Install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`. Installation enables
-   a plugin at user scope, even with `--settings`. Run these commands only when shared installation
-   is intended. Keep `writer-guard` off there so only the coder profile enables it.
+   Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
+   catalog and install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`.
+   Install `before-after` and `review-guard` once at user scope. Both the main client and
+   `claude-coder` enable them. T3's `--settings` selects a profile within that installation.
 
    ```sh
-   claude plugin install before-after@kvokka-harness-plugins
-   claude plugin install review-guard@kvokka-harness-plugins
-   claude plugin install writer-guard@kvokka-harness-plugins
+   claude plugin marketplace update kvokka-harness-plugins
+   claude plugin install --scope user before-after@kvokka-harness-plugins
+   claude plugin install --scope user review-guard@kvokka-harness-plugins
+   ```
+
+   Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
+
+   ```sh
+   claude plugin install --scope user writer-guard@kvokka-harness-plugins
    claude plugin disable --scope user writer-guard@kvokka-harness-plugins
    ```
 
@@ -158,16 +163,18 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Run Claude with T3's settings and inline agents. Check that the list shows each plugin enabled.
-Look for `helper` and `writer` under `coder`, the `review-guard` hooks and the `before-after` skill.
+Check both Claude profiles. Expect `before-after` and `review-guard` enabled in each and
+`writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
+`coder:writer`, the review hooks and the capture skill in the component inventories.
 
 ```sh
 (
+  claude plugin list --json
   set -- --settings "$HOME/.t3/claude-coder/settings.json" --plugin-dir "$HOME/.t3/claude-coder/plugin"
   claude "$@" plugin list --json
   claude "$@" plugin details coder
-  claude "$@" plugin details review-guard
   claude "$@" plugin details before-after
+  claude "$@" plugin details review-guard
 )
 ```
 
