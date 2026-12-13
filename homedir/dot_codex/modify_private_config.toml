@@ -60,6 +60,13 @@ max_threads = 15
 max_depth = 2
 job_max_runtime_seconds = 1800
 
+[marketplaces.kvokka-harness-plugins]
+source_type = "git"
+source = "https://github.com/kvokka/kvokka-harness-plugins.git"
+
+[plugins."review-guard@kvokka-harness-plugins"]
+enabled = true
+
 [marketplaces."loop-manager"]
 source_type = "git"
 source = "https://github.com/kvokka/loop-manager.git"

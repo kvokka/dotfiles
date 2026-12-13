@@ -29,6 +29,7 @@ their identifiers, wording and links. Report unclear status to the owner. Never 
 ## Read and ask
 
 Read `AGENTS.md`, `CLAUDE.md`, their imports, existing decisions, documentation, code, tools and CI.
+Before recommending changes or editing, check any relevant review record against the current code and tests.
 Trace which files each client loads automatically, including for subagents. Look for an
 `epic.json` here or in a neighbouring checkout that names this repository. Bootstrap a system from its root,
 using one set of answers for the root and all members. A member joining later gets its own run.
@@ -89,11 +90,19 @@ Record assumptions separately from observed discrepancies.
   Use regular files within the Git root.
   Put lasting owner choices in `engineering/decisions.md`. Separate assumptions and open questions in
   `engineering/assumptions.md`. Create either record only when it has entries.
+  In new and existing projects, keep reasoned rejections with the area they cover. Reuse the project's
+  review record or create one on the first such finding. Link it in the area map. Record the rejected
+  change, outcome (disproved or trade-off), reason, evidence link and what would warrant reopening.
+  Keep unfinished work open and owner decisions separate. Add a focused test for a checkable invariant.
+  Where the project uses `review-guard`, set `record` in `.review-guard.json` to the record's relative
+  path and `areas` to the paths it covers. Preserve existing coverage and test it after moves.
 - Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code.md#commit-hooks).
 - For a new product, start with `PRD.md` in the root. Capture the owner's goal, audience, scope, exclusions and
   checkable outcomes. Mark guesses as assumptions. Use it as the program's `goal` until completion. For a
   project already under way, preserve the goal and plan of any unfinished program. Use `engineering/roadmap.md`
   unless `epic.json` names a different `roadmap`. Apply that path throughout the templates.
+  Commit the goal file in the chosen base. Its first heading names the program's own GitHub issue.
+  Check that the plan has a separate root-relative path, including when adopting an existing plan.
   Follow [the retirement rule](rules-docs.md#planning) when consolidating requirements. Never publish planned
   features as working instructions.
 - For a cloud product, put `secrets/<scope>/inventory.toml` in the infrastructure repository. Use one scope
@@ -154,6 +163,9 @@ the sibling lookup.
 Create or update `epic.json`. Write `repos` as a JSON object keyed by the repository names in the map.
 Each key names the repository in plans and requests. Give it a relative `path` and its area as `about`.
 Resolve paths from the root's main checkout, even when editing the map in a linked worktree.
+For each member that runs shared checks, list the root files and directories its gate uses in
+`sharedChecks`, including imported scripts and configuration. Use literal root-relative paths without
+wildcards or trailing slashes. Omit the field otherwise. [Exercise every consumer](gates.md#shared-checks).
 Use strings for `about` and the optional `roadmap` path. An optional `coder` needs string `instanceId` and
 `model` fields. Its optional `options` array holds objects with a string `id` and a string or boolean `value`.
 Include `root` at exactly `.`. Use distinct Git roots and folder names. Use lowercase letters, digits,
@@ -165,7 +177,7 @@ Check names after uppercasing and changing hyphens to underscores. Both `api-v2`
 {
   "repos": {
     "root": { "path": ".", "about": "Shared checks and manual" },
-    "worker": { "path": "../worker", "about": "Job execution" }
+    "worker": { "path": "../worker", "about": "Job execution", "sharedChecks": ["checks/jobs"] }
   }
 }
 ```
@@ -174,7 +186,9 @@ Check names after uppercasing and changing hyphens to underscores. Both `api-v2`
 
 Check what each affected agent receives after imports and delegation. Verify both that the intended agent
 gets its instructions and that other roles and clients do not. Include the shared system rules and selected
-topics when checking a system. Preserve the project's own constraints when moving misplaced instructions.
+topics when checking a system. With a different rule on the main branch, verify that a writer or helper
+with a fresh brief finds the assigned root path, commit and applicable files even in a linked worktree.
+Preserve the project's own constraints when moving misplaced instructions.
 
 Follow [the reader's path](rules-docs.md#verification). Remove stale links and placeholders. Verify the
 documentation checks from a clean checkout as the setup guide describes. Use the external CI log to show that the full gate
@@ -188,7 +202,8 @@ Commit by the project's branch flow, one change per repository.
 Run the [selected base check](gates.md#check-the-selected-base) on the committed worktrees.
 For a system pass the agreed names to `--system` (for example `--system root,worker`) to check the route,
 map, shared rules and overview at the selected commit.
-Report the route, project paths, working HEADs, selected commits and differences. A change on a
-feature branch needs to reach the selected base in every repository.
+Report the route, project paths, working HEADs, selected commits and differences. For a continuing
+program pass `--program <id>`, its original base and its issue URL on GitHub. New members join
+from that base. Make sure each intended change reaches the selected commit in its repository.
 Separately [check T3 registration](gates.md#check-the-launch-environment) on the machine that will run
 the workflows. Report missing projects or unavailable access as blockers to launching there.

@@ -8,6 +8,8 @@
 ## Where to start
 
 - <Area of the product and the entry point to read before changing it.>
+- <Before recommendations or edits in this area, read its [review record](engineering/reviews.md).
+  Reopen only with new evidence. Report regressions and pass relevant entries to delegates.>
 - See [development](engineering/development.md) for the stack, tasks, test filters and CI evidence.
   Follow the [release and migration policy](engineering/rules-code.md#release-and-migration-policy).
 - Follow the applicable sections of the [code](engineering/rules-code.md) and [test](engineering/rules-tests.md) rules.
@@ -16,8 +18,9 @@
   [shipped skills](skills/), follow the [writer rules](engineering/rules-docs.md#editing).
   Check the `docs:check` result in CI.
 - <Always read `engineering/system/overview.md` and `engineering/system/rules.md` in the system root.
-  Read the topics in `engineering/system/rules/` whose `When:` applies. Use the supplied texts, linked
-  snapshots and pinned root revision when provided. Otherwise find the sibling root at
+  Read the topics in `engineering/system/rules/` whose `When:` applies. In a run with a pinned root,
+  use its texts, snapshots and commit. Ask the caller for any missing source.
+  Only outside such a run, find the sibling root at
   `"$(git rev-parse --path-format=absolute --git-common-dir)/../../<root>"`.
   Change only this repository. Request work from a neighbour through its owner.>
 

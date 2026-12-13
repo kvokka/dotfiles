@@ -37,6 +37,8 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Steering Agents
 
+- Before recommending or making changes to workflows or project-bootstrap, read [the review record](homedir/dot_t3/workflows/reviews.md) with `Read` or `cat homedir/dot_t3/workflows/reviews.md`. Give relevant entries to reviewers and implementers. Record a reasoned rejection there with evidence and a condition for reopening it.
+
 - When the owner asks to apply a new instruction, apply it to both the [workflows](homedir/dot_t3/workflows/) and [project-bootstrap](homedir/dot_claude/skills/project-bootstrap/) in the same change. Check the skill and its templates for both new and existing projects.
 - Give each agent only the instructions it needs. Select them by role, provider and task when building its brief. Keep shared profiles and prompts to rules every recipient needs. A heading or an “if this is your role” still sends the text to everyone. Check what each affected agent actually receives, including subagents.
 - An agent gets an instruction of what to do, not an argument for it: a workflow's prompt, a project's rules. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.

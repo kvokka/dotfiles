@@ -15,15 +15,17 @@ When: work on a check, a CI workflow or a commit hook that more than one reposit
 
 - A check that has to give the same answer in several repositories lives once, in the root. Each repository calls
   it there and holds no copy, and no workflow restates its rule.
-- A member runs shared checks from `EPIC_ROOT`. Verify that `git -C "$EPIC_ROOT" rev-parse HEAD`
-  equals `EPIC_ROOT_SHA` before use. The loop supplies a temporary checkout of the root commit
+- Keep each consumer's `sharedChecks` in the root's `epic.json` in sync with every shared input it uses.
+- A member runs shared checks from `EPIC_ROOT`. Before and after each phase require a clean index and
+  worktree including untracked files, with HEAD at `EPIC_ROOT_SHA`. A failed check invalidates the result.
+  The loop supplies a temporary checkout of the root commit
   to the member's fixer, fix commit hooks, CI and requested checks. An epic selects it for each wave.
   Never infer the root revision from the member's Git directory.
   In a Git hook run Git commands for the root in a subshell after `unset $(git rev-parse --local-env-vars)`
   so the member's index and worktree variables cannot redirect them.
-- For hosted CI, pass that full SHA as a required input or pin it in the reviewed member change.
-  Publish the root commit first. Fetch it into a separate checkout, set the same variables and fail
-  if it cannot be fetched or verified. Record the SHA with the result.
+- Queue hosted CI with the exact member and root SHAs. Publish the root commit first. Fetch it by SHA
+  into a separate checkout and set the same variables. Fail on missing or mismatched inputs.
+  Record both SHAs with the result. Never resolve a moving branch at job start.
 - What differs between repositories is an input of the check. A call that gives none fails: it does not skip.
 - A repository holds the workflows it runs and calls no workflow of another repository.
 ```

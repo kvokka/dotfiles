@@ -63,7 +63,8 @@ For missing or misleading guidance, cite the step, observed result and consequen
 
 ## Planning
 
-Keep only current work in `engineering/roadmap.md`. Link from the plan to the goal and to binding decisions
+Keep only current work in `engineering/roadmap.md`. Use a regular file under the root, separate from
+the goal and configuration files, with no symlinks in its path. Link to the goal and binding decisions
 in `engineering/decisions.md`. Remove completed work and expired directions. Git and issues keep history.
 
 A root `PRD.md` is temporary input. Preserve it and the plan for the program architect through interruptions,

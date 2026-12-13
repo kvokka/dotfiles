@@ -44,7 +44,7 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(homedir/(\.chezmoitemplates/session\.md|dot_claude/CLAUDE\.md\.tmpl|dot_codex/AGENTS\.md\.tmpl|dot_t3/(claude|codex)-coder/.*)|tests/test_coder_profiles\.py)$
+        files: ^(AGENTS\.md|\.review-guard\.json|homedir/(\.chezmoitemplates/session\.md|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml)|dot_t3/((claude|codex)-coder/.*|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
         pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
@@ -58,4 +58,4 @@ repos:
         name: a test names no live repository (AGENTS.md, "Verification"); its own are o/<name>, in a temporary folder
         language: pygrep
         entry: proj/work|\.dotfiles|umum-ai|kvokka/|github\.com/(?!o/)
-        files: \.test\.mjs$
+        files: \.test\.mjs$|^homedir/dot_t3/workflows/trial/.*\.(mjs|py)$
