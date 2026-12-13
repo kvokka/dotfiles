@@ -6,3 +6,7 @@ free-form comment. Ask only when a decision is needed.
 
 Check the provider's catalog before suggesting or selecting a model. Use only the latest available release of each
 family. For substantial coding with Codex, use Astra at high reasoning effort. Sol and Terra are separate families.
+
+In a chat with the owner, a report on a commit, a push or a pull request gives its link and only what went wrong: a
+test, hook or check that failed or was skipped, a step left undone. What passed, was pushed or is still running is the
+default and goes unsaid. A workflow's result still reports in full what its prompt asks for.
