@@ -23,9 +23,10 @@ have their own, [`workflows/README.md`](workflows/README.md).
 ## The server
 
 - **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
-  `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773, and a client pairs with `t3 pair`. `fnox exec`
-  gives the server and every agent it starts the secrets of the fnox profile, so a new secret reaches them after
-  `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
+  `fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan`; compose publishes 3773,
+  and a client pairs with `t3 pair`. `fnox exec` gives the server and every agent it starts the secrets of the fnox
+  profile, so a new secret reaches them after `pitchfork restart t3`. `env` hands the server the key file again,
+  which `fnox exec` keeps from the command it runs and the workflows encrypt a run's settings to. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
   which stops the agent turns under way. A restart also retires every unfinished run of a workflow version the files
   no longer define ("Changing the workflows" in `workflows/README.md`).
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
