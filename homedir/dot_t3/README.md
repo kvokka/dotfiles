@@ -38,7 +38,8 @@ have their own, [`workflows/README.md`](workflows/README.md).
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `dcg`. It judges a
+- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `dcg`, `decision-form` and
+  `grill-me-gently`. Those two put questions to a person in a form, so only the main clients enable them. `dcg` judges a
   command by its words, so it can block a session from cleaning up its own files and containers or writing about
   a deletion. An unattended session has no one to ask. `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
   subagent's worktree goes to `~/.t3/worktrees/<repository>/`, with a copy-on-write clone of the cargo `target/` of
@@ -203,6 +204,12 @@ and nowhere else.
    claude plugin install --scope user read-guard@kvokka-harness-plugins
    ```
 
+   Only the main client needs `grill-me-gently`; Claude installs `decision-form` with it.
+
+   ```sh
+   claude plugin install --scope user grill-me-gently@kvokka-harness-plugins
+   ```
+
    Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
 
    ```sh
@@ -220,7 +227,8 @@ and nowhere else.
    ```
 
    For main Codex, run the same commands without the `CODEX_HOME` override and approve the hooks of
-   `read-guard` in `/hooks` after installation or updates.
+   `read-guard` in `/hooks` after installation or updates. Main Codex also needs `decision-form` and
+   `grill-me-gently`: Codex installs no plugin for another, so add both.
 
 ## Check the coder profiles
 
