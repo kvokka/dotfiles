@@ -83,6 +83,11 @@ enabled = false
 name = "review-loop"
 enabled = false
 
+# T3's guide to writing workflows lies in ~/.agents/skills outside chezmoi: a session of a workflow writes none.
+[[skills.config]]
+name = "t3-workflows"
+enabled = false
+
 # T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
 # MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
 [[hooks.PreToolUse]]

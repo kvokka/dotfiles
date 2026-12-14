@@ -52,7 +52,8 @@ work alone; the workflows run on them.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
     for a chat with the owner (`epic`, `grilling`, `project-bootstrap`, `review-loop`, and Claude's `council`) are
     off in the profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a
-    prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers.
+    prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers. Codex's list also turns
+    off `t3-workflows`, a skill for writing workflows that lies in `~/.agents/skills` outside chezmoi.
   - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
     terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
@@ -62,11 +63,18 @@ work alone; the workflows run on them.
 - **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
   Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
   and [hand off to CI](workflows/review-loop/README.md#a-round).
+- **Short sessions are the owner's choice.** A long session costs more than a new one: Claude's cache expires
+  while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
+  charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
+  and an epic a new session for each phase of a seam, instead of resuming one that waited. The loop's brief gives
+  each provider its number (`workflows/review-loop/codex.md`, `claude.md`).
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
-- **Ponytail** runs for the coder and the subagents that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each
-  profile). The writer and the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+- **Ponytail** runs in every main session of the profiles, whatever its role: its `SessionStart` hook reaches the
+  reviewer, the architect, the scouts, QA and the summarizer as it does the coder. Of the subagents it runs for
+  those that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each profile). The writer and the read-only search
+  agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
 
 ### Subagents
 

@@ -49,7 +49,7 @@ Library/**
 # Codex follows these links from .agents/skills even where Claude settings are skipped.
 !.claude
 !.claude/skills
-{{ range list "epic" "project-bootstrap" "review-loop" }}
+{{ range list "epic" "grilling" "project-bootstrap" "review-loop" }}
 !.claude/skills/{{ . }}
 !.claude/skills/{{ . }}/**
 {{ end }}
