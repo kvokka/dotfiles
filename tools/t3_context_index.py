@@ -100,7 +100,7 @@ def review_links(evidence, key=None, *, check=False):
         if check:
             if (
                 line.startswith("|")
-                and not re.match(r"\|\s*(Outcome\s*\||:?-+)", line)
+                and not re.match(r"\|\s*((Outcome|Decision)\s*\||:?-+)", line)
                 and not row
             ):
                 raise SystemExit(f"{record}:{n} cannot index this decision")
