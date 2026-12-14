@@ -40,7 +40,7 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."review-guard@kvokka-harness-plugins"]
+[plugins."read-guard@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."dcg@kvokka-harness-plugins"]
@@ -81,6 +81,11 @@ enabled = false
 
 [[skills.config]]
 name = "review-loop"
+enabled = false
+
+# T3's guide to writing workflows lies in ~/.agents/skills outside chezmoi: a session of a workflow writes none.
+[[skills.config]]
+name = "t3-workflows"
 enabled = false
 
 # T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The

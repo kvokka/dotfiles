@@ -36,12 +36,9 @@ Only the writer edits the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`,
 The coder edits all other paths, including nested chapters such as `docs/how-to/export/csv.md`,
 engineering guides, examples, checks and book settings. The coder maintains and runs generators.
 
-When those pages need changes, call the native writer with `docs-writing` in the same worktree.
-Give it the audience, changed scenario, evidence and relevant diff.
-With `.writer-guard` at the Git root the named role is required. Otherwise a separate native subagent
-with that skill can fill a missing role.
-Report a missing prerequisite and leave the pages to the writer. The coder waits, checks the result against
-the implementation, returns corrections to the writer and commits before CI.
+The writer is the native writer role (Claude `coder:writer`, Codex `writer`) working with `docs-writing`.
+<With `.writer-guard` at the Git root only that named role edits the writer's pages.> Otherwise a separate
+native subagent with that skill can fill a missing role.
 
 ## Verification
 
@@ -51,8 +48,6 @@ see the result, what persists and how to recover from a likely error. Use dispos
 test limits. Claim support only where verified. In engineering guides, link each guarantee to its test
 or identify the gap.
 
-The writer checks the affected reader path and examples on disposable data within the test budget.
-Leave lint, full suites and the complete documentation check to the external gate.
 CI runs the [documentation checks](development.md#tasks) once. Extend them with each new source of instructions.
 With the first book, pin mdBook. Check the source chapters against the table of contents, build the
 book and verify the rendered links and anchors, including links from the landing page.
@@ -68,21 +63,9 @@ Keep only current work in `engineering/roadmap.md`. Use a regular non-executable
 separate from the goal, configuration and manual, with no symlinks in its path. Link to the goal and binding decisions
 in `engineering/decisions.md`. Remove completed work and expired directions. Git and issues keep history.
 
-A root `PRD.md` is temporary input. Preserve it and the plan for the program architect through interruptions,
-retries and partial builds. As work lands, document what readers can do in the owning repository and cover
-behaviour with acceptance tests. Code, scripts, CI and published instructions need review in that repository's
-loop, even when planning uncovers the work. Keep no parallel specification.
-
-Before retirement, compare the goal at the original base with the final input. Trace every criterion
-to the merged work or cite the owner's decision to remove or narrow it. Missing tests or reader instructions leave work
-open. Keep unresolved questions in `engineering/assumptions.md` and lasting owner choices in the decision record.
-Report the repository, file and line that support each criterion on the merged program branch.
-
-For a root `PRD.md` goal, the owning loops remove public pointers first. The program architect removes
-the PRD and internal pointers at completion, clears this program from the plan and cites the full parent
-commit of the removal. Leave unrelated work and other goals intact. If a retry reveals unfinished work,
-restore the PRD and its roadmap link before planning more work. Outside a program, apply the same coverage
-check before retiring a completed brief within scope.
+<A root `PRD.md` holds the goal while its work is under way. It is no specification: as work lands, document
+what readers can do in the owning repository and cover behaviour with acceptance tests. Before the file is
+removed, trace every criterion to merged work or to the owner's decision that removed or narrowed it.>
 
 ## Measurements and experiments
 

@@ -52,7 +52,8 @@ work alone; the workflows run on them.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
     for a chat with the owner (`epic`, `grilling`, `project-bootstrap`, `review-loop`, and Claude's `council`) are
     off in the profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a
-    prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers.
+    prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers. Codex's list also turns
+    off `t3-workflows`, a skill for writing workflows that lies in `~/.agents/skills` outside chezmoi.
   - Claude's Code Mode refuses a session T3 starts (T3 names itself as the entrypoint, and Code Mode knows the
     terminal, `claude -p` and the Agent SDK alone), so the profile does not ask for it.
 - **`claude-coder/settings.json` is strict JSON:** Claude drops a `--settings` file it cannot parse whole (a trailing
@@ -62,11 +63,30 @@ work alone; the workflows run on them.
 - **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
   Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
   and [hand off to CI](workflows/review-loop/README.md#a-round).
+- **The limits are the plugin's, by the owner's choice.** Both numbers are the defaults of `context-budget`: the
+  profiles set no `CONTEXT_BUDGET_*` variable. For Codex the warning comes after the 272k where its price
+  doubles. The owner accepts that gap. Take the plugin's values, propose no lower limit for Codex and do not
+  ask the owner about it.
+- **Short sessions are the owner's choice.** A long session costs more than a new one: Claude's cache expires
+  while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
+  charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
+  and an epic a new session for each phase of a seam, instead of resuming one that waited. The loop's brief gives
+  each provider its number (`workflows/review-loop/codex.md`, `claude.md`).
+- **No profile names a language.** A session of a workflow writes English for other agents and the owner's
+  language only where its brief says so: [the owner's language](#the-owners-language) gives the
+  owner's reasons. `claude-coder/settings.json` therefore holds `"language": ""`. Without the key a session takes
+  the `language` of the user's settings, the language of the owner's chat, and Claude then writes every reply in
+  it. Codex has no such setting. Do not set a language for a profile or a role.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
-- **Ponytail** runs for the coder and the subagents that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each
-  profile). The writer and the read-only search agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+- **Ponytail** runs in every main session of the profiles, whatever its role: its `SessionStart` hook reaches the
+  reviewer, the architect, the scouts, QA and the summarizer as it does the coder. Of the subagents it runs for
+  those that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each profile). The writer and the read-only search
+  agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+- **Ponytail for every role is the owner's choice.** The roles that write no code keep it. A second pair of
+  profiles without ponytail is rejected: it adds two provider instances and their settings to maintain, only
+  to spare those sessions the hook's text. Propose neither that pair nor removing ponytail from a role.
 
 ### Subagents
 
@@ -108,12 +128,54 @@ and `skills/<name>/SKILL.md` for the writer. The coder handles everything else, 
 `book.toml` and `engineering/`. The hook checks direct `Edit`, `Write` and `apply_patch` calls only. Shell
 commands and generators can write files without those calls. Use the edit tools and review the complete diff.
 
-### Review records
+### Read before an edit
 
-The main clients and coder profiles enable `review-guard@kvokka-harness-plugins`. In a project with
-`.review-guard.json`, use `Read` or a single `cat <record>` before recommendations or edits in its areas.
-Each agent needs the current record. The hook checks delivery before direct edits. Shell writes and
-the judgment behind recommendations remain the agent's responsibility.
+The main clients and coder profiles enable `read-guard@kvokka-harness-plugins`. A rule names a file and the
+paths it covers. The hook refuses an agent's direct `Edit`, `Write` or `apply_patch` call on those paths until
+that agent has received the file's current text through `Read` or a single `cat <file>`. A project commits its
+rules as `.read-guard.json` at its Git root. A profile adds rules for every project with a file named in
+`READ_GUARD_CONFIG`. For both forms, see the
+[plugin's README](https://github.com/kvokka/kvokka-harness-plugins/blob/main/plugins/read-guard/README.md).
+
+The rule of this repository requires [the review record](workflows/reviews.md) before edits to the workflows
+and project-bootstrap. The hook checks delivery before direct edits. Shell writes and the judgment behind
+recommendations remain the agent's responsibility.
+
+## The owner's language
+
+The language belongs to the reader of a text, not to the provider that writes it. A session of a workflow writes
+in the owner's language only what the owner reads as the agent wrote it:
+
+| Text | Prompt |
+| --- | --- |
+| The summary of a loop and of an epic (`done`, `owner`, `details`) | [review-loop/summary.md](workflows/review-loop/summary.md), [epic/summary.md](workflows/epic/summary.md) |
+| A program architect's `note` | [program/milestone.md](workflows/program/milestone.md) |
+| Every `question` of a coder or an architect | [lib/question.md](workflows/lib/question.md) |
+| The `decisions` a plan leaves to the owner | [epic/architect.md](workflows/epic/architect.md), [program/milestone.md](workflows/program/milestone.md) |
+| QA's `report` | [program/qa.md](workflows/program/qa.md) |
+
+Everything else is in English, whatever language the task is in: reports, reviews and their findings, digests,
+plans, tasks, criteria, requests between repositories and the lines of QA's checks. That includes what the owner
+can also read on GitHub (the title and task of an issue or a pull request, a plan and its reviewers' remarks) and
+the sections "For the owner" of a report or a review. A builder's session reads those first, and the summary tells
+the owner what they hold. The frames the workflows' code writes around these texts are in English too.
+
+The reasons are the owner's. Agents work best in English. An instruction to write another language does not stay
+with one text: it spreads to everything the session passes on, and the work that follows gets worse. A provider's
+setting cannot draw this line: Claude's `language` covers every reply of a session, and Codex has none. So
+[no profile names a language](#the-coder-profiles), and the workflows' prompts name it field by field.
+
+Set the language once for the environment, as `owner_language` in chezmoi's data:
+
+- `homedir/.chezmoidata.yaml` holds the repository's value.
+- For another one, set `data.owner_language` in `~/.config/chezmoi/chezmoi.yaml` and apply.
+
+chezmoi writes the value to `workflows/lib/owner-language.txt`. A run reads the file with its prompts at startup,
+so a change reaches the next run without a restart of the server. Without the file the language is English.
+
+In a prompt, `{{ownerLanguage}}` stands for the value, and [lib/submission.md](workflows/lib/submission.md) holds
+the rule for the rest of a result. Name `{{ownerLanguage}}` in the description of each new field for the owner,
+and nowhere else.
 
 ## Manual steps, once per machine
 
@@ -131,13 +193,13 @@ the judgment behind recommendations remain the agent's responsibility.
 
    Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
    catalog and install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`.
-   Install `before-after` and `review-guard` once at user scope. Both the main client and
+   Install `before-after` and `read-guard` once at user scope. Both the main client and
    `claude-coder` enable them. T3's `--settings` selects a profile within that installation.
 
    ```sh
    claude plugin marketplace update kvokka-harness-plugins
    claude plugin install --scope user before-after@kvokka-harness-plugins
-   claude plugin install --scope user review-guard@kvokka-harness-plugins
+   claude plugin install --scope user read-guard@kvokka-harness-plugins
    ```
 
    Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
@@ -153,11 +215,11 @@ the judgment behind recommendations remain the agent's responsibility.
    ```sh
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
-   CODEX_HOME=~/.t3/codex-coder codex plugin add review-guard@kvokka-harness-plugins
+   CODEX_HOME=~/.t3/codex-coder codex plugin add read-guard@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override and approve the review
-   guard in `/hooks` after installation or updates.
+   For main Codex, run the same commands without the `CODEX_HOME` override and approve the hooks of
+   `read-guard` in `/hooks` after installation or updates.
 
 ## Check the coder profiles
 
@@ -166,9 +228,9 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Check both Claude profiles. Expect `before-after` and `review-guard` enabled in each and
+Check both Claude profiles. Expect `before-after` and `read-guard` enabled in each and
 `writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
-`coder:writer`, the review hooks and the capture skill in the component inventories.
+`coder:writer`, the hooks of `read-guard` and the capture skill in the component inventories.
 
 ```sh
 (
@@ -177,13 +239,13 @@ Check both Claude profiles. Expect `before-after` and `review-guard` enabled in 
   claude "$@" plugin list --json
   claude "$@" plugin details coder
   claude "$@" plugin details before-after
-  claude "$@" plugin details review-guard
+  claude "$@" plugin details read-guard
 )
 ```
 
 Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
 in the agent tool and `before-after:before-after` and `docs-writing` in the skills. In the interactive
-session open `/hooks` and verify that `review-guard` and `writer-guard` are enabled and trusted.
+session open `/hooks` and verify that `read-guard` and `writer-guard` are enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.
 

@@ -1,5 +1,8 @@
 # Code rules
 
+These rules bind every change. A topic of [`rules/`](rules/) binds only the work its line `When:` names.
+The agent map lists the topics.
+
 ## Less code
 
 - What a change made unneeded goes in the same change, and that matters more than writing the new code. A change
@@ -20,19 +23,12 @@
 - Before a new mechanism, check whether the platform, the framework or the vendor of a tool already has it.
 - Use the current interfaces of the tools the project works with. A format or a method its vendor marks as legacy is
   used only on the owner's request.
-- Follow the [release and migration policy](#release-and-migration-policy) when retiring a path.
-
-## Release and migration policy
-
-<For each release unit link the owner decision and record consumers, supported versions, persisted formats,
-upgrade paths, deprecation conditions, migration and rollback tests, release authority and required checks.
-Name any expressly disposable data and the boundary of that decision.>
-A task need not mention a release for these constraints to apply. Preserve existing contracts when in doubt.
+- Follow the [release and migration policy](rules/releases.md) when retiring a path.
 
 ## Parts and boundaries
 
 - The product is built of parts (<a crate, a package, a member of the workspace>), and each owns one area: no area
-  belongs to two. `engineering/architecture.md` holds the map of the parts: each part and the area it owns.
+  belongs to two. The [development guide](development.md) maps the parts: each part and the area it owns.
 - A boundary stands where the product has a real seam: the world outside it (a vendor, a tool, a transport, a
   store), a second way in (an API beside a CLI), a part released on its own. It stands nowhere else: a part has no
   layers inside, and is not split into parts because it grew: its files are, by [their length](#the-length-of-a-file).
@@ -60,15 +56,14 @@ A task need not mention a release for these constraints to apply. Preserve exist
   its acceptance test before any part grows.
 - A task names the part it changes. It is worked on with that part and the contract: the rest is not read for it.
 
-This is more code at the start, and the one place where code is written before a second case: an interface at an
-edge may have a single implementation. It buys that a part is understood and changed alone. Inside a part
-everything stays under [Less code](#less-code).
+An interface at an edge may have a single implementation: the one place where code is written before a second
+case. Inside a part everything stays under [Less code](#less-code).
 
 ## The length of a file
 
-- A file written by hand holds at most 500 lines: code, tests, documents, prompts and skills alike. A longer one is
-  split by what it holds, a file per concern (a module, a fixture, a section a reader needs alone), never cut at a
-  line count.
+- A file written by hand holds at most <500> lines: code, tests, documents, prompts and skills alike. A longer one
+  is split by what it holds, a file per concern (a module, a fixture, a section a reader needs alone), never cut at
+  a line count.
 - The gate checks it on every file git tracks. It leaves out only a file that has to stay one, each named in the
   check by its exact path with its reason beside it: a generated file, a specification a tool reads whole (an
   OpenAPI document), <the goal in `PRD.md`, which the owner reads as one>. Code written by hand has no exception,
@@ -85,14 +80,14 @@ History is in git.
 - A rule a script can check is checked by a script in the gate, not left to the review.
 - A check or a test that has nothing to check fails and names what is missing: an absent fixture, tool or input, an
   empty report. It never skips and never passes.
-- The linters and formatters of the language run with every rule they carry, not only the recommended set: <rumdl
+- The linters and formatters of the language run with <every rule they carry, not only the recommended set>: <rumdl
   for Markdown, Biome and fallow for TypeScript, ruff (`select = ["ALL"]`) and ty for Python, rustfmt and clippy for
   Rust, `terraform fmt` and `terraform validate` for Terraform>. A rule in the way is first a sign that the code
   went the wrong way: the code changes. A rule is switched off, or suppressed on a line, only where no code could
   satisfy it here (two rules that exclude each other, a rule for a framework the project lacks, a shape a tool
-  demands). That is an assumption, not a question: it is listed in `engineering/assumptions.md` for the owner
-  to confirm, and the work goes on. A rule switched off carries its reason where it is switched off; a suppression
-  on one line names the rule and the reason. A warning fails the gate. Fix existing diagnostics too.
+  demands). A rule switched off is an assumption, listed in `engineering/assumptions.md`. It carries its reason
+  where it is switched off; a suppression on one line names the rule and the reason. A warning fails the gate.
+  Fix existing diagnostics too.
   <The exception is advisory Vale style feedback. Review it in context. Keep errors and any stricter
   project checks blocking.>
 - The linter denies what [Less code](#less-code) forbids and a tool can see: a not-implemented marker, a debug
@@ -100,83 +95,24 @@ History is in git.
 - A generated file is written by its tool and never edited by hand; the gate checks that it is fresh. It may be
   excluded from the hooks by its exact path. Hand-written files keep every check.
 
-## Commit hooks
-
-[prek](https://github.com/j178/prek) runs the hooks, from these files:
-
-- `.pre-commit-config.yaml` is the git hook. It holds the guards, what must never enter a commit (secrets by
-  gitleaks, private keys, large files, merge markers, <the check of the [secret store](#secret-store)>), and the
-  fixers: the formatters of the language and the fixers of files (trailing whitespace, the end of a file). It
-  starts from the owner's default set, <the hooks of `~/.config/pre-commit/pre-commit-config.yaml`>, with the
-  project's own added to it.
-- Include [conventional-pre-commit](https://github.com/compilerla/conventional-pre-commit) at `commit-msg`.
-  Set `default_install_hook_types: [pre-commit, commit-msg]` so `prek install` installs both hooks.
-  Use `default_stages: [pre-commit]` to keep file checks off the commit message.
-- Every hook that fixes a file has `stage_fixed: true`: prek adds its fix to the commit being made, and the commit
-  goes on. An agent does not spend its context on formatting. prek stages fixes only on a plain `git commit`:
-  commit with `git add` and `git commit`, never `git commit -a` or `git commit <path>`.
-- Commit hooks and the workflow's `ci-fix` step apply deterministic fixes. The latter stages only the
-  tracked files it fixed, by explicit path, and fails on any tool or Git error. The loop commits those
-  edits and reruns the fix step before full CI. Leave lint and formatting to these tools. The gate checks
-  the final commit without editing it. A test's side effects never belong in a fix commit.
-- The gate runs the `pre-commit` hooks over the whole repository with `prek run --all-files` in an isolated
-  copy. Fail on any edits. Gitleaks scans staged changes at commit time and CI scans the history. No
-  other task repeats a check of a hook.
-- A hook that runs a tool of the system (`language: system`, or a hook repository that calls one, as hadolint's
-  does) has that tool pinned in `mise.toml`: a machine without the owner's global tools, CI's, runs it too.
-- A hook of the project's own (`repo: local`, `language: system`) calls its tool as `mise exec -- TOOL`, so the
-  version `mise.toml` pins runs, not whatever the `PATH` of the caller of git holds.
-- CI scans for secrets every commit a push or a pull request adds, merge resolutions and secrets removed by a later
-  commit included. A history it cannot read whole fails the scan.
-
 ## Tools and dependencies
 
 - For a missing command in a shell, use `mise exec -- COMMAND`. Limit long output while keeping the exit status
   with `set -o pipefail` and `head` or `tail`.
 - mise manages the external runtimes and tools of development: each has its exact version in `mise.toml`
-  (`mise use TOOL@X.Y.Z`). The packages of the language come from its own package manager.
+  (`mise use TOOL@X.Y.Z`). The packages of the language come from its own package manager. Keep mise out of the
+  product's runtime.
 - A version is stated once: a tool's in `mise.toml`, a package's in the manifest of its package manager. No
   document, script, test or check repeats it or checks the version of the tool it finds. A project starts with no
   `mise.lock`.
-- Make each check a mise task of plain commands that can also run directly. Keep mise out of the
-  product's runtime. Document the [commands](development.md#tasks) once, beside links to their definitions.
-- <Have `t3.json` call those tasks for repeatable worktree setup, the gate, automatic fixes and
-  end-to-end tests where applicable. Pass the selected test names through unchanged.>
-- The gate includes lint, the build, the complete unit and acceptance suites and every other required check.
-  Hosted CI runs that same gate.
-- Keep automatic fixes outside the read-only gate. Run each check as a subtask (`ci:CHECK`) and report
-  every failure within the [time limit](development.md#time-limits).
-- The gate is everything that runs between two runs of work. It starts as the local `ci`. It may come to take in
-  checks from outside that `ci` does not make: an application that reviews a pull request with agents of its own.
-  What those report is feedback of the gate like the rest: the next run's work.
 - What a build writes stays small: every worktree keeps its own, and nothing removes it. The build configuration
   keeps the debug info to what a backtrace needs and links the tests into as few binaries as the runner allows:
   <for Rust, `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and the
   integration tests of a crate as one binary, `tests/it/main.rs` with a module per file>. Every build is one the
-  gate makes too: while you work, the filtered test tasks. Another selection (<`cargo test -p`>,
-  another feature set, profile or flags) is a second copy of the whole build.
+  gate makes too: while you work, the [filtered test tasks](development.md#tasks). Another selection
+  (<`cargo test -p`>, another feature set, profile or flags) is a second copy of the whole build.
 - A dependency is at its latest release when added, by the package manager with no version given, and the lock file
   is in git. No update without a reason; an update is a commit of its own.
-
-## CI
-
-- What CI takes from outside (an action, an image) is pinned by a tag or a commit SHA, never by a branch.
-- <For a public project:> CI builds what the project ships and runs, its images included. It runs on the forge's
-  free runners, keeps the dependencies' build in a cache (<a dependency layer of its own, the `type=gha` layer
-  cache>), and publishes to the forge's registry (<`ghcr.io/<owner>/<name>`>). An image for a stand or a test is
-  built by the commit's SHA, only for the platform it runs on (<`linux/amd64`>), and only when a stand asks for
-  it (<a push of the commit to a branch `stand/NAME`, which CI removes once the image is published>): no push
-  of a work branch builds one. A release is built by its tag,
-  for the whole matrix of platforms. Whatever deploys an image pulls it from there by its SHA or its digest and
-  builds nothing itself. One image serves every environment: each gets its settings when it is deployed, never
-  baked into the image. <For a private project, where it builds is the owner's instruction.>
-- A workflow grants the least `permissions` it needs, every job has a `timeout-minutes`, and a new push cancels the
-  run it supersedes (`concurrency` with `cancel-in-progress`).
-- <Where CI reads the [secret store](#secret-store):> it decrypts by its OIDC identity and holds no secret of its
-  own. Each value is registered as a mask before it reaches the environment of a step.
-- <Where runners are shared:> only the workspace is fresh. A step that writes state outside it (a credential helper,
-  the configuration of git or of a CLI) removes its own earlier entries first, and never writes a credential into
-  the name of a key, where a newer entry cannot replace it.
 
 ## Errors
 
@@ -189,6 +125,8 @@ History is in git.
 - Input is checked where it crosses a boundary of trust (a request, a file, the answer of an external tool), by the
   part that receives it. Inside that boundary data is trusted and not checked again.
 - The gate checks the dependencies against the known vulnerabilities.
+- No secret is written to source, a log, a report or a command line. Work with a credential follows the
+  [secret rules](rules/secrets.md).
 
 ## <Integrations>
 
@@ -214,7 +152,7 @@ History is in git.
   validates it.
 - A consumer derives its types and clients from that description and never copies a shape by hand.
 - An interface has a version from its first commit, stated in its description. Serve and read the versions
-  required by the [release and migration policy](#release-and-migration-policy).
+  required by the [release and migration policy](rules/releases.md).
 
 ## <Configuration>
 
@@ -236,83 +174,6 @@ count, an outcome). Nothing is interpolated into the body. An entry written insi
 span ids, and an entry of a failure carries the exception. Every signal names its service, the version of it and
 the environment it runs in. No secret is written to a log. Logs an agent reads reach it converted to TOON.
 
-## <Secrets>
-
-<When the product needs credentials:>
-
-- A secret is a value that opens something beyond a developer's machine. A value of local development (the password
-  of a local database, a key a test double accepts) opens nothing and is no secret: it is plain text in the
-  repository, named as a value of development.
-- What grants nothing by itself is no secret either (the id of an application, the name of an organization, the
-  public key of a recipient, the name of a KMS key): it stays in the code, where a reviewer reads it in a diff.
-- No secret is made where an identity will do. Where a platform proves who calls (OIDC, workload identity), the
-  access is granted to that identity and no key is created. <The gate checks that no key of a service account
-  exists.>
-- A credential has one use: the identity of a service is not borrowed by CI or by another service.
-- The name of a secret is the environment variable its consumer reads, everywhere: in the store, in a secret
-  manager, in the code. No table maps one name to another.
-- A secret reaches a command through its environment or through a file removed when the command exits, never as an
-  argument: the arguments of a process are readable on its machine, and the output of a run may be published.
-- Nothing of a secret is shown: not in a log, a report, an evidence or a command quoted, and not the prefix, the
-  length or a digest of it. No command prints a whole environment. A child process gets the credentials it is given
-  by name, not the environment of its parent.
-- An access that is refused is not widened to make the command pass. The report names who called and which right is
-  missing, and the request for it goes to whoever gave the task.
-- A secret that leaked is replaced at its provider. Removing it from the repository or encrypting it again does not
-  protect what was already read.
-- <A product that runs on a developer's machine only keeps no store: what it needs of a developer's own account (the
-  key of a provider) it reads from a variable, `<engineering/development.md>` says where to get it, and the developer
-  keeps it outside the repository (fnox is the default).>
-
-## Secret store
-
-<When the product runs in a cloud, the CI that deploys it included:>
-
-- Every credential the deployed product and its automation need is a key in one store, encrypted with SOPS and
-  committed in `<repository>` under `secrets/`. No secret lives in source or in the settings of a forge: no Actions
-  secret and no Actions variable.
-- The store is the first step of the skeleton: `.sops.yaml`, a directory per scope, `secrets/README.md`, the check
-  of the store and the infrastructure code it stands on (the bucket of the state, a KMS key per scope, the identity
-  CI is trusted by). The inventories come before it, with the credentials the owner named when the project
-  started. Verify the store and each consumer's access as described in the bootstrap.
-- CI applies the infrastructure, wherever it runs, by an identity of its own. A person's login applies it once: the
-  owner's, before CI can. The closed list of [the bootstrap](bootstrap.md) says how, and everything not on
-  it is code.
-- A directory is a scope. `.sops.yaml` encrypts it to that scope's KMS key and to the owner's two age recipients
-  (the working key and the offline reserve), so the store is read without the cloud too. A right to decrypt is
-  granted on one scope's key, never on all.
-- A file holds one consumer's values, one flat `NAME: value` line each. A value that spans lines travels in
-  base64, so a value can be masked as a whole. A store file has no comments: SOPS encrypts them too.
-- `secrets/README.md` describes the layout and is the runbook: reading, changing and rotating a value, adding a
-  recipient. `secrets/SCOPE/inventory.toml` names for every key its file, its consumer, the root module that
-  publishes it, where the owner takes the value and the command that puts it in, the date it was put and how long it
-  may stand.
-- The values are the owner's alone. The identity an agent works with holds no right to decrypt: no grant on a KMS
-  key and no age identity on its machine. What decrypts is the environment the product runs in (CI by its OIDC
-  identity, a runtime through the cloud's secret manager) and the owner. An agent runs no `sops` and changes no
-  encrypted file of the store: the store is where the owner grants access, and an agent that reaches for it stops
-  there.
-- An agent adds the line of the inventory and the code that reads the key; the owner puts the value in by that
-  line's instruction. Until then the gate fails and names the key and the instruction: the work waits for the
-  owner, and no placeholder value is invented. For the first apply, give the owner the reviewed
-  infrastructure commit with the inventory and setup guide while this failure is visible. Resume
-  verification on the owner's encrypted-value commit. Merge only after the full gate passes.
-- Each consumer decrypts for itself, and the check of the store needs no private key. It is a guard of the git hook:
-  every value is encrypted, every key of the store has its line in the inventory, each file is encrypted to exactly
-  the recipients `.sops.yaml` declares, no decrypted copy lies in the tree. It warns 30 days before a value must be
-  rotated and fails after. A line of the inventory whose value is not in yet is the gate's to fail on, not the
-  guard's: the line is committed before the owner can follow it. Whether a value is right is a question to the
-  owner.
-- A value is checked for its form before it is delivered. The refusal names the key, the file, what the value has to
-  be, the command that makes it and the command that puts it in the store, and nothing of the value itself. These
-  checks have unit tests: what a deployment refuses is shown without one.
-- Infrastructure code carries a value and never keeps it: it comes in through an ephemeral variable and leaves
-  through a write-only attribute, so the state and the plans hold none. A wiring that would keep it is wrong.
-- A runtime that cannot decrypt reads a copy in the cloud's secret manager: one root module mirrors a file, one
-  secret per key, named after the key. A rotation is visible in the plan.
-- A leaked identity that decrypts the store means every credential the store holds is replaced at its provider: git
-  keeps the old ciphertext.
-
 ## <Data for agents>
 
 <For a product that builds agent prompts, select instructions by role, provider and task before sending them.
@@ -321,14 +182,3 @@ that each agent and subagent receives its own instructions and no other role's.>
 
 <For data in a prompt, tool result or CLI response an agent reads, use TOON to save tokens.
 Keep JSON behind an explicit flag for programs that parse it.>
-
-## <Releasing>
-
-<A part released on its own (a package, a plugin) has its SemVer, a `CHANGELOG.md` and tags `<tag format>`.>
-
-- Each change a user sees adds a note under `## Unreleased`: its effect and how to migrate.
-- The version follows from the notes: patch for a compatible fix, minor for a compatible feature, major for an
-  incompatible change. In 0.x an incompatible change bumps minor.
-- The release commit sets the version and renames `## Unreleased` to it. The tested commit gets the tag.
-- A release is checked the way a user gets it: installed from the published artifact.
-- A published tag never moves: a correction is a new version.
