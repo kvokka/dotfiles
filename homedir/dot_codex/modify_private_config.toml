@@ -54,6 +54,7 @@ prevent_idle_sleep = true
 plugins = true # required for claude plugins
 default_mode_request_user_input = true # required for kvokka/codex-cli
 memories = false
+enable_mcp_apps = true # renders the form of decision-form
 
 [agents]
 max_threads = 15
@@ -68,6 +69,12 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 enabled = true
 
 [plugins."read-guard@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."decision-form@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."grill-me-gently@kvokka-harness-plugins"]
 enabled = true
 
 [marketplaces."loop-manager"]
