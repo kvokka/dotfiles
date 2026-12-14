@@ -2,29 +2,27 @@
 
 ## What to run, and when
 
-- Local checks cover only [filtered unit and acceptance tests](development.md#tasks) affected by the change.
-  Use the gate's build and runner. Reject empty filters. Run the documentation checks once inside the gate.
-- Only the workflow and hosted CI run full suites, lint and the gate. Never delegate these to another agent.
-- Run end-to-end tests outside the session on a running stand only when the owner asks.
+- In a session run only the [filtered unit and acceptance tests](development.md#tasks) the change affects, with
+  the gate's build and runner. A filter that selects nothing fails. The full gate, whole suites and lint run
+  outside the session, <in hosted CI>. The documentation checks run once, inside the gate.
+- End-to-end tests run on a running stand, only when the owner asks.
 - Fast tests come before new features: a slow or flaky suite is fixed before anything is built on it. A test that
   grows the time of the gate without a reason is a defect.
-- A loop does not wait for a hosted repeat of its gate. Report and fix discrepancies between those runs.
-  Preserve the project's required PR and release checks.
 - The gate prints the result and the time of each test, or of each suite where the runner gives no more. What a
   test did there, and how long it takes, is read in the gate's output, not found out by running it again.
-- Hand off long runs that need no interaction. Keep the command and results available for verification.
-- Enforce [time limits](development.md#time-limits) in the test runner, gate, CI and review loop.
-  Kill a test or run that reaches its limit and mark it failed. Set overrides only in `mise.toml` under
-  `[env]`. Only the owner raises a limit. Speed up the tests or report what exceeds the budget and why.
+- The test runner, the gate and CI enforce the [time limits](development.md#time-limits): a test or a run that
+  reaches its limit is killed and marked failed. Only the owner raises a limit. Speed up the tests or report what
+  exceeds the budget and why.
 - A command that may not return (a build, tests, a server, the network, a wait for a file or a port) runs with an
-  explicit limit: the tool's own timeout or `timeout SECONDS COMMAND`. A limit you wait out in the foreground is
-  shorter than your prompt cache lives; a run that may take longer goes to the background, and one longer than the
-  budget is the gate's. A brief you give a subagent asks for no longer limit. A limit that fired is a finding: write
-  down what hung, and do not repeat the command without a limit.
+  explicit limit: the tool's own timeout or `timeout SECONDS COMMAND`. A limit that fired is a finding: write down
+  what hung, and do not repeat the command without a limit.
+- A foreground wait ends before the session's prompt cache expires, or the next request pays for the whole context
+  again: within <5 minutes on Claude, 30 minutes on Codex>. A longer run goes to the background, and one longer
+  than the budget is the gate's.
+- Keep the session's context small. On Codex the price of a session doubles past 272,000 tokens of context: limit
+  long output and take new work to a new session.
 - A fact about the environment ("not logged in", "not installed", "the port is taken") is reported only with the
   command that showed it.
-- A report names the checks that ran, the revision they ran on, and what was skipped or cut short. A green part says
-  nothing of a check that did not run.
 
 ## Kinds of tests
 
@@ -63,7 +61,7 @@
 - Number the outcomes in the task. Each behavioural criterion names its automatic acceptance scenario or,
   where only real infrastructure can show it, a smoke test outside the gate. A missing check leaves work open.
   Keep the owner's criteria intact. Change the code or ask the owner to change the requirement.
-- The acceptance report identifies checked and unchecked criteria. Neither a demo nor QA replaces a test.
+- Neither a demo nor QA replaces a test.
 - For instructions, state what the reader must be able to do. Check the published examples themselves.
   Feed complete commands and configuration from the README, manual and shipped skills to the product's
   parsers. Compare sample results with the contract. Use fixtures for external effects. A check that finds
@@ -78,8 +76,8 @@
 <Live models, demos, load tests.>
 
 - Paid, live, load and other expensive scenarios require an explicit owner request, even after an edit.
-  Stay within the named scope and budget. Use doubles for local checks. A request through `checks`
-  or a subagent needs the same authorization.
+  Stay within the named scope and budget. Use doubles for local checks. A run through a subagent needs the
+  same request.
 - An expensive run does not move into the gate, and a test of the gate is not made slow to cover what an expensive
   run covers.
 - <`<frozen directories>` change only on the owner's request. A change that breaks one is reported, not repaired
@@ -116,8 +114,7 @@
 - A run of the tests is quiet: a passing test prints its result and its time, and nothing else. Debug output (a
   `print`, a `console.log`, a dump) is taken out before the commit, the product's own logs are captured and shown
   only for a test that fails, and a warning (of the compiler, of the runner, of a deprecation) is fixed at its
-  cause. The gate's whole output goes to the reviewer and to the next agent: a line of noise there is read by
-  them, or hides the line that matters.
+  cause.
 - The test runner runs the files in a random order and prints the seed. A suite that fails in one order only has a
   test that leaves state behind: that test puts it back, and no seed is pinned.
 - A test keeps away from a developer's real state: the home directory, real configuration, the repository's own

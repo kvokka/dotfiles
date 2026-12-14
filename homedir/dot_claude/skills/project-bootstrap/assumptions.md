@@ -1,16 +1,13 @@
 # Assumptions and open questions
 
-An assumption is a choice the author of a design or an implementer made where the owner said nothing: a behaviour, a
-name, a number. It holds until the owner corrects it. An agent may replace one with a reason, never silently: the
-reason is told to the owner, and this file and the product document change in the same change. What the owner
-decided is in `decisions.md` and is not replaced at all: the owner's word outweighs an agent's choice,
-so an assumption is read as a guess with its reason, never as a rule.
+An assumption is a choice an agent or the author of a design made where the owner said nothing: a behaviour, a
+name, a number. Each line says why it was chosen. It is a guess with its reason, never a rule: a later agent may
+replace it with a better reason, in the same change as this file and the product document, and reports that to
+the owner. What the owner decided is in [decisions](decisions.md) and is not replaced.
 
-Each assumption says why it was chosen, so that whoever corrects it knows what it stood on. Nothing here stops the
-work: a choice is made, listed and told to the owner, who accepts or corrects it with the finished work. A
-correction is a decision, and so is the owner's own answer to what the line left open: the line moves to
-`decisions.md`, in the owner's words. An acceptance ("ok" to what was listed) moves nothing: the line gets its date,
-waits for the owner no longer and stays an agent's choice, which a later agent may still replace with a reason.
+Nothing here stops the work. The owner's correction, or answer to what a line left open, is a decision: the line
+moves to `decisions.md`, in the owner's words. The owner's acceptance moves nothing: the line gets its date and
+stays an agent's choice.
 
 The behaviour itself is described in the document named under each heading; this file only marks it as assumed.
 
