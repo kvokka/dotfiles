@@ -48,7 +48,9 @@
   owner's reason in the same change, where a reviewer of that area reads first: a decision in
   [owner decisions](engineering/decisions.md), a rejected change in the area's
   [review record](engineering/reviews.md).
-- Use <English> for the product, code, docs, CI and commits. Report to the owner in <language>.
+- Use <English> for the product, code, docs, CI and commits, and for what agents write to each other: reports,
+  reviews, plans and tasks. Write in <the owner's language> only what the owner reads as you wrote it: a reply in a
+  chat, a question to them, a final summary.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(cli): handle empty input`. The scope is optional.
 - Run only [filtered tests](engineering/development.md#tasks), as the
   [test rules](engineering/rules-tests.md#what-to-run-and-when) say, within the

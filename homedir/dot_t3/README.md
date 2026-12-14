@@ -72,6 +72,11 @@ work alone; the workflows run on them.
   charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
   and an epic a new session for each phase of a seam, instead of resuming one that waited. The loop's brief gives
   each provider its number (`workflows/review-loop/codex.md`, `claude.md`).
+- **No profile names a language.** A session of a workflow writes English for other agents and the owner's
+  language only where its brief says so: [the owner's language](#the-owners-language) gives the
+  owner's reasons. `claude-coder/settings.json` therefore holds `"language": ""`. Without the key a session takes
+  the `language` of the user's settings, the language of the owner's chat, and Claude then writes every reply in
+  it. Codex has no such setting. Do not set a language for a profile or a role.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
@@ -129,6 +134,42 @@ The main clients and coder profiles enable `review-guard@kvokka-harness-plugins`
 `.review-guard.json`, use `Read` or a single `cat <record>` before recommendations or edits in its areas.
 Each agent needs the current record. The hook checks delivery before direct edits. Shell writes and
 the judgment behind recommendations remain the agent's responsibility.
+
+## The owner's language
+
+The language belongs to the reader of a text, not to the provider that writes it. A session of a workflow writes
+in the owner's language only what the owner reads as the agent wrote it:
+
+| Text | Prompt |
+| --- | --- |
+| The summary of a loop and of an epic (`done`, `owner`, `details`) | [review-loop/summary.md](workflows/review-loop/summary.md), [epic/summary.md](workflows/epic/summary.md) |
+| A program architect's `note` | [program/milestone.md](workflows/program/milestone.md) |
+| Every `question` of a coder or an architect | [lib/question.md](workflows/lib/question.md) |
+| The `decisions` a plan leaves to the owner | [epic/architect.md](workflows/epic/architect.md), [program/milestone.md](workflows/program/milestone.md) |
+| QA's `report` | [program/qa.md](workflows/program/qa.md) |
+
+Everything else is in English, whatever language the task is in: reports, reviews and their findings, digests,
+plans, tasks, criteria, requests between repositories and the lines of QA's checks. That includes what the owner
+can also read on GitHub (the title and task of an issue or a pull request, a plan and its reviewers' remarks) and
+the sections "For the owner" of a report or a review. A builder's session reads those first, and the summary tells
+the owner what they hold. The frames the workflows' code writes around these texts are in English too.
+
+The reasons are the owner's. Agents work best in English. An instruction to write another language does not stay
+with one text: it spreads to everything the session passes on, and the work that follows gets worse. A provider's
+setting cannot draw this line: Claude's `language` covers every reply of a session, and Codex has none. So
+[no profile names a language](#the-coder-profiles), and the workflows' prompts name it field by field.
+
+Set the language once for the environment, as `owner_language` in chezmoi's data:
+
+- `homedir/.chezmoidata.yaml` holds the repository's value.
+- For another one, set `data.owner_language` in `~/.config/chezmoi/chezmoi.yaml` and apply.
+
+chezmoi writes the value to `workflows/lib/owner-language.txt`. A run reads the file with its prompts at startup,
+so a change reaches the next run without a restart of the server. Without the file the language is English.
+
+In a prompt, `{{ownerLanguage}}` stands for the value, and [lib/submission.md](workflows/lib/submission.md) holds
+the rule for the rest of a result. Name `{{ownerLanguage}}` in the description of each new field for the owner,
+and nowhere else.
 
 ## Manual steps, once per machine
 

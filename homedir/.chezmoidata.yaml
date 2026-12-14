@@ -23,6 +23,10 @@ zshPlugins:
   - "claude-code"
   - "atuin"
 
+# The language of what a T3 workflow writes for the owner to read (~/.t3/workflows/README.md, "The owner's
+# language"). A maintainer who reads another one sets `data.owner_language` in ~/.config/chezmoi/chezmoi.yaml.
+owner_language: "Русский"
+
 my_cli_llm_proxy:
   host: "https://p01--cpa--vyz4vtzxq2zw.code.run"
   url:  "https://p01--cpa--vyz4vtzxq2zw.code.run/v1"

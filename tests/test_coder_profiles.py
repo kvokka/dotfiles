@@ -49,6 +49,8 @@ class CoderProfile(unittest.TestCase):
         self.assertEqual(chat.read_text(), (self.home / ".codex/AGENTS.md").read_text())
         settings = json.loads((self.home / ".t3/claude-coder/settings.json").read_text())
         self.assertEqual(settings["claudeMdExcludes"], [str(chat)])
+        # An absent key would take the language of the user's settings.
+        self.assertEqual(settings["language"], "")
         self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
 
     def test_shared_roles_and_writer_skill(self):
