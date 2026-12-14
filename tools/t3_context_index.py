@@ -93,7 +93,7 @@ def review_links(evidence, key=None, *, check=False):
     for n, line in enumerate(record.read_text().splitlines(), 1):
         row = re.match(r"\| ([^|]+) \| \[([^\]]+)\]", line)
         links = {
-            Path(target)
+            short(Path(os.path.normpath(WORKFLOWS / target)))
             for link in re.findall(r"\]\(([^)]+)\)", line)
             if (target := link.split("#")[0]) and "://" not in target
         }

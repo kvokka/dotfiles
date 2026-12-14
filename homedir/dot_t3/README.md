@@ -63,6 +63,10 @@ work alone; the workflows run on them.
 - **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
   Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
   and [hand off to CI](workflows/review-loop/README.md#a-round).
+- **The limits are the plugin's, by the owner's choice.** Both numbers are the defaults of `context-budget`: the
+  profiles set no `CONTEXT_BUDGET_*` variable. For Codex the warning comes after the 272k where its price
+  doubles. The owner accepts that gap. Take the plugin's values, propose no lower limit for Codex and do not
+  ask the owner about it.
 - **Short sessions are the owner's choice.** A long session costs more than a new one: Claude's cache expires
   while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
   charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
@@ -75,6 +79,9 @@ work alone; the workflows run on them.
   reviewer, the architect, the scouts, QA and the summarizer as it does the coder. Of the subagents it runs for
   those that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each profile). The writer and the read-only search
   agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
+- **Ponytail for every role is the owner's choice.** The roles that write no code keep it. A second pair of
+  profiles without ponytail is rejected: it adds two provider instances and their settings to maintain, only
+  to spare those sessions the hook's text. Propose neither that pair nor removing ponytail from a role.
 
 ### Subagents
 

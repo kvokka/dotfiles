@@ -191,6 +191,8 @@ class Navigation(unittest.TestCase):
             ],
         }
         (self.root / ".review-guard.json").write_text(json.dumps(guard))
+        with (self.workflows / "reviews.md").open("a") as record:
+            record.write("| Decision | [Profiles](../README.md#setup) | Never |\n")
         (self.lib / "versions.mjs").write_text(
             "export const versions = { build: 1 };\n"
         )
