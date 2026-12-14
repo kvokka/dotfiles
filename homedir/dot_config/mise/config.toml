@@ -30,6 +30,7 @@ gitleaks = '8.30'
 rumdl = '0.3.2'     # too often version bumps
 vale = '3.24'
 lychee = '0.24'
+"github:rust-lang/mdBook" = '0.5'   # the GitHub backend also has a Linux ARM64 build
 
 chezmoi = '2.74'
 bat = '0.26'
