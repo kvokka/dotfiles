@@ -8,25 +8,14 @@ from there. Each repository uses the originals.
 
 - Every repository owns one area of the system, and no area belongs to two.
   [The map](overview.md#the-repositories) names each repository and its area.
-- A change that would give one subject to two repositories waits until the boundary is settled.
 - A repository refines its own implementation. It does not redefine what it does not own: what the product
   requires, what holds across the system, the interface a neighbour serves, the names of shared resources, the
   criteria the system is accepted by.
 - An interface is changed by the repository that serves it. A repository that needs more from a neighbour asks for
   it and builds on what the neighbour then publishes.
-- A new repository needs a boundary of its own: its own people, its own rhythm of releases, its own requirements of
-  security, its own runtime or scale. A subject that only grew large stays where it is.
-
-## What several repositories need
-
-- What two or more repositories need has one owner: a part of the system of its own, which the others use through
-  its interface, at a version. Nobody writes it a second time and nobody copies it. <The setup of telemetry is the
-  example: one package, which every service calls.>
-- Two things bring a part out: the same thing written in several places, and a component that carries a complexity
-  which is not its subject. Often it is both. An extraction is measured by what stays behind: the components it was
-  taken from are simpler after it.
-- The boundary is one of responsibility, and it is settled before the place. A module of its own inside a
-  repository is often enough; a repository of its own needs [more than that](#who-owns-what).
+- What two or more repositories need has one owner, which the others use through its interface, at a version.
+  Nobody writes it a second time and nobody copies it.
+- The root holds what the repositories share and no code of a service.
 
 ## A task and its repository
 
@@ -43,18 +32,6 @@ from there. Each repository uses the originals.
   try its part against it: the run is left to finish, and what the whole shows comes back as tasks. <An
   [end-to-end test](../rules-tests.md) the owner asked for is written then, in the repository that holds
   the stand, and run on that stand: no task of another repository writes or runs one.>
-
-## The root
-
-- The root composes the system: it names the repositories and holds what they share (these rules, the map, the
-  design, the roadmap, the shared checks). It holds no code of a service.
-- It holds only what two or more repositories need. What one repository needs lives in that repository.
-- <The current plan is in `engineering/roadmap.md`; completed work leaves it. Owner decisions are recorded in
-  `engineering/decisions.md`, and the plan links to them. A direction stays only while it applies.>
-- A defect of a service found from the root becomes a task in the repository that owns it, not a fix from the root.
-- <A new system starts in the root. The first step of its skeleton is the root's: the commands of the stand, the
-  shared checks, what a service provides to be started. Each repository builds its thinnest path on that.>
-- <Changes to the root's own code or manual go through its task and gate as `root` in `epic.json`.>
 
 ## Acceptance
 

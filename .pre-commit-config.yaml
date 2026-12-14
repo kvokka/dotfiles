@@ -44,7 +44,7 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(AGENTS\.md|\.review-guard\.json|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml)|dot_t3/((claude|codex)-coder/.*|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
+        files: ^(AGENTS\.md|\.read-guard\.json|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml)|dot_t3/((claude|codex)-coder/.*|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
         pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
