@@ -37,7 +37,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Steering Agents
 
-- Before recommending or making changes to workflows or project-bootstrap, read [the review record](homedir/dot_t3/workflows/reviews.md) with `Read` or `cat homedir/dot_t3/workflows/reviews.md`. Give relevant entries to reviewers and implementers. Record a reasoned rejection there with evidence and a condition for reopening it.
+- Before recommending or making changes to workflows or project-bootstrap, read [the review record](homedir/dot_t3/workflows/reviews.md) with `Read` or `cat homedir/dot_t3/workflows/reviews.md`. It holds the owner's decisions and the engineering findings. Give relevant entries to reviewers and implementers. Take an owner decision as given: propose neither its removal nor the alternative it rejected. Record a reasoned rejection there with evidence and a condition for reopening it.
 - Use [`python3 tools/t3-context.py --help`](tools/t3-context.py) to locate workflow code, dependencies, tests, prior decisions and installed differences. Share relevant context when delegating. If a change to workflows, project-bootstrap or coder profiles affects navigation, [update and verify the index](homedir/dot_t3/workflows/README.md#changing-the-workflows) in the same change.
 
 - When the owner asks to apply a new instruction, apply it to both the [workflows](homedir/dot_t3/workflows/) and [project-bootstrap](homedir/dot_claude/skills/project-bootstrap/) in the same change. Check the skill and its templates for both new and existing projects.
@@ -53,6 +53,7 @@ This file holds the rules an agent must not miss and points to where the details
 ## Asking The Owner
 
 - Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `homedir/.chezmoitemplates/session.md`.
+- When the owner explains why something behaves as it does, or chooses an option, record it in the same change: the decision, its reason and when to reopen it. It goes next to the behaviour (the README of that part, or the comment at the code). For workflows and project-bootstrap it also goes under [Owner decisions](homedir/dot_t3/workflows/reviews.md#owner-decisions).
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
 
 ## Verification
