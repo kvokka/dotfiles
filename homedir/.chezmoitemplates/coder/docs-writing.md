@@ -38,7 +38,7 @@ Link to pages relative to the file that contains the link. Check the links from 
 
 Keep contributor material outside the book. Use `engineering/system/overview.md` for architecture, `engineering/system/rules.md`
 for the rules map and `engineering/system/rules/<topic>.md` for a rule with a `When:` line that says when it
-applies. Record decisions in `engineering/decisions.md` and only the current plan in `engineering/roadmap.md`.
+applies. A repository's own rule of that kind goes in `engineering/rules/<topic>.md`. Record decisions in `engineering/decisions.md` and only the current plan in `engineering/roadmap.md`.
 Reserve `skills/` for skills the product ships. In `skills/<name>/SKILL.md`, state when to use the skill,
 give the steps an agent needs and link to the reference for shared facts.
 
