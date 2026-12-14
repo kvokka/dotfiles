@@ -40,7 +40,7 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."review-guard@kvokka-harness-plugins"]
+[plugins."read-guard@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."dcg@kvokka-harness-plugins"]

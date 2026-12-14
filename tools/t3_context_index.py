@@ -123,12 +123,12 @@ def inventory():
 
 def check_map(paths, imports):
     """Compare the index with the checkout and Node's parser without evaluating modules."""
-    guard = json.loads(Path(".review-guard.json").read_text())
-    if (
-        set(map(Path, guard["areas"])) != {WORKFLOWS, BOOTSTRAP}
-        or Path(guard["record"]) != WORKFLOWS / "reviews.md"
+    if not any(
+        Path(rule["read"]) == WORKFLOWS / "reviews.md"
+        and set(map(Path, rule["edit"])) == {WORKFLOWS, BOOTSTRAP}
+        for rule in json.loads(Path(".read-guard.json").read_text())
     ):
-        raise SystemExit(".review-guard.json and the navigation roots disagree")
+        raise SystemExit(".read-guard.json and the navigation roots disagree")
     for root in SCOPE[1:]:
         if not any(p.is_relative_to(root) for p in paths.values()):
             raise SystemExit(f"{root} missing from the map")

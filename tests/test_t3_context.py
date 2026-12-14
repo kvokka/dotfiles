@@ -183,14 +183,14 @@ class Navigation(unittest.TestCase):
         self.assertIn("dot_agents/skills/docs-writing/SKILL.md.tmpl:1", consumers)
         self.assertIn("dot_claude/skills/docs-writing/SKILL.md.tmpl:1", consumers)
         (self.bootstrap / "SKILL.md").touch()
-        guard = {
-            "record": "homedir/dot_t3/workflows/reviews.md",
-            "areas": [
+        rule = {
+            "read": "homedir/dot_t3/workflows/reviews.md",
+            "edit": [
                 "homedir/dot_t3/workflows",
                 "homedir/dot_claude/skills/project-bootstrap",
             ],
         }
-        (self.root / ".review-guard.json").write_text(json.dumps(guard))
+        (self.root / ".read-guard.json").write_text(json.dumps([rule]))
         with (self.workflows / "reviews.md").open("a") as record:
             record.write("| Decision | [Profiles](../README.md#setup) | Never |\n")
         (self.lib / "versions.mjs").write_text(

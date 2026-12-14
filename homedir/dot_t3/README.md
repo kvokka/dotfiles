@@ -128,12 +128,18 @@ and `skills/<name>/SKILL.md` for the writer. The coder handles everything else, 
 `book.toml` and `engineering/`. The hook checks direct `Edit`, `Write` and `apply_patch` calls only. Shell
 commands and generators can write files without those calls. Use the edit tools and review the complete diff.
 
-### Review records
+### Read before an edit
 
-The main clients and coder profiles enable `review-guard@kvokka-harness-plugins`. In a project with
-`.review-guard.json`, use `Read` or a single `cat <record>` before recommendations or edits in its areas.
-Each agent needs the current record. The hook checks delivery before direct edits. Shell writes and
-the judgment behind recommendations remain the agent's responsibility.
+The main clients and coder profiles enable `read-guard@kvokka-harness-plugins`. A rule names a file and the
+paths it covers. The hook refuses an agent's direct `Edit`, `Write` or `apply_patch` call on those paths until
+that agent has received the file's current text through `Read` or a single `cat <file>`. A project commits its
+rules as `.read-guard.json` at its Git root. A profile adds rules for every project with a file named in
+`READ_GUARD_CONFIG`. For both forms, see the
+[plugin's README](https://github.com/kvokka/kvokka-harness-plugins/blob/main/plugins/read-guard/README.md).
+
+The rule of this repository requires [the review record](workflows/reviews.md) before edits to the workflows
+and project-bootstrap. The hook checks delivery before direct edits. Shell writes and the judgment behind
+recommendations remain the agent's responsibility.
 
 ## The owner's language
 
@@ -187,13 +193,13 @@ and nowhere else.
 
    Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
    catalog and install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`.
-   Install `before-after` and `review-guard` once at user scope. Both the main client and
+   Install `before-after` and `read-guard` once at user scope. Both the main client and
    `claude-coder` enable them. T3's `--settings` selects a profile within that installation.
 
    ```sh
    claude plugin marketplace update kvokka-harness-plugins
    claude plugin install --scope user before-after@kvokka-harness-plugins
-   claude plugin install --scope user review-guard@kvokka-harness-plugins
+   claude plugin install --scope user read-guard@kvokka-harness-plugins
    ```
 
    Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
@@ -209,11 +215,11 @@ and nowhere else.
    ```sh
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
-   CODEX_HOME=~/.t3/codex-coder codex plugin add review-guard@kvokka-harness-plugins
+   CODEX_HOME=~/.t3/codex-coder codex plugin add read-guard@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override and approve the review
-   guard in `/hooks` after installation or updates.
+   For main Codex, run the same commands without the `CODEX_HOME` override and approve the hooks of
+   `read-guard` in `/hooks` after installation or updates.
 
 ## Check the coder profiles
 
@@ -222,9 +228,9 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Check both Claude profiles. Expect `before-after` and `review-guard` enabled in each and
+Check both Claude profiles. Expect `before-after` and `read-guard` enabled in each and
 `writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
-`coder:writer`, the review hooks and the capture skill in the component inventories.
+`coder:writer`, the hooks of `read-guard` and the capture skill in the component inventories.
 
 ```sh
 (
@@ -233,13 +239,13 @@ Check both Claude profiles. Expect `before-after` and `review-guard` enabled in 
   claude "$@" plugin list --json
   claude "$@" plugin details coder
   claude "$@" plugin details before-after
-  claude "$@" plugin details review-guard
+  claude "$@" plugin details read-guard
 )
 ```
 
 Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
 in the agent tool and `before-after:before-after` and `docs-writing` in the skills. In the interactive
-session open `/hooks` and verify that `review-guard` and `writer-guard` are enabled and trusted.
+session open `/hooks` and verify that `read-guard` and `writer-guard` are enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.
 
