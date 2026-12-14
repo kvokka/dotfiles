@@ -170,15 +170,15 @@ working copy. The launch check reads only the commit. A continuation can resume 
 node ~/.t3/workflows/lib/project.mjs --system root,worker --base feature --worktree worker=/path/to/worker-feature
 ```
 
-For a continuation add `--program <id>` on the launch host. Add `--issue <program issue URL>`
-for a GitHub program. Otherwise the check reads local T3 records. Run from a root checkout
+For a continuation add `--program <id>` with `--issue <program issue URL>` on the launch host: a program
+reports to its issue on GitHub, and the two options go together. Run from a root checkout
 whose inputs match the selected program commit. The check can fetch missing objects from
 origin without changing branches. Where the program branch is missing on both sides, a
 known member uses its recorded starting commit. A new member uses the original `--base`.
 Leave branch creation and verification of accepted milestones to recovery.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --program p --base HEAD --system root,worker --goal PRD.md
+node ~/.t3/workflows/lib/project.mjs --program p --issue https://github.com/OWNER/ROOT/issues/1 --base HEAD --system root,worker --goal PRD.md
 ```
 
 Check the reported program route (`review-loop` or `epic`) and each starting SHA. A different working
