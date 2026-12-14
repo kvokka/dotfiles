@@ -1,0 +1,7 @@
+{
+  "scanner": {
+    "extraScanPaths": {
+      "codex": ["~/.t3/codex-coder/sessions"]
+    }
+  }
+}
