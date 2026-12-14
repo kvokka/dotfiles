@@ -36,7 +36,7 @@
   },
   "enabledPlugins": {
     "before-after@kvokka-harness-plugins": true,
-    "review-guard@kvokka-harness-plugins": true,
+    "read-guard@kvokka-harness-plugins": true,
     "ponytail@ponytail": true,
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,

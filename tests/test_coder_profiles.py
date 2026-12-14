@@ -72,7 +72,7 @@ class CoderProfile(unittest.TestCase):
             self.assertEqual(skill, (shared / "docs-writing.md").read_text())
 
     def test_chat_and_workflow_plugins(self):
-        plugins = ("before-after@kvokka-harness-plugins", "review-guard@kvokka-harness-plugins")
+        plugins = ("before-after@kvokka-harness-plugins", "read-guard@kvokka-harness-plugins")
         capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
@@ -90,14 +90,14 @@ class CoderProfile(unittest.TestCase):
                     self.assertTrue(skill["enabled"])
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
-    def test_review_guard_scope(self):
+    def test_read_guard_rule(self):
         source = self.templates.parent
-        mapping = json.loads((source / ".review-guard.json").read_text())
-        self.assertCountEqual(mapping["areas"], [
+        [rule] = json.loads((source / ".read-guard.json").read_text())
+        self.assertCountEqual(rule["edit"], [
             "homedir/dot_t3/workflows", "homedir/dot_claude/skills/project-bootstrap",
         ])
-        self.assertTrue((source / mapping["record"]).read_text().strip())
-        self.assertIn(f'({mapping["record"]})', (source / "AGENTS.md").read_text())
+        self.assertTrue((source / rule["read"]).read_text().strip())
+        self.assertIn(f'({rule["read"]})', (source / "AGENTS.md").read_text())
 
     def test_hook_declaration_and_saved_trust(self):
         home, project = self.home, self.source
