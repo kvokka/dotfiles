@@ -149,6 +149,10 @@ Record assumptions separately from observed discrepancies.
   in the same change, where a reviewer of that area reads first. In an existing project add it to the current
   agent map and to the header of the current decision record. Record the owner's answers to this skill's own
   questions the same way.
+- In new and existing projects, the language line of [the agent map](pointer.md) keeps what agents write to each
+  other in the project's working language and names the owner's language only for what the owner reads directly.
+  In an existing project replace a line that has every agent report in the owner's language: a workflow's brief
+  already names the fields the owner reads.
 - In new and existing projects, keep reasoned rejections with the area they cover. Reuse the project's
   review record or create one on the first such finding. Link it in the area map. Record the rejected
   change, outcome (disproved or trade-off), reason, evidence link and what would warrant reopening.
