@@ -121,6 +121,12 @@ auto = ["start"]
 # MY_CLI_LLM_PROXY_API_KEY that Codex's `env_key` reads): the daemon misses the
 # shell's `fnox activate`, and t3 takes only PATH from a login shell. A secret
 # added to fnox reaches the agents after `pitchfork restart` of this daemon.
+# fnox keeps FNOX_AGE_KEY_FILE from the command it runs, and the workflows
+# encrypt a run's settings for `/t3 resume` to that SSH identity
+# (~/.t3/workflows/lib/resume-input.mjs), so `env` hands it to the server
+# again. A T3_WORKFLOWS_URL set there the same way is the address the
+# workflows link a run at, where the owner opens T3 at another one than
+# http://localhost:3773.
 # T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
 # Docker's seccomp profile refuses the user namespace the sandbox needs (the
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
@@ -143,7 +149,7 @@ if [ -w /sys/fs/cgroup/cmd ]; then
   export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
 fi
 (fnox exec -- node {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
-exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
+exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan
 """
 dir = "~"
 ready_port = 3773
