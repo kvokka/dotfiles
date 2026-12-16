@@ -9,7 +9,7 @@
 {
   "agent_buffer_font_size": 16.0,
   "node": {
-    "path": "~/.config/zed/node",
+    "path": "~/.config/zed/node"
   },
   "git_panel": {
     "group_by": "staging"
@@ -22,30 +22,30 @@
     "dockerfile": true,
     "codebook": true,
     "harper": true,
-    "html": true,
+    "html": true
   },
   "terminal": {
     "font_size": 16.0,
-    "font_family": "MesloLGS NF",
+    "font_family": "MesloLGS NF"
   },
   "telemetry": {
     "diagnostics": true,
-    "metrics": false,
+    "metrics": false
   },
   "project_panel": {
     "dock": "left",
-    "git_status": true,
+    "git_status": true
   },
   "outline_panel": {
     "dock": "left",
-    "git_status": true,
+    "git_status": true
   },
   "agent": {
     "commit_message_instructions": "Use Conventional Commits. Start with a lowercase type and an optional scope, as in 'fix: handle empty input' or 'feat(cli): add a dry run'.",
     "commit_message_model": {
       "provider": "openai-subscribed",
       "model": "gpt-6-luna",
-      "enable_thinking": false,
+      "enable_thinking": false
     },
     "enabled": true,
     "button": true,
@@ -54,34 +54,34 @@
         "provider": "openai-subscribed",
         "model": "gpt-6.1-terra",
         "enable_thinking": true,
-        "effort": "medium",
+        "effort": "medium"
       },
       {
         "provider": "openai-subscribed",
         "model": "gpt-6.2-sol",
         "enable_thinking": true,
-        "effort": "medium",
+        "effort": "medium"
       },
       {
         "provider": "openai-subscribed",
         "model": "gpt-6.3-astra",
         "enable_thinking": true,
-        "effort": "high",
+        "effort": "high"
       },
       {
         "provider": "openai-subscribed",
         "model": "gpt-6-luna",
         "enable_thinking": true,
-        "effort": "medium",
-      },
+        "effort": "medium"
+      }
     ],
-    "model_parameters": [],
+    "model_parameters": []
   },
   "tabs": {
-    "git_status": true,
+    "git_status": true
   },
   "minimap": {
-    "show": "always",
+    "show": "always"
   },
   "autosave": "on_focus_change",
   "buffer_font_fallbacks": ["Hack Nerd Font", "Menlo", "Monaco", "Courier New"],
@@ -89,7 +89,7 @@
   "file_types": {
     "markdown": ["*.mdc"],
     "plaintext": [".config/mise/micerc.toml", "**/dot_config/mise/micerc.toml"],
-    "helm-template": ["charts/*.yaml", "charts/*.yml"],
+    "helm-template": ["charts/*.yaml", "charts/*.yml"]
   },
   "show_whitespaces": "all",
   "ensure_final_newline_on_save": true,
@@ -103,6 +103,11 @@
   "theme": {
     "mode": "dark",
     "light": "One Light",
-    "dark": "Ayu Dark",
+    "dark": "Ayu Dark"
   },
+  "languages": {
+    "Markdown": {
+      "document_folding_ranges": "on"
+    }
+  }
 }
