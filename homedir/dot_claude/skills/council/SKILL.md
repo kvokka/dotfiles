@@ -16,8 +16,8 @@ members, use those. Otherwise:
 
 | Council | Claude | Codex |
 | --- | --- | --- |
-| default | `claudeAgent` / `claude-opus-5-5` | `codex` / `gpt-6.2-sol` |
-| expert (the user asks for an expert or super council: "expert", "super", "эксперт", "супер") | `claudeAgent` / `claude-fable-5-2` | `codex` / `gpt-6.3-astra` |
+| default | `claudeAgent` / `claude-opus-5-6` | `codex` / `gpt-6.2-sol` |
+| expert (the user asks for an expert or super council: "expert", "super", "эксперт", "супер") | `claudeAgent` / `claude-opus-5-6` | `codex` / `gpt-6.3-astra` |
 
 In T3 Code, use `orchestrator_capabilities` to check the models, then
 `delegate_task` to start one delegate per model in parallel. Elsewhere, use
