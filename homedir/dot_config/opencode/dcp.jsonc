@@ -8,16 +8,16 @@
       "openai/gpt-6.2-sol": 200000,
       "openai/gpt-6.1-terra": 200000,
       "openai/gpt-6-luna": 200000,
-      "anthropic/claude-sonnet-5-5": "80%",
-      "anthropic/claude-opus-5-5": "80%"
+      "anthropic/claude-sonnet-5-6": "80%",
+      "anthropic/claude-opus-5-6": "80%"
     },
     "modelMinLimits": {
       "openai/gpt-6.3-astra": 50000,
       "openai/gpt-6.2-sol": 50000,
       "openai/gpt-6.1-terra": 50000,
       "openai/gpt-6-luna": 50000,
-      "anthropic/claude-sonnet-5-5": "25%",
-      "anthropic/claude-opus-5-5": "25%"
+      "anthropic/claude-sonnet-5-6": "25%",
+      "anthropic/claude-opus-5-6": "25%"
     },
     "protectUserMessages": true
   }

@@ -95,6 +95,8 @@ work alone; the workflows run on them.
 
 Edit each role's instructions once in `homedir/.chezmoitemplates/coder/`. The templates in
 `claude-coder/plugin/agents/` and `codex-coder/agents/` select the model and provider settings.
+Keep the `opus` and `sonnet` aliases in Claude Code profiles and subagents so Claude Code
+chooses the release. Pin a version there only if the alias stops selecting the intended release.
 Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
 background (`background: true`). Their caller checks their work before committing.
 

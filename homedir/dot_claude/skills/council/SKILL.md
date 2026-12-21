@@ -10,14 +10,9 @@ relevant checks. Give council the updated implementation; do not defer known
 fixes until reviews return. If the user wants to discard the implementation
 and explore new ideas, skip fixes to code being replaced.
 
-Bring in two delegates to help with the user's request, usually for review
-or feedback, at high reasoning effort. If the user's instructions name council
-members, use those. Otherwise:
-
-| Council | Claude | Codex |
-| --- | --- | --- |
-| default | `claudeAgent` / `claude-opus-5-5` | `codex` / `gpt-6.2-sol` |
-| expert (the user asks for an expert or super council: "expert", "super", "эксперт", "супер") | `claudeAgent` / `claude-fable-5-2` | `codex` / `gpt-6.3-astra` |
+Bring in `claudeAgent` / `claude-opus-5-6` and `codex` / `gpt-6.3-astra` at
+high reasoning effort, usually for review or feedback. If the user names
+council members, use those.
 
 In T3 Code, use `orchestrator_capabilities` to check the models, then
 `delegate_task` to start one delegate per model in parallel. Elsewhere, use
@@ -52,7 +47,7 @@ Rounds: 2
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
 | Claude Opus | 7/10 | 9/10 |
-| GPT Sol | 8/10 | 10/10 |
+| GPT Astra | 8/10 | 10/10 |
 ```
 
 If a delegate gives no score, write `no score`. Do not invent one.
