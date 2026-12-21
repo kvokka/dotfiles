@@ -36,7 +36,6 @@
   },
   "enabledPlugins": {
     "before-after@kvokka-harness-plugins": true,
-    "read-guard@kvokka-harness-plugins": true,
     "decision-form@kvokka-harness-plugins": true,
     "grill-me-gently@kvokka-harness-plugins": true,
     "ponytail@ponytail": true,

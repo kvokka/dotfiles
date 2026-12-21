@@ -74,27 +74,41 @@ class CoderProfile(unittest.TestCase):
             self.assertEqual(skill, (shared / "docs-writing.md").read_text())
 
     def test_chat_and_workflow_plugins(self):
-        plugins = ("before-after@kvokka-harness-plugins", "read-guard@kvokka-harness-plugins")
+        plugin = "before-after@kvokka-harness-plugins"
+        retired = "read-guard@kvokka-harness-plugins"
         capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
-            for plugin in plugins:
-                self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertNotIn(retired, settings["enabledPlugins"])
             self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
+        keep = "writer-guard@kvokka-harness-plugins:hooks/hooks.json:pre_tool_use:0:0"
+        previous = f"""
+[plugins."{retired}"]
+enabled = true
+[hooks.state."{retired}:hooks/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "old"
+[hooks.state."{retired}:hooks/hooks.json:post_tool_use:0:0"]
+trusted_hash = "old"
+[hooks.state."{keep}"]
+trusted_hash = "keep"
+"""
         for scope in ("dot_codex", "dot_t3/codex-coder"):
             config = self.templates / scope / "modify_private_config.toml"
-            profile = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
-            for plugin in plugins:
-                self.assertTrue(profile["plugins"][plugin]["enabled"])
+            rendered = self.chezmoi("execute-template", "--with-stdin", "-f", config, previous=previous)
+            self.assertNotIn(retired, rendered)
+            profile = tomllib.loads(rendered)
+            self.assertEqual(profile["hooks"]["state"][keep], {"trusted_hash": "keep"})
+            self.assertTrue(profile["plugins"][plugin]["enabled"])
             for skill in profile.get("skills", {}).get("config", []):
                 if skill.get("name") in ("before-after", capture):
                     self.assertTrue(skill["enabled"])
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
-    def test_read_guard_rule(self):
+    def test_review_record(self):
         source = self.templates.parent
-        [rule] = json.loads((source / ".read-guard.json").read_text())
+        [rule] = tomllib.loads((source / "engineering/reading.toml").read_text())["rules"]
         self.assertCountEqual(rule["edit"], [
             "homedir/dot_t3/workflows", "homedir/dot_claude/skills/project-bootstrap",
         ])

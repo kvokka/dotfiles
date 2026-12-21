@@ -1,6 +1,5 @@
 """Exercise navigation in a disposable checkout with no T3 server."""
 
-import json
 import os
 import subprocess
 import sys
@@ -183,20 +182,23 @@ class Navigation(unittest.TestCase):
         self.assertIn("dot_agents/skills/docs-writing/SKILL.md.tmpl:1", consumers)
         self.assertIn("dot_claude/skills/docs-writing/SKILL.md.tmpl:1", consumers)
         (self.bootstrap / "SKILL.md").touch()
-        rule = {
-            "read": "homedir/dot_t3/workflows/reviews.md",
-            "edit": [
-                "homedir/dot_t3/workflows",
-                "homedir/dot_claude/skills/project-bootstrap",
-            ],
-        }
-        (self.root / ".read-guard.json").write_text(json.dumps([rule]))
+        reading = self.root / "engineering/reading.toml"
+        reading.parent.mkdir()
+        rule = (
+            '[[rules]]\nread = "homedir/dot_t3/workflows/reviews.md"\n'
+            'edit = ["homedir/dot_t3/workflows", "homedir/dot_claude/skills/project-bootstrap"]\n'
+        )
         with (self.workflows / "reviews.md").open("a") as record:
             record.write("| Decision | [Profiles](../README.md#setup) | Never |\n")
         (self.lib / "versions.mjs").write_text(
             "export const versions = { build: 1 };\n"
         )
         (self.lib / "source.mjs").write_text("throw Error('must not execute');\n")
+        reading.write_text(rule + "sourceExtensions = true\n")
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.context("--check")
+        self.assertIn("engineering/reading.toml and the navigation roots disagree", failure.exception.stderr)
+        reading.write_text(rule)
         self.context("--check")
         for path, error in [
             (templates / "guide.md", "unindexed import"),

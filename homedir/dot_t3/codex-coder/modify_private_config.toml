@@ -40,9 +40,6 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."read-guard@kvokka-harness-plugins"]
-enabled = true
-
 [plugins."dcg@kvokka-harness-plugins"]
 enabled = false
 
@@ -109,5 +106,6 @@ hook and the hash with it: `hooks/list` of `codex app-server` gives the new one.
 {{- $state := dig "hooks" "state" dict $cur -}}
 {{- $_ := set $state (printf "%s:pre_tool_use:0:0" (joinPath .chezmoi.homeDir ".t3/codex-coder/config.toml")) (dict "trusted_hash" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622") -}}
 {{- range $hook, $v := $state }}
+{{- if hasPrefix "read-guard@kvokka-harness-plugins:" $hook }}{{ continue }}{{ end }}
 [hooks.state.{{ $hook | quote }}]
 {{ toToml (omit $v "type" "command") }}{{ end -}}
