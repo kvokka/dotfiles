@@ -74,6 +74,9 @@ enabled = true
 [plugins."grill-me-gently@kvokka-harness-plugins"]
 enabled = true
 
+[plugins."user-report@kvokka-harness-plugins"]
+enabled = true
+
 [marketplaces."loop-manager"]
 source_type = "git"
 source = "https://github.com/kvokka/loop-manager.git"

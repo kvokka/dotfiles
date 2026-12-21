@@ -38,10 +38,11 @@ have their own, [`workflows/README.md`](workflows/README.md).
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable the plugins of `kvokka/kvokka-harness-plugins` and ponytail, except `dcg`, `decision-form` and
-  `grill-me-gently`. Those two put questions to a person in a form, so only the main clients enable them. `dcg` judges a
-  command by its words, so it can block a session from cleaning up its own files and containers or writing about
-  a deletion. An unattended session has no one to ask. `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
+- **Plugins:** both enable ponytail and selected plugins from `kvokka/kvokka-harness-plugins`. Only the main clients
+  enable `decision-form` and `grill-me-gently` for questions to the owner and `user-report` for reports in the owner's chat.
+  `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
+  or writing about a deletion. An unattended session has no one to ask.
+  `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
   subagent's worktree goes to `~/.t3/worktrees/<repository>/`, with a copy-on-write clone of the cargo `target/` of
   the session's checkout. A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
@@ -200,10 +201,11 @@ and nowhere else.
    claude plugin install --scope user before-after@kvokka-harness-plugins
    ```
 
-   Only the main client needs `grill-me-gently`; Claude installs `decision-form` with it.
+   Only the main client enables `grill-me-gently` and `user-report`. Claude installs `decision-form` with `grill-me-gently`.
 
    ```sh
    claude plugin install --scope user grill-me-gently@kvokka-harness-plugins
+   claude plugin install --scope user user-report@kvokka-harness-plugins
    ```
 
    Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
@@ -221,8 +223,9 @@ and nowhere else.
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override. Add both `decision-form` and
-   `grill-me-gently` there too. Codex installs no plugin for another.
+   For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
+   `grill-me-gently` and `user-report` there too. Trust the [user-report hooks](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/user-report#install-both-plugins)
+   in `/hooks`. Automatic reports work only in Codex inside T3.
 
 ## Check the coder profiles
 

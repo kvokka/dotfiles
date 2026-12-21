@@ -75,11 +75,13 @@ class CoderProfile(unittest.TestCase):
 
     def test_chat_and_workflow_plugins(self):
         plugin = "before-after@kvokka-harness-plugins"
+        report = "user-report@kvokka-harness-plugins"
         retired = "read-guard@kvokka-harness-plugins"
         capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
             self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertEqual(settings["enabledPlugins"][report], path == "dot_claude/settings.json")
             self.assertNotIn(retired, settings["enabledPlugins"])
             self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
@@ -101,6 +103,7 @@ trusted_hash = "keep"
             profile = tomllib.loads(rendered)
             self.assertEqual(profile["hooks"]["state"][keep], {"trusted_hash": "keep"})
             self.assertTrue(profile["plugins"][plugin]["enabled"])
+            self.assertEqual(profile["plugins"].get(report, {}).get("enabled", False), scope == "dot_codex")
             for skill in profile.get("skills", {}).get("config", []):
                 if skill.get("name") in ("before-after", capture):
                     self.assertTrue(skill["enabled"])
