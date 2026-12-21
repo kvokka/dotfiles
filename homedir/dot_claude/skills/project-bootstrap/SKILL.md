@@ -37,7 +37,7 @@ choice.
 | The plan | `engineering/roadmap.md`, or the root-relative path `roadmap` of `epic.json`. Once it exists, a regular file of its own, without symlinks in its path, apart from the goal, `PRD.md`, `epic.json`, `t3.json` and `.git` | The map fails its check |
 | `PRD.md` | Optional. A program whose goal is this root file retires it at completion, with every pointer to it. A goal at another path, or given as text, stays | Completion is refused while the file or a pointer to it remains |
 | `engineering/decisions.md`, `engineering/assumptions.md` | The records a planning commit may change, besides the plan and the system rules. The architects read decisions there | A planning commit that changes any other file stops planning |
-| The rule files | `engineering/development.md`, `engineering/rules-code.md`, `engineering/rules-tests.md`, `engineering/rules-docs.md`, `engineering/reviews.md`, `.read-guard.json`, the agent maps and hook settings, and every tracked file with the Git attribute `t3-rule`. A change to one drops the loop's temporary hints | A binding guide at another path keeps stale hints alive. With neither `engineering/development.md` nor a `t3-rule` file, every Markdown change outside the system overview drops them |
+| The rule files | `engineering/development.md`, `engineering/rules-code.md`, `engineering/rules-tests.md`, `engineering/rules-docs.md`, `engineering/reviews.md`, `engineering/reading.toml`, the agent maps and hook settings, and every tracked file with the Git attribute `t3-rule`. A change to one drops the loop's temporary hints | A binding guide at another path keeps stale hints alive. With neither `engineering/development.md` nor a `t3-rule` file, every Markdown change outside the system overview drops them |
 | The [writer's pages](rules-docs.md#editing) | The loop's brief names the same paths | The coder and the project's rules disagree on who edits a page |
 | T3 registration | Each repository's main checkout is an active T3 project at its absolute path | A run cannot start there |
 
@@ -157,9 +157,10 @@ Record assumptions separately from observed discrepancies.
   review record or create one on the first such finding. Link it in the area map. Record the rejected
   change, outcome (disproved or trade-off), reason, evidence link and what would warrant reopening.
   Keep unfinished work open and owner decisions separate. Add a focused test for a checkable invariant.
-  Where the project enforces the read with `read-guard`, keep a rule in `.read-guard.json` whose `read` is the
-  record's relative path and whose `edit` lists the paths it covers. Preserve existing coverage and test it
-  after moves.
+  Where Engineering Principles enforces the read, keep a `[[rules]]` entry in `engineering/reading.toml`.
+  Set `read` to the record's path and `edit` to the paths it covers, relative to the Git root.
+  Use `sourceExtensions = true` only when the rule also covers the project's source extensions.
+  Preserve existing coverage and test it after moves.
 - Require Conventional Commits in `AGENTS.md` and configure the [commit hooks](rules-code-topics.md#hooksmd).
 - For a new product, start with `PRD.md` in the root. Capture the owner's goal, audience, scope, exclusions and
   checkable outcomes. Mark guesses as assumptions. Use it as the program's `goal` until completion. For a

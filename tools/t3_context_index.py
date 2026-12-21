@@ -4,14 +4,17 @@ import json
 import os
 import re
 import subprocess
+import tomllib
 from collections import defaultdict
 from pathlib import Path
 
 WORKFLOWS = Path("homedir/dot_t3/workflows")
 BOOTSTRAP = Path("homedir/dot_claude/skills/project-bootstrap")
 TEMPLATES = Path("homedir/.chezmoitemplates")
+READING = Path("engineering/reading.toml")
 SCOPE = (
     "--",
+    READING,
     WORKFLOWS,
     BOOTSTRAP,
     WORKFLOWS.parent / "README.md",
@@ -126,9 +129,10 @@ def check_map(paths, imports):
     if not any(
         Path(rule["read"]) == WORKFLOWS / "reviews.md"
         and set(map(Path, rule["edit"])) == {WORKFLOWS, BOOTSTRAP}
-        for rule in json.loads(Path(".read-guard.json").read_text())
+        and rule.get("sourceExtensions", False) is False
+        for rule in tomllib.loads(READING.read_text())["rules"]
     ):
-        raise SystemExit(".read-guard.json and the navigation roots disagree")
+        raise SystemExit(f"{READING} and the navigation roots disagree")
     for root in SCOPE[1:]:
         if not any(p.is_relative_to(root) for p in paths.values()):
             raise SystemExit(f"{root} missing from the map")
