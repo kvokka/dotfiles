@@ -7,8 +7,21 @@
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "permissions": {
-    "deny": ["NotebookEdit", "Agent(statusline-setup)", "mcp__t3-code__t3_mcp_server_update"],
+    "deny": ["NotebookEdit", "Agent(statusline-setup)"],
     "defaultMode": "auto"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__t3-code__t3_mcp_server_update",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 't3_mcp_server_update is refused: the owner sets the MCP servers' >&2; exit 2"
+          }
+        ]
+      }
+    ]
   },
   "model": "opus",
   "skillOverrides": {
