@@ -109,6 +109,21 @@ trusted_hash = "keep"
                     self.assertTrue(skill["enabled"])
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
+    def test_claude_refuses_the_mcp_update_by_a_hook(self):
+        # T3 takes an MCP rule as covering every MCP tool and blocks the calls of MCP Apps.
+        for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
+            settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
+            rules = settings["permissions"]
+            for rule in rules.get("deny", []) + rules.get("ask", []):
+                self.assertNotRegex(rule.split("(")[0], r"^mcp__|\*")
+        settings = json.loads((self.templates / "dot_claude/settings.json").read_text())
+        [group] = settings["hooks"]["PreToolUse"]
+        self.assertEqual(group["matcher"], "mcp__t3-code__t3_mcp_server_update")
+        [hook] = group["hooks"]
+        refused = subprocess.run(["sh", "-c", hook["command"]], capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("refused", refused.stderr)
+
     def test_review_record(self):
         source = self.templates.parent
         [rule] = tomllib.loads((source / "engineering/reading.toml").read_text())["rules"]
