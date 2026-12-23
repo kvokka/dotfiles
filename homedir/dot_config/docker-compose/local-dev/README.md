@@ -114,7 +114,7 @@ each refusal, also of one the program kept to itself:
   command repeats is logged once a minute. Refusals to read another process
   (`/proc/<pid>/environ`) are left out.
 - At 5 MB the log becomes `denials.log.1`. The daemon's own errors:
-  `mise -C ~ daemons logs nono-denials`.
+  `pitchfork logs nono-denials`.
 
 **A refusal of ordinary work is a bug** as serious as a hole. Ask nono which
 rule it was, add the narrowest path to the profile with its reason, and run

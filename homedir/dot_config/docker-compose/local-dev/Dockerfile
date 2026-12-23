@@ -4,11 +4,15 @@ ARG TZ=Asia/Bangkok
 ENV TZ=${TZ}
 
 # hadolint ignore=DL3008 # apt versions are pinned by the ubuntu:24.04 base, not here
+# Over HTTP a package now and then arrives broken, and apt then installs none, here and at the bootstrap of a new
+# container (entrypoint.sh). Ubuntu's image has no certificates for HTTPS, so they come first.
 RUN apt update \
+  && apt install -y --no-install-recommends ca-certificates \
+  && sed -i 's|http://|https://|' /etc/apt/sources.list.d/ubuntu.sources \
+  && apt update \
   && apt install -y --no-install-recommends \
   binutils \
   build-essential \
-  ca-certificates \
   software-properties-common \
   curl \
   locales \

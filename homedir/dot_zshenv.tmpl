@@ -1,3 +1,8 @@
+{{ if eq .chezmoi.os "linux" -}}
+# `docker exec`, which opens the terminals of the container, starts them with umask 0. T3 and the agents inherit
+# it from there, and zsh loads no completions from a folder that all may write.
+umask 022
+{{ end -}}
 export DISABLE_AUTO_UPDATE="true"
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
