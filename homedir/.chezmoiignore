@@ -29,7 +29,6 @@ Library/**
 .config/mise/config.fw.toml
 .config/mise/tasks/fw/**
 .config/fw/**
-.config/dcg/**
 .config/sbh/**
 .config/ru/**
 .config/jfp/**
