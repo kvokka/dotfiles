@@ -3,7 +3,7 @@ min_version = "2026.9.12"
 
 [tools]
 
-"npm:agent-browser" = "latest"
+"npm:agent-browser" = { version = "latest", postinstall = "agent-browser install" } # with the Chrome it drives
 btop = '1.4'                   # upstream releases linux binaries only, macOS pours the bottle
 opencode = "2.1"
 codex = "0"

@@ -18,7 +18,7 @@
     // ~/go hold code that later runs outside the sandbox.
     "read": [
       "/etc", "/opt", "/proc", "/usr", "/var",
-      "$HOME/.agents", "$HOME/.bun", "$HOME/.cargo/bin",
+      "$HOME/.agents", "$HOME/.agent-browser/browsers", "$HOME/.bun", "$HOME/.cargo/bin",
       "$HOME/.claude/plugins", "$HOME/.claude/projects", "$HOME/.claude/session-env", "$HOME/.claude/shell-snapshots", "$HOME/.claude/skills",
       // Claude puts its own `rm` from here first on PATH; a bash script fails on it when it is closed.
       "$HOME/.claude/rm-guard",
@@ -51,8 +51,8 @@
       "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm", "$HOME/.local/state/sandcastle"
     ],
     "read_file": [
-      // The path of the browser agent-browser starts, and the plugin cache of tofu and terraform.
-      "$HOME/.agent-browser/config.json", "$HOME/.terraformrc",
+      // The plugin cache of tofu and terraform.
+      "$HOME/.terraformrc",
       // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
       "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",

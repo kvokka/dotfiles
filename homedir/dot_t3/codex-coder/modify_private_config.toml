@@ -100,7 +100,7 @@ command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers
 
 [[hooks.SessionStart.hooks]]
 type = "command"
-command = "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report.'"
+command = "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report. API keys are not in the environment: when you need one, find its name with `fnox list` and name it in your report.'"
 {{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
 rewrites the file without asking. The projects listed here are trusted on top. */ -}}
 {{- $cur := fromToml .chezmoi.stdin -}}
@@ -114,7 +114,7 @@ hook and its hash with it: `hooks/list` of `codex app-server` gives the new one.
 {{- $state := dig "hooks" "state" dict $cur -}}
 {{- $hashes := dict
       "pre_tool_use" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
-      "session_start" "sha256:2392c615211cd33b86045f3d1531898b71932d2e2c8db540cba2909708f5554f" -}}
+      "session_start" "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55" -}}
 {{- range $event, $hash := $hashes }}{{ $_ := set $state (printf "%s:%s:0:0" (joinPath $.chezmoi.homeDir ".t3/codex-coder/config.toml") $event) (dict "trusted_hash" $hash) }}{{ end -}}
 {{- range $hook, $v := $state }}
 {{- if hasPrefix "read-guard@kvokka-harness-plugins:" $hook }}{{ continue }}{{ end }}

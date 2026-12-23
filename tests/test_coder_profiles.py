@@ -186,7 +186,7 @@ command = "exit 2"
         key = f"{home}/.t3/codex-coder/config.toml:session_start:0:0"
         self.assertEqual(
             hooks["state"][key],
-            {"trusted_hash": "sha256:2392c615211cd33b86045f3d1531898b71932d2e2c8db540cba2909708f5554f"},
+            {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
 

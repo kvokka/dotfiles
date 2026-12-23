@@ -126,6 +126,10 @@ What stays outside or does not work:
 
 - Claude's Read, Edit and Write, Codex's `apply_patch` and plugin hooks, and MCP
   servers do not pass through `cg-cmd`.
+- What a workflow runs itself does not either, in the environment of the T3 server,
+  with `gcloud` and every key: a project's `ci` and stand scripts of `t3.json`, and
+  the `checks` a coder asks for. A session gets the output. This is how a workflow
+  reaches a cloud without opening it to a session.
 - `sudo` and `mise install` fail. A tool a project pins is installed outside
   nono first.
 - `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
