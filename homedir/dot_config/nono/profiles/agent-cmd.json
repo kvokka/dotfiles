@@ -62,7 +62,8 @@
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
       "$HOME/.cargo/config.toml", "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
     ],
-    "allow_file": ["$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],
+    // Claude keeps the memory of each command, and the secrets in it, out of core dumps.
+    "allow_file": ["/proc/self/coredump_filter", "$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],
     // The default profile denies all of ~/.ssh, and the startup files of a shell, which every command starts.
     "bypass_protection": ["$HOME/.ssh/config", "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
   },

@@ -31,7 +31,9 @@ class NonoDenials(unittest.TestCase):
             home = Path(tmp).resolve()
             sudo = home / "bin/sudo"
             sudo.parent.mkdir()
-            sudo.write_text(f"#!/bin/sh\ncat <<'END'\n{REPORT}END\n")
+            above = "".join(f"N 4 {name}\n" for name in reversed(home.parts[1:]))  # `pwd -P` in ~/proj
+            report = f"{REPORT}D 4 41 8 999:1 zsh\n{above}E 4\n"
+            sudo.write_text(f"#!/bin/sh\ncat <<'END'\n{report}END\n")
             sudo.chmod(0o755)
             state = home / ".local/state/nono-denials"
             state.mkdir(parents=True)

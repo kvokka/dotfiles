@@ -110,6 +110,8 @@ each refusal, also of one the program kept to itself:
   open no file once its command has ended.
 - `cg-cmd` writes down the session of each command. For Claude it is the thread of
   T3, for Codex its own thread, whose file is in `~/.t3/codex-coder/sessions`.
+- A folder above the one a command runs in, listed by zsh, is left out: `pwd -P`
+  does that and works without.
 - A file that could not be created shows as its folder (`create in`). A refusal a
   command repeats is logged once a minute. Refusals to read another process
   (`/proc/<pid>/environ`) are left out.
@@ -169,8 +171,9 @@ What stays outside or does not work:
 - `terraform` and `tofu` reach Google Cloud only with `GOOGLE_OAUTH_ACCESS_TOKEN`
   set for them, since `gcloud`, which prints that token, is closed.
 - In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and
-  saving the upstream of `push -u` are refused. After a commit git's own
-  maintenance may print `Unable to create … packed-refs.lock`: the commit is made.
+  saving the upstream of `push -u` are refused. `git commit` and `git rebase`
+  print `Unable to create … packed-refs.lock` and succeed: what git may not do is
+  drop a leftover ref that is not there.
 - `lsof -ti tcp:PORT` finds nothing. Use a PID file or `pkill -f`.
 - A program with a Landlock ruleset of its own cannot rename or link between
   folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and allows it,
