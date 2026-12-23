@@ -1,5 +1,5 @@
-# `mise daemons` needs a recent mise.
-min_version = "2026.9.12"
+# mise must leave the global links of tools in a read-only shared directory alone.
+min_version = "2026.11.11"
 
 [tools]
 

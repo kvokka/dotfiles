@@ -105,6 +105,29 @@ class CgCmd(unittest.TestCase):
                 result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t")
                 self.assertEqual(result.stdout, "none none t\n")
 
+    def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
+        # Stand in for the read-only volume and make the mise binary visible from the synthetic home.
+        shared = self.home / ".local/share/mise/installs"
+        profile = self.profile.read_text().replace("/opt/mise-shared", str(shared))
+        self.profile.write_text(profile.replace('"read_file": [', f'"read_file": ["{shutil.which("mise")}",'))
+        self.env.update(MISE_OFFLINE="1", MISE_CEILING_PATHS=str(self.home), MISE_TRUSTED_CONFIG_PATHS=str(self.project))
+        with (self.project / "mise.toml").open("w") as config:
+            config.write("[tools]\n")
+            for name in ("sample", "extra"):
+                tool = self.project / name
+                tool.write_text(f"#!/bin/sh\necho {name}\n")
+                tool.chmod(0o755)
+                config.write(f'"http:{name}" = {{version = "1.0.0", url = "{tool.as_uri()}"}}\n')
+        script = self.scripts["no tree"]
+        owner = self.run_in(script, "mise install http:sample", NONO_PROFILE="")
+        self.assertEqual(owner.returncode, 0, owner.stderr)
+        result = self.run_in(script, "mise install && mise which sample && mise which extra")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        sample, extra = result.stdout.splitlines()
+        self.assertTrue(Path(sample).is_relative_to(shared))
+        self.assertTrue(Path(extra).is_relative_to(self.home / ".cache"))
+        self.assertIn("Permission denied", self.run_in(script, f"echo x > '{sample}'").stderr)
+
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"
         commands.parent.mkdir(parents=True)

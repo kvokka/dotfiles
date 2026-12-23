@@ -142,6 +142,20 @@ The owner's decisions:
   can read a key. On Linux `~/.config/git/config` turns a GitHub SSH remote into
   HTTPS, and `gh` gives the token. Reopen when a repository can be reached over
   SSH alone.
+- **Agents share their own mise installations.** Under nono, `mise install`
+  puts missing tools and shims in `~/.cache/agent-mise` (`MISE_DATA_DIR`).
+  It finds the owner's versions through `MISE_SHARED_INSTALL_DIRS`. Docker
+  mounts `~/.local/share/mise/installs` from the same `home` volume read-only
+  at `/opt/mise-shared`. Updates are visible immediately and agents cannot
+  overwrite tools that run outside nono. Revisit the mount if mise can detect
+  Landlock's write restrictions when it updates version links.
+
+Docker needs the subdirectory before the entrypoint runs. The Dockerfile
+creates it as `ubuntu` for an empty volume. If an interrupted setup left a
+nonempty home without it, run `mkdir -p ~/.local/share/mise/installs` as
+`ubuntu` in the old container first. Run `chezmoi apply` and `dcupb` on the
+host to pick up the mount and image. With an existing home, run
+`dc exec console chezmoi apply` to update the nono profile too.
 
 `claude-coder` came first, by the agent's proposal, to meet false refusals in
 one instance before all of them. The owner chose `codex-coder` as the next one.
@@ -154,8 +168,7 @@ What stays outside or does not work:
   with `gcloud` and every key: a project's `ci` and stand scripts of `t3.json`, and
   the `checks` a coder asks for. A session gets the output. This is how a workflow
   reaches a cloud without opening it to a session.
-- `sudo` and `mise install` fail. A tool a project pins is installed outside
-  nono first.
+- `sudo` fails.
 - `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
   `~/.config/configstore`: a test gives it a `HOME` or an `XDG_CONFIG_HOME` of its
   own. A nested `claude -p` or `codex exec` finds neither its credentials nor its

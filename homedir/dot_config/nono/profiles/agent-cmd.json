@@ -74,6 +74,9 @@
     "set_vars": {
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
       "TMPDIR": "/tmp",
+      // Agents share their own installs and shims. Docker exposes the owner's versions read-only.
+      "MISE_DATA_DIR": "$HOME/.cache/agent-mise",
+      "MISE_SHARED_INSTALL_DIRS": "/opt/mise-shared",
       // Their defaults lie in folders that are read-only here.
       "BUN_INSTALL_CACHE_DIR": "$HOME/.cache/bun",
       "UV_TOOL_DIR": "$HOME/.cache/uv-tools",

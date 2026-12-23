@@ -3,14 +3,14 @@ FROM ubuntu:26.04
 ARG TZ=Asia/Bangkok
 ENV TZ=${TZ}
 
-# hadolint ignore=DL3008 # apt versions are pinned by the ubuntu:24.04 base, not here
 # Over HTTP a package now and then arrives broken, and apt then installs none, here and at the bootstrap of a new
 # container (entrypoint.sh). Ubuntu's image has no certificates for HTTPS, so they come first.
-RUN apt update \
-  && apt install -y --no-install-recommends ca-certificates \
+# hadolint ignore=DL3008 # Take package versions from the base distribution's repositories.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
   && sed -i 's|http://|https://|' /etc/apt/sources.list.d/ubuntu.sources \
-  && apt update \
-  && apt install -y --no-install-recommends \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends \
   binutils \
   build-essential \
   software-properties-common \
@@ -29,8 +29,10 @@ RUN apt update \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
-USER ubuntu
+# The base image's ubuntu user owns the directories Docker copies into a fresh home volume.
+USER 1000
 WORKDIR /home/ubuntu/proj/work
+RUN mkdir -p /home/ubuntu/.local/share/mise/installs
 
 COPY entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
