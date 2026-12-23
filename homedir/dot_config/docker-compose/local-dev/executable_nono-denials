@@ -111,13 +111,16 @@ def main():
             (pid, access, device, program), names = pending.pop(key)
             action = "+".join(name for bits, name in ACTIONS if int(access, 16) & bits)
             agent, thread, folder = session(pid)
+            path = seen_here(device, names, table)
+            if program == "zsh" and action == "list" and folder.startswith(os.path.expanduser(path) + "/"):
+                continue  # `pwd -P` looks for the name of its folder in the ones above, and finds it without
             rotate(LOG)
             rotate(COMMANDS)
             COMMANDS.touch()
             with LOG.open("a") as log:
                 log.write("  ".join((
                     time.strftime("%F %T"), agent.ljust(6), program.ljust(15), action.ljust(9),
-                    seen_here(device, names, table), f"(in {shown(folder)}, session {thread})",
+                    path, f"(in {shown(folder)}, session {thread})",
                 )) + "\n")
     raise SystemExit(observer.wait() or 1)
 
