@@ -9,6 +9,14 @@ x-common-base: &common-base
     - dev
   volumes:
     - home:/home/ubuntu:cached
+    # mise checks writability with access(), which sees a read-only mount but misses Landlock.
+    - type: volume
+      source: home
+      target: /opt/mise-shared
+      read_only: true
+      volume:
+        subpath: .local/share/mise/installs
+        nocopy: true
     - ~/proj/share:/home/ubuntu/proj/share:cached
     - ~/.dotfiles:/home/ubuntu/.dotfiles:cached # chezmoi source, shared with the host
     - /var/run/docker.sock:/var/run/docker.sock
