@@ -22,8 +22,8 @@
       "$HOME/.claude/plugins", "$HOME/.claude/projects", "$HOME/.claude/session-env", "$HOME/.claude/shell-snapshots", "$HOME/.claude/skills",
       // Claude puts its own `rm` from here first on PATH; a bash script fails on it when it is closed.
       "$HOME/.claude/rm-guard",
-      // Not ~/.codex/shell_snapshots: Codex saves its variables there, API keys included, and sources them before
-      // each command, which would undo deny_vars.
+      // Not ~/.codex/shell_snapshots: the main Codex saves its variables there, API keys included, and loads them
+      // before each command, which would undo deny_vars. Those of codex-coder hold none.
       "$HOME/.codex/plugins", "$HOME/.codex/skills",
       "$HOME/.config/docker-compose", "$HOME/.config/docs-writing", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
       // For a cg-cmd inside a sandboxed command.
@@ -31,7 +31,7 @@
       "$HOME/.dotfiles",
       "$HOME/.local/bin", "$HOME/.local/share/kvokka-harness-plugins", "$HOME/.local/share/mise", "$HOME/.local/share/pnpm", "$HOME/.local/share/uv", "$HOME/.local/share/vale",
       "$HOME/.oh-my-zsh", "$HOME/.rustup", "$HOME/go",
-      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/bin", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/skills",
+      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/bin", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
       "$HOME/.t3/runtime", "$HOME/.t3/tools", "$HOME/.t3/workflows", "$HOME/.t3/zsh",
       "$HOME/.t3/userdata/attachments", "$HOME/.t3/userdata/bin", "$HOME/.t3/userdata/browser-artifacts"
     ],
@@ -68,6 +68,7 @@
   },
   "environment": {
     // GITHUB_TOKEN stays: git, gh and mise work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
+    // Keep them in step with shell_environment_policy of ~/.t3/codex-coder/config.toml: its snapshots bring variables back.
     "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK"],
     "set_vars": {
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
