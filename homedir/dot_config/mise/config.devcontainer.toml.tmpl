@@ -113,7 +113,7 @@ auto = ["start"]
 [daemons.nono-denials]
 run = "exec {{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/nono-denials" }}"
 dir = "~"
-retry = true
+retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
 # T3 Code server, for the desktop and web clients and for T3 Connect (remote
