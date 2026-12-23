@@ -1,5 +1,5 @@
-# dcg guards only the repositories fw:init prepares, through their own
-# .opencode/plugins/dcg-guard.js, not every OpenCode session.
+# The retired command guard dcg. Its own records in .config/dcg stay.
+.config/dcg/config.toml
 .config/opencode/plugins/dcg-guard.js
 {{ if eq .chezmoi.os "linux" }}
 # fw:init copies every file left in its template directory.

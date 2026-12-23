@@ -3,13 +3,14 @@ min_version = "2026.9.12"
 
 [tools]
 
-"npm:agent-browser" = "latest"
+"npm:agent-browser" = { version = "latest", postinstall = "agent-browser install" } # with the Chrome it drives
 btop = '1.4'                   # upstream releases linux binaries only, macOS pours the bottle
 opencode = "2.1"
 codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
+"github:nolabs-ai/nono" = "0.84" # the sandbox of an agent's command (docker-compose/local-dev/README.md)
 agy = "1.5"                    # aqua:google-antigravity/antigravity-cli
 pi = "1.5.0"
 
@@ -17,12 +18,12 @@ pi = "1.5.0"
 
 "github:Dicklesworthstone/repo_updater" = { version = "1.7.1", asset_pattern = "ru" }
 "github:Dicklesworthstone/storage_ballast_helper" = "0.9.6"
-"github:Dicklesworthstone/destructive_command_guard" = "0.18.1"
 "github:Dicklesworthstone/beads_rust" = "0.7.6"
 "github:Dicklesworthstone/beads_viewer" = "0.28.0"
 
 [env]
 DO_NOT_TRACK = "1"
+NONO_NO_UPDATE_CHECK = "1" # it sends an id of the machine; mise updates nono
 # agy updates its own binary in place on start, inside mise's install dir, so
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"

@@ -80,6 +80,7 @@
             "homePath" "~/.t3/codex-coder"
             "binaryPath" "~/.t3/codex-coder/bin/codex-trusted")
           "environment" (list
+            (dict "name" "NONO_PROFILE" "value" "agent-cmd")
             (dict "name" "CODEX_TRUSTED_MARKETPLACES" "value" "kvokka-harness-plugins ponytail")
             (dict "name" "PONYTAIL_SUBAGENT_MATCHER" "value" "^(default|worker|helper)$"))))
       "textGenerators" (dict

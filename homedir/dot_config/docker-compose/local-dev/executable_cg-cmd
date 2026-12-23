@@ -52,14 +52,25 @@ case ${shell##*/} in
   *) shell=$SHELL ;;
 esac
 
+# Where the agent's provider instance sets NONO_PROFILE, its commands run under
+# nono, which opens only the paths of that profile to them (README.md next to
+# this, "What a command may touch"). nono reads the variable itself. Without its
+# binary or the profile the command fails; it never runs bare. Claude marks the
+# hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
+# places closed to a command, so they run without nono.
+run=("$shell" -c "$1")
+if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
+  run=(nono wrap -s -- "${run[@]}")
+fi
+
 # No group where the tree is not writable: a container started without
 # `writable-cgroups`, a command inside a sandbox.
-make $$ || exec "$shell" -c "$1"
+make $$ || exec "${run[@]}"
 echo 1 > "$group/memory.oom.group" # the kernel kills the whole tree, not its largest process
 
 # bash makes a background command ignore INT and QUIT; the command takes them
 # as it would without this script.
-(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && exec "$shell" -c "$1") <&0 &
+(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && exec "${run[@]}") <&0 &
 command=$!
 
 # What the tree is made of, for the report. The kernel leaves nothing of a tree

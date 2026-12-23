@@ -8,8 +8,7 @@ This file holds the rules an agent must not miss and points to where the details
 - `.chezmoiroot` sets the chezmoi source root to `homedir`; edit managed source files there, not rendered files under `$HOME`.
 - There are no repo package manifests or task-runner files discovered (`package.json`, `pyproject.toml`, `go.mod`, `Makefile`, `justfile`, `Taskfile`). Do not invent npm/pytest/go test commands.
 - Some high-value tracked paths can be absent from this sparse checkout; verify missing tracked files with `git show HEAD:<path>` before concluding they do not exist.
-- `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`, and dcg refuses a force push.
-- The repository's own agent hooks (dcg) are the `fw:init` template's, at the repository root outside the chezmoi source root: `.claude/settings.json`, `.codex/hooks.json` and `.agents/hooks.json` (agy); `.opencode/plugins/dcg-guard.js` and `opencode.json` for OpenCode. Keep them in step with `homedir/dot_config/fw/templates/`.
+- `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`.
 
 ## A Fault Stays Visible
 
@@ -83,15 +82,14 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Flywheel Agent Stack (fw)
 
-- Off and unused: `miserc.toml` does not list `fw`. Its files (`homedir/dot_config/mise/config.fw.toml`, `homedir/dot_config/fw/`) stay until they are cleaned up; do not wire any of it into a client or a task. The exception is `fw/templates/`, the source of this repository's dcg hooks (Repo Shape).
+- Off and unused: `miserc.toml` does not list `fw`. Its files (`homedir/dot_config/mise/config.fw.toml`, `homedir/dot_config/fw/`) stay until they are cleaned up; do not wire any of it into a client or a task. Its templates and `fw:doctor` call `dcg`, which no config installs.
 
 ## AI Client MCP Servers and Hooks
 
 - No global MCP server is configured, and one user-scope hook: T3 gives every agent `t3_mcp_server_update`, by which an agent adds an MCP server to the whole environment, outside the pitchfork daemons, so a PreToolUse hook refuses it: in `~/.claude/settings.json` for Claude Code (`claude-coder` runs on top of these settings) and in both Codex configs. Claude's `permissions` hold no `ask` or `deny` rule for an `mcp__` tool: T3 takes any such rule as covering every MCP tool, so it asks before each call an MCP App makes (the drafts of `decision-form`) and, for a `deny`, refuses the call even when allowed. Reopen this when T3 matches a rule to the tool it names. A server goes straight into the client's chezmoi-managed config (`~/.claude/settings.json`, `~/.codex/config.toml`, `opencode.json`); chezmoi rewrites those files whole, so `claude mcp add -s user` or `codex mcp add` entries are dropped on the next apply.
 - Every MCP server is a shared pitchfork daemon reached over HTTP, one process per container, no secret in any client config. A stdio-only server goes behind `mcp-proxy` (punkpeye's TypeScript proxy, commented out in `config.fw.toml` while unused): one child for all sessions, where `supergateway` starts one per request. Run it with `--host 127.0.0.1`: its default `::` exposes the server to the compose network. A daemon that needs a secret runs under `fnox exec`: the pitchfork supervisor keeps the environment of the process that started it, which may lack the fnox secrets. pitchfork runs each daemon through mise, so the daemon gets the current tool versions and `[env]`. A variable removed from `[env]` still lingers there until the supervisor restarts. A stopped supervisor is started again by the next pitchfork command (mise's shell hook runs one at every prompt), agent sessions included, with that process's environment. So restart the shells and agent sessions opened before the change first, or the whole container.
-- A hook shared by Claude Code, Codex and agy lists each client's tool name in its matcher (`Bash|run_command`). OpenCode takes no command hooks; the fw:init template brings dcg's own OpenCode plugin.
+- A hook shared by Claude Code, Codex and agy lists each client's tool name in its matcher (`Bash|run_command`). OpenCode takes no command hooks.
 - agy takes a PreToolUse hook that prints nothing as a deny, so a hook that stays silent on agy's input gets the matcher `Bash`, never `run_command`.
-- dcg's hook self-heal is off (`self_heal_hook = false` in `homedir/dot_config/dcg/config.toml`): on every call dcg would register itself in `~/.claude/settings.json` and guard every session again.
 - After `~/.codex/hooks.json` changes, Codex skips the changed hooks until they are approved once in Codex. Both Codex configs (`homedir/dot_codex/modify_private_config.toml`, `homedir/dot_t3/codex-coder/modify_private_config.toml`) are chezmoi modify-templates: an apply keeps the `[projects]` and `[hooks.state]` tables Codex writes there, so they are never copied into the source; the one pinned entry is the trust of that config's own hook, whose hash changes only with its declaration.
 
 ## T3 Code
@@ -114,4 +112,5 @@ Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~
 - Compose entrypoint applies dotfiles in the container and creates the OpenCode worktree symlink, so compose operations are not inspection-only.
 - The entrypoint applies the dotfiles to a fresh `home` volume (its `run_once` script bootstraps), and the `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container on an existing volume, marked by `/var/lib/dotfiles-bootstrapped` outside the volume.
 - In a console container with the cgroup tree, a command of an agent T3 starts (Claude Code, Codex) runs in a cgroup of its own, limited in memory and tasks, and a terminal in one as a whole: a command that runs away is killed alone and reports why on stderr (`cg-cmd`, "A command that runs away" in that README). Do not answer that report by running the command again.
+- Shell commands of `claude-coder` and `codex-coder` run under nono, which refuses every path its profile (`homedir/dot_config/nono/profiles/agent-cmd.json`) does not list. A tool or workflow that needs a new path in `~` gets it there, with its reason ("What a command may touch" in that README).
 - The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and passed as `--source` to the entrypoint's chezmoi one-liner. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.

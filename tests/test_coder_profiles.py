@@ -179,6 +179,15 @@ command = "exit 2"
                 "trusted_hash": "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
             },
         )
+        # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
+        claude = json.loads((self.templates / "dot_t3/claude-coder/settings.json.tmpl").read_text().replace(
+            '{{ joinPath .chezmoi.homeDir ".claude/CLAUDE.md" | toJson }}', '""'))
+        self.assertEqual(hooks["SessionStart"], claude["hooks"]["SessionStart"])
+        key = f"{home}/.t3/codex-coder/config.toml:session_start:0:0"
+        self.assertEqual(
+            hooks["state"][key],
+            {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
+        )
 
 
 if __name__ == "__main__":

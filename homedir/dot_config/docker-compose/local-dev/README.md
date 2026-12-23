@@ -37,9 +37,8 @@ CPU against all of `cmd`, however many processes run there.
 and threads; the values are at the top of it, the share of all groups in
 `entrypoint.sh`. What comes to it:
 
-- The agents T3 starts. Where the tree is there, the daemon `t3`
-  (`mise/config.devcontainer.toml`) starts the server with two variables,
-  which every agent inherits. `CLAUDE_CODE_SHELL_PREFIX` is `cg-cmd`, so
+- The agents T3 starts. The daemon `t3` (`mise/config.devcontainer.toml`)
+  starts the server with two variables, which every agent inherits. `CLAUDE_CODE_SHELL_PREFIX` is `cg-cmd`, so
   Claude Code runs every Bash command and every hook through it. Codex has no
   such setting: `ZDOTDIR` is `~/.t3/zsh`, whose `.zshenv` starts the shell of
   a Codex tool call (`CODEX_TOOL_CALL_ID`) over through `cg-cmd`.
@@ -58,10 +57,99 @@ shell stays.
   wherever its supervisor was started.
 - The entrypoint is copied into the image, so a change of it needs `dcupb`; so
   does the first start with the tree.
-- A container without the tree runs as it did: the daemon sets no variable,
-  a terminal stays where it is, and `cg-cmd`, called all the same or from a
-  sandbox that forbids writing the tree, runs the command as it is.
+- Without the tree, or in a sandbox that forbids writing it, `cg-cmd` runs a
+  command with no group and no limits, and a terminal stays where it is.
 - None of this reaches macOS: `.chezmoiignore` leaves `cg-cmd`, the terminal's
   snippet and `~/.t3/zsh` out there.
 - What goes on in a group: `cat /sys/fs/cgroup/cmd/*/memory.events`, and
   `memory.peak`, `pids.peak`, `cgroup.procs` next to it.
+
+## What a command may touch
+
+`cg-cmd` runs a command of an agent under [nono](https://nono.sh/docs/llms.txt),
+with the cgroup tree or without it. nono makes the kernel (Landlock) refuse
+every path its profile does not list, `~/.config/nono/profiles/agent-cmd.json`:
+the project folders, `/tmp` and the caches can be written, the tools and their
+configs read. SSH keys, the credential files of the clients, `sudo` and the
+rest of `~` are closed, and variables that hold keys are dropped. It guards
+against accidents. It does not stop an attacker, who has the docker socket.
+
+**The switch** is the variable `NONO_PROFILE` of a provider instance. Without it
+`cg-cmd` runs the command without nono.
+
+- `claude-coder` has it, in `env` of `~/.t3/claude-coder/settings.json`. The
+  `SessionStart` hook there tells the agent what `Permission denied` means.
+- The main Claude: the same variable and hook in `~/.claude/settings.json`.
+- `codex-coder` has it, in its `environment` in T3's settings
+  (`dot_t3/private_userdata/modify_settings.json`). The same `SessionStart` hook
+  is in `~/.t3/codex-coder/config.toml`, with its trust hash.
+- The main Codex: the variable in the `environment` of an instance `codex` in
+  T3's settings, the hook and its hash in `~/.codex/config.toml`.
+- The main clients start workflow runs with `t3 workflow`, which reads
+  `~/.t3/userdata`, and that is closed. Settle this before their turn.
+
+With `NONO_PROFILE` set, a command fails with nono's error when the binary is
+missing or the profile is broken. It never runs bare. The hooks and MCP servers
+of a Claude plugin (`CLAUDE_PLUGIN_ROOT`) and a terminal run without nono: a
+plugin keeps its state in places closed to a command. Hooks of a settings file
+run under it.
+
+**A refusal of ordinary work is a bug** as serious as a hole. Ask nono which
+rule it was, add the narrowest path to the profile with its reason, and run
+`python3 tests/test_cg_cmd.py`:
+
+```sh
+nono why --profile agent-cmd --op read --path ~/some/path
+```
+
+`[ -r file ]` and `stat` do not show Landlock's answer. Only a real read does.
+
+The owner's decisions:
+
+- **Commands are wrapped, not the whole agent.** The guard before this one
+  refused 75 commands and none of them rightly, so the narrow step comes first.
+  Reopen when commands have run for a while without false refusals.
+- **The docker socket stays open**, although a container started through it can
+  reach everything. Closing it needs `nono run` with
+  `linux.af_unix_mediation: "pathname"`: about 23 ms and an audit file per
+  command, against 7 ms. Reopen when that cost falls or the goal becomes to stop
+  an attacker.
+- **Repositories use HTTPS remotes and the SSH keys stay closed**, so no command
+  can read a key. On Linux `~/.config/git/config` turns a GitHub SSH remote into
+  HTTPS, and `gh` gives the token. Reopen when a repository can be reached over
+  SSH alone.
+
+`claude-coder` came first, by the agent's proposal, to meet false refusals in
+one instance before all of them. The owner chose `codex-coder` as the next one.
+
+What stays outside or does not work:
+
+- Claude's Read, Edit and Write, Codex's `apply_patch` and plugin hooks, and MCP
+  servers do not pass through `cg-cmd`.
+- What a workflow runs itself does not either, in the environment of the T3 server,
+  with `gcloud` and every key: a project's `ci` and stand scripts of `t3.json`, and
+  the `checks` a coder asks for. A session gets the output. This is how a workflow
+  reaches a cloud without opening it to a session.
+- `sudo` and `mise install` fail. A tool a project pins is installed outside
+  nono first.
+- `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
+  `~/.config/configstore`: a test gives it a `HOME` or an `XDG_CONFIG_HOME` of its
+  own. A nested `claude -p` or `codex exec` finds neither its credentials nor its
+  keys. The workflows start none.
+- `t3 workflow` and a query of T3's database (`~/.t3/userdata/statev2.sqlite`)
+  fail: that folder is closed. The main clients, which run without nono, can read it.
+- `/proc/<pid>/environ` of a process an earlier command started cannot be read.
+- The keys of fnox do not reach a command, `GITHUB_TOKEN` apart: the variables are
+  dropped, and `fnox get` cannot read the key that decrypts them. `fnox exec`
+  still runs its command, without the values. `fnox list` works by the owner's
+  choice, so an agent can name the variable it lacks. A project that needs one
+  gets it by name from the owner, not by opening the pattern.
+- `terraform` and `tofu` reach Google Cloud only with `GOOGLE_OAUTH_ACCESS_TOKEN`
+  set for them, since `gcloud`, which prints that token, is closed.
+- In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and
+  saving the upstream of `push -u` are refused. After a commit git's own
+  maintenance may print `Unable to create … packed-refs.lock`: the commit is made.
+- `lsof -ti tcp:PORT` finds nothing. Use a PID file or `pkill -f`.
+- A program with a Landlock ruleset of its own cannot rename or link between
+  folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and allows it,
+  as `~/.t3/workflows/trial/scheduler.py` does.
