@@ -3,6 +3,7 @@
   "claudeMdExcludes": [{{ joinPath .chezmoi.homeDir ".claude/CLAUDE.md" | toJson }}],
   "cleanupPeriodDays": 99999,
   "env": {
+    "NONO_PROFILE": "agent-cmd",
     "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|coder:helper)$",
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
@@ -10,6 +11,18 @@
   "permissions": {
     "deny": ["NotebookEdit", "Workflow"],
     "defaultMode": "auto"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report.'"
+          }
+        ]
+      }
+    ]
   },
   "skillOverrides": {
     "run": "off",

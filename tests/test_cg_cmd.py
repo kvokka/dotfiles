@@ -1,0 +1,129 @@
+"""Run cg-cmd with nono in a home of its own, without the cgroup tree and with a stand-in for it."""
+
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / "homedir/dot_config/docker-compose/local-dev/executable_cg-cmd"
+PROFILE = REPO / "homedir/dot_config/nono/profiles/agent-cmd.json"
+TREE = "root=/sys/fs/cgroup/cmd\n"
+
+
+@unittest.skipUnless(sys.platform == "linux", "cg-cmd and Landlock are Linux only")
+class CgCmd(unittest.TestCase):
+    def setUp(self):
+        # Not in /tmp: the profile opens it, and the home would be open as a whole.
+        tmp = tempfile.TemporaryDirectory(prefix=".cg-cmd-", dir=REPO)
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        profiles = self.home / ".config/nono/profiles"
+        profiles.mkdir(parents=True)
+        self.profile = profiles / PROFILE.name
+        shutil.copyfile(PROFILE, self.profile)
+        self.project = self.home / "proj/work/sample"
+        self.project.mkdir(parents=True)
+        (self.home / ".ssh").mkdir()
+        self.secret = self.home / ".ssh/id_test"
+        self.secret.write_text("synthetic secret\n")
+        self.env = {
+            "HOME": str(self.home), "PATH": os.environ["PATH"], "SHELL": "/bin/bash",
+            "NONO_PROFILE": "agent-cmd", "NONO_NO_UPDATE_CHECK": "1",
+        }
+        code = SCRIPT.read_text()
+        self.assertEqual(code.count(TREE), 1)
+        self.scripts = {}
+        # Plain folders take the writes of the tree. The kernel's files are missing, so its report on stderr is void.
+        (self.home / "tree").mkdir()
+        for name, root in {"no tree": self.home / "none/cmd", "tree": self.home / "tree"}.items():
+            script = self.home / f"cg-cmd {name}"
+            script.write_text(code.replace(TREE, f"root='{root}'\n"))
+            script.chmod(0o755)
+            self.scripts[name] = script
+
+    def run_in(self, script, command, stdin="", **env):
+        return subprocess.run(
+            [script, command], cwd=self.project, env=self.env | env, input=stdin,
+            capture_output=True, text=True, timeout=30,
+        )
+
+    def test_profile_is_valid(self):
+        subprocess.run(["nono", "profile", "validate", "--strict", PROFILE], check=True, capture_output=True)
+
+    def test_command_arrives_whole(self):
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                result = self.run_in(script, """printf '%s|' 'a  b' "it's" "\\$HOME"; cat; exit 7""", stdin="piped")
+                self.assertEqual((result.stdout, result.returncode), ("a  b|it's|$HOME|piped", 7), result.stderr)
+
+    def test_background_process_outlives_its_command_and_can_be_stopped(self):
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                pid = int(self.run_in(script, "sleep 60 > /dev/null 2>&1 & echo $!").stdout)
+                os.kill(pid, 0)
+                self.assertEqual(self.run_in(script, f"kill {pid}").returncode, 0)
+
+    def test_term_reaches_the_command(self):
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                ready = self.project / "ready"
+                child = subprocess.Popen(
+                    [script, "trap 'echo stopped; exit 3' TERM; : > ready; while :; do sleep 0.1; done"],
+                    cwd=self.project, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                )
+                deadline = time.monotonic() + 20
+                while not ready.exists() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                child.send_signal(signal.SIGTERM)
+                self.assertEqual((child.communicate(timeout=20)[0], child.returncode), ("stopped\n", 3))
+                ready.unlink()
+
+    def test_only_the_paths_of_the_profile_are_open(self):
+        hook = self.home / ".dotfiles/.git/hooks/pre-commit"
+        hook.parent.mkdir(parents=True)
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                self.assertEqual(self.run_in(script, "echo kept > file && cat file").stdout, "kept\n")
+                for command in (f"cat '{self.secret}'", "echo x > ~/planted", f"echo x > '{hook}'"):
+                    result = self.run_in(script, command)
+                    self.assertNotEqual(result.returncode, 0, command)
+                    self.assertIn("Permission denied", result.stderr)
+                    self.assertNotIn("synthetic", result.stdout)
+                # The working folder of a command opens nothing by itself.
+                self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
+
+    def test_secret_variables_are_dropped(self):
+        shown = "echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none}"
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t")
+                self.assertEqual(result.stdout, "none none t\n")
+
+    def test_plugin_hooks_and_other_instances_run_without_nono(self):
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                for env in ({"CLAUDE_PLUGIN_ROOT": "/plugin"}, {"NONO_PROFILE": ""}):
+                    self.assertEqual(self.run_in(script, f"cat '{self.secret}'", **env).stdout, "synthetic secret\n")
+
+    def test_never_runs_bare_when_nono_cannot_start(self):
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                missing = self.run_in(script, "echo bare", PATH="/usr/bin:/bin")
+                unknown = self.run_in(script, "echo bare", NONO_PROFILE="absent")
+                self.profile.write_text("{ broken")
+                broken = self.run_in(script, "echo bare")
+                shutil.copyfile(PROFILE, self.profile)
+                for result in (missing, unknown, broken):
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("nono", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

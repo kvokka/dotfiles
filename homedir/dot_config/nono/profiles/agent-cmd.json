@@ -1,0 +1,71 @@
+// What a shell command of a coding agent may touch: cg-cmd runs it under `nono wrap` with this profile
+// (~/.config/docker-compose/local-dev/README.md, "What a command may touch"). nono grants neither ~ nor
+// ~/.local/state whole and refuses a deny inside a granted folder, so every folder is listed. It skips a missing one.
+{
+  "meta": { "name": "agent-cmd", "version": "1.0.0" },
+  "extends": "default",
+  "groups": {
+    // They refuse a command by its name (rm, cp, mv, npm, kill), which is ordinary work here.
+    "exclude": ["dangerous_commands", "dangerous_commands_linux"],
+    "include": ["linux_runtime_state", "linux_sysfs_read"]
+  },
+  // With access here a command started in ~/.dotfiles could write all of it, .git/hooks included.
+  "workdir": { "access": "none" },
+  // Every command is a sandbox of its own: a stricter mode keeps it from stopping a server an earlier one started.
+  "security": { "signal_mode": "allow_all" },
+  "filesystem": {
+    // Read-only although tools would write there: ~/.cargo/bin, ~/.rustup, ~/.local/bin, ~/.local/share/{mise,uv} and
+    // ~/go hold code that later runs outside the sandbox.
+    "read": [
+      "/etc", "/opt", "/proc", "/usr", "/var",
+      "$HOME/.agents", "$HOME/.bun", "$HOME/.cargo/bin",
+      "$HOME/.claude/plugins", "$HOME/.claude/projects", "$HOME/.claude/session-env", "$HOME/.claude/shell-snapshots", "$HOME/.claude/skills",
+      // Claude puts its own `rm` from here first on PATH; a bash script fails on it when it is closed.
+      "$HOME/.claude/rm-guard",
+      // Not ~/.codex/shell_snapshots: Codex saves its variables there, API keys included, and sources them before
+      // each command, which would undo deny_vars.
+      "$HOME/.codex/plugins", "$HOME/.codex/skills",
+      "$HOME/.config/docker-compose", "$HOME/.config/docs-writing", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
+      // For a cg-cmd inside a sandboxed command.
+      "$HOME/.config/nono",
+      "$HOME/.dotfiles",
+      "$HOME/.local/bin", "$HOME/.local/share/kvokka-harness-plugins", "$HOME/.local/share/mise", "$HOME/.local/share/pnpm", "$HOME/.local/share/uv", "$HOME/.local/share/vale",
+      "$HOME/.oh-my-zsh", "$HOME/.rustup", "$HOME/go",
+      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/bin", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/skills",
+      "$HOME/.t3/runtime", "$HOME/.t3/tools", "$HOME/.t3/workflows", "$HOME/.t3/zsh",
+      "$HOME/.t3/userdata/attachments", "$HOME/.t3/userdata/bin", "$HOME/.t3/userdata/browser-artifacts"
+    ],
+    "allow": [
+      // The default profile lets /tmp be written but not read, and Python then takes the working folder for it.
+      "/dev/shm", "/tmp",
+      "$HOME/proj/active", "$HOME/proj/work", "$HOME/tmp", "$HOME/.dotfiles-wt",
+      // The checkouts of T3, its projects without a repository, and the files its workflows pass to the sessions.
+      "$HOME/.t3/worktrees", "$HOME/.t3/scratch", "$HOME/.t3/workflow-files",
+      // What a commit, a rebase, a fetch and a push of a worktree need. `config` and `hooks` stay closed: a hook
+      // planted there would run on the owner's Mac, which shares this checkout.
+      "$HOME/.dotfiles/.git/logs", "$HOME/.dotfiles/.git/objects", "$HOME/.dotfiles/.git/refs", "$HOME/.dotfiles/.git/worktrees",
+      "$HOME/.cache", "$HOME/.npm", "$HOME/.cargo/git", "$HOME/.cargo/registry", "$HOME/go/pkg", "$HOME/.local/share/pnpm/package-manager-store",
+      "$HOME/.claude/plugins/data",
+      "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm", "$HOME/.local/state/sandcastle"
+    ],
+    "read_file": [
+      "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
+      "$HOME/.cargo/config.toml", "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
+    ],
+    "allow_file": ["$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],
+    // The default profile denies the startup files of a shell; every command starts one.
+    "bypass_protection": ["$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
+  },
+  "environment": {
+    // GITHUB_TOKEN stays: git and gh work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
+    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "SSH_AUTH_SOCK"],
+    "set_vars": {
+      // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
+      "TMPDIR": "/tmp",
+      // Their defaults lie in folders that are read-only here.
+      "BUN_INSTALL_CACHE_DIR": "$HOME/.cache/bun",
+      "UV_TOOL_DIR": "$HOME/.cache/uv-tools",
+      "AGENT_BROWSER_SOCKET_DIR": "/tmp/agent-browser"
+    }
+  }
+}
