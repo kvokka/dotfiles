@@ -93,6 +93,14 @@ matcher = "mcp__t3_code__t3_mcp_server_update"
 [[hooks.PreToolUse.hooks]]
 type = "command"
 command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
+
+# Its shell commands run under nono (NONO_PROFILE in the instance's environment). T3 sends its own developer
+# instructions with a thread, so the session is told by a hook, whose output reaches the model beside them.
+[[hooks.SessionStart]]
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report.'"
 {{- /* The tables Codex writes here itself, the trust of projects and of hooks: an apply keeps them, so it
 rewrites the file without asking. The projects listed here are trusted on top. */ -}}
 {{- $cur := fromToml .chezmoi.stdin -}}
@@ -101,10 +109,13 @@ rewrites the file without asking. The projects listed here are trusted on top. *
 {{- range $path, $v := $projects }}
 [projects.{{ $path | quote }}]
 {{ toToml $v }}{{ end -}}
-{{- /* The hook above is ours: its hash is of its declaration alone, so it is pinned (a plugin's is not). Change the
-hook and the hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
+{{- /* The hooks above are ours: a hash is of the declaration alone, so it is pinned (a plugin's is not). Change a
+hook and its hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
 {{- $state := dig "hooks" "state" dict $cur -}}
-{{- $_ := set $state (printf "%s:pre_tool_use:0:0" (joinPath .chezmoi.homeDir ".t3/codex-coder/config.toml")) (dict "trusted_hash" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622") -}}
+{{- $hashes := dict
+      "pre_tool_use" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
+      "session_start" "sha256:2392c615211cd33b86045f3d1531898b71932d2e2c8db540cba2909708f5554f" -}}
+{{- range $event, $hash := $hashes }}{{ $_ := set $state (printf "%s:%s:0:0" (joinPath $.chezmoi.homeDir ".t3/codex-coder/config.toml") $event) (dict "trusted_hash" $hash) }}{{ end -}}
 {{- range $hook, $v := $state }}
 {{- if hasPrefix "read-guard@kvokka-harness-plugins:" $hook }}{{ continue }}{{ end }}
 [hooks.state.{{ $hook | quote }}]

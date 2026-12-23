@@ -80,9 +80,11 @@ against accidents. It does not stop an attacker, who has the docker socket.
 - `claude-coder` has it, in `env` of `~/.t3/claude-coder/settings.json`. The
   `SessionStart` hook there tells the agent what `Permission denied` means.
 - The main Claude: the same variable and hook in `~/.claude/settings.json`.
-- A Codex instance: `NONO_PROFILE` in its `environment` in T3's settings
-  (`dot_t3/private_userdata/modify_settings.json`), next to
-  `CODEX_TRUSTED_MARKETPLACES`.
+- `codex-coder` has it, in its `environment` in T3's settings
+  (`dot_t3/private_userdata/modify_settings.json`). The same `SessionStart` hook
+  is in `~/.t3/codex-coder/config.toml`, with its trust hash.
+- The main Codex: the variable in the `environment` of an instance `codex` in
+  T3's settings, the hook and its hash in `~/.codex/config.toml`.
 - The main clients start workflow runs with `t3 workflow`, which reads
   `~/.t3/userdata`, and that is closed. Settle this before their turn.
 
@@ -118,7 +120,7 @@ The owner's decisions:
   SSH alone.
 
 `claude-coder` came first, by the agent's proposal, to meet false refusals in
-one instance before all of them.
+one instance before all of them. The owner chose `codex-coder` as the next one.
 
 What stays outside or does not work:
 
@@ -126,8 +128,13 @@ What stays outside or does not work:
   servers do not pass through `cg-cmd`.
 - `sudo` and `mise install` fail. A tool a project pins is installed outside
   nono first.
-- `gcloud` fails: its folder holds tokens. A nested `claude -p` or `codex exec`
-  finds neither its credentials nor its keys. The workflows start none.
+- `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
+  `~/.config/configstore`: a test gives it a `HOME` or an `XDG_CONFIG_HOME` of its
+  own. A nested `claude -p` or `codex exec` finds neither its credentials nor its
+  keys. The workflows start none.
+- `t3 workflow` and a query of T3's database (`~/.t3/userdata/statev2.sqlite`)
+  fail: that folder is closed. The main clients, which run without nono, can read it.
+- `/proc/<pid>/environ` of a process an earlier command started cannot be read.
 - A project that needs one of the dropped `*_API_KEY` variables gets it by name
   from the owner, not by opening the pattern.
 - In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and
