@@ -53,6 +53,8 @@
     "read_file": [
       // The path of the browser agent-browser starts, and the plugin cache of tofu and terraform.
       "$HOME/.agent-browser/config.json", "$HOME/.terraformrc",
+      // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
+      "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
       "$HOME/.cargo/config.toml", "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
     ],
@@ -61,8 +63,8 @@
     "bypass_protection": ["$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
   },
   "environment": {
-    // GITHUB_TOKEN stays: git and gh work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
-    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "SSH_AUTH_SOCK"],
+    // GITHUB_TOKEN stays: git, gh and mise work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
+    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK"],
     "set_vars": {
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
       "TMPDIR": "/tmp",

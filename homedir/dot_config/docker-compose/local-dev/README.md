@@ -135,8 +135,13 @@ What stays outside or does not work:
 - `t3 workflow` and a query of T3's database (`~/.t3/userdata/statev2.sqlite`)
   fail: that folder is closed. The main clients, which run without nono, can read it.
 - `/proc/<pid>/environ` of a process an earlier command started cannot be read.
-- A project that needs one of the dropped `*_API_KEY` variables gets it by name
-  from the owner, not by opening the pattern.
+- The keys of fnox do not reach a command, `GITHUB_TOKEN` apart: the variables are
+  dropped, and `fnox get` cannot read the key that decrypts them. `fnox exec`
+  still runs its command, without the values. `fnox list` works by the owner's
+  choice, so an agent can name the variable it lacks. A project that needs one
+  gets it by name from the owner, not by opening the pattern.
+- `terraform` and `tofu` reach Google Cloud only with `GOOGLE_OAUTH_ACCESS_TOKEN`
+  set for them, since `gcloud`, which prints that token, is closed.
 - In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and
   saving the upstream of `push -u` are refused. After a commit git's own
   maintenance may print `Unable to create … packed-refs.lock`: the commit is made.
