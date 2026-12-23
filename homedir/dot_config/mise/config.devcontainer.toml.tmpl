@@ -109,12 +109,11 @@ retry = true
 auto = ["start"]
 
 # Logs what nono refused to the agents' commands (docker-compose/local-dev/README.md,
-# "What was refused"). In a container without the capabilities of the compose file
-# it fails, so the retries are limited.
+# "What was refused").
 [daemons.nono-denials]
 run = "exec {{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/nono-denials" }}"
 dir = "~"
-retry = 3
+retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
 # T3 Code server, for the desktop and web clients and for T3 Connect (remote
