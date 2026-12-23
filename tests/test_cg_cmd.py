@@ -105,6 +105,19 @@ class CgCmd(unittest.TestCase):
                 result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t")
                 self.assertEqual(result.stdout, "none none t\n")
 
+    def test_session_is_left_for_the_log_of_refusals(self):
+        commands = self.home / ".local/state/nono-denials/commands"
+        commands.parent.mkdir(parents=True)
+        for name, script in self.scripts.items():
+            with self.subTest(name):
+                commands.write_text("")
+                pid = self.run_in(script, "echo $$", T3CODE_THREAD_ID="thread").stdout.strip()
+                self.run_in(script, ":", T3CODE_THREAD_ID="stale", CODEX_THREAD_ID="codex-thread")
+                self.run_in(script, ":", CLAUDE_PLUGIN_ROOT="/plugin")
+                claude, codex = (line.split("\t") for line in commands.read_text().splitlines())
+                self.assertEqual(claude, [pid, "claude", "thread", str(self.project)])
+                self.assertEqual(codex[1:3], ["codex", "codex-thread"])
+
     def test_plugin_hooks_and_other_instances_run_without_nono(self):
         for name, script in self.scripts.items():
             with self.subTest(name):

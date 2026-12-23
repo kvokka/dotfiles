@@ -52,6 +52,12 @@ repos:
         entry: python3 tests/test_cg_cmd.py
         files: ^(homedir/dot_config/(docker-compose/local-dev/executable_cg-cmd|nono/profiles/agent-cmd\.json)|tests/test_cg_cmd\.py)$
         pass_filenames: false
+      - id: nono-denials
+        name: check the log of what nono refused
+        language: system
+        entry: python3 tests/test_nono_denials.py
+        files: ^(homedir/dot_config/docker-compose/local-dev/executable_nono-denials|tests/test_nono_denials\.py)$
+        pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
         language: system

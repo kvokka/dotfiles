@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Log what nono refused to the commands of the agents, one line per refusal (README.md next to this, "What was
+refused"). The daemon `nono-denials` of mise/config.devcontainer.toml runs it.
+
+The kernel alone knows of a refusal: `nono wrap` is gone by then, and the program sees a plain error. bpftrace
+reports each one from there. The kernel names the process that entered the sandbox, and cg-cmd has written down
+which session that was.
+"""
+
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/nono-denials"
+LOG = STATE / "denials.log"
+COMMANDS = STATE / "commands"  # cg-cmd appends: pid, agent, session, folder
+LIMIT = 5 << 20  # bytes of a file before it becomes <name>.1
+
+# landlock_log_denial is called for each refusal, with a dentry whose names are walked up to the root of its file
+# system. A command that repeats one is reported once a minute. Type 3 is a refused path.
+# The line of each minute ends bpftrace once nobody reads it: this process cannot signal one of root.
+PROGRAM = """
+fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
+  $r = args.request;
+  $h = args.subject->domain->hierarchy;
+  $kind = (uint8)$r->audit.type;
+  $d = (struct dentry *)0;
+  if ($kind == 1) { $d = $r->audit.u.path.dentry; }
+  if ($kind == 10) { $d = $r->audit.u.dentry; }
+  if ($kind == 11) { $d = $r->audit.u.op->path.dentry; }
+  if ($kind == 12) { $d = $r->audit.u.file->f_path.dentry; }
+  if ((uint64)$d != 0 && !has_key(@seen, ($h->id, (uint64)$d, $r->access))) {
+    @seen[$h->id, (uint64)$d, $r->access] = 1;
+    $pid = $h->details->pid;
+    $n = nsecs;
+    $dev = $d->d_sb->s_dev;
+    printf("D %llu %d %x %d:%d %s\\n", $n, $pid->numbers[$pid->level].nr, $r->access, $dev >> 20, $dev & 0xfffff, comm);
+    for ($i : 0..32) {
+      if ($d == $d->d_parent) { break; }
+      printf("N %llu %s\\n", $n, str($d->d_name.name));
+      $d = $d->d_parent;
+    }
+    printf("E %llu\\n", $n);
+  }
+}
+interval:s:60 { clear(@seen); printf("-\\n"); }
+end { clear(@seen); }
+"""
+
+# LANDLOCK_ACCESS_FS_*. For a new, removed or moved file the kernel names the folder it is in.
+ACTIONS = (
+    (0x0001, "run"), (0x4002, "write"), (0x0004, "read"), (0x0008, "list"), (0x0030, "delete in"),
+    (0x1FC0, "create in"), (0x2000, "move in"), (0x8000, "ioctl"),
+)
+
+
+def mounts():
+    """Where each part of a file system is seen here: (device, its root there, its folder here)."""
+    rows = [line.split() for line in Path("/proc/self/mountinfo").read_text().splitlines()]
+    return sorted(((r[2], r[3], r[4]) for r in rows), key=lambda m: len(m[1]), reverse=True)
+
+
+def shown(path):
+    return re.sub(rf"^{re.escape(str(HOME))}(?=/|$)", "~", path)
+
+
+def seen_here(device, names, table):
+    path = "/" + "/".join(reversed(names))
+    for dev, root, here in table:
+        if dev == device and (path + "/").startswith(root.rstrip("/") + "/"):
+            return shown(os.path.normpath(here + "/" + path[len(root.rstrip("/")):]))
+    return path
+
+
+def rotate(file):
+    if file.exists() and file.stat().st_size > LIMIT:
+        file.replace(f"{file}.1")
+
+
+def session(pid):
+    """The latest command that started under this pid."""
+    for file in (COMMANDS, Path(f"{COMMANDS}.1")):
+        if file.exists():
+            for line in reversed(file.read_text(errors="replace").splitlines()):
+                fields = line.split("\t")
+                if fields[0] == pid and len(fields) == 4:
+                    return fields[1:]
+    return "-", "-", "-"
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    COMMANDS.touch()  # cg-cmd writes only where this is
+    table = mounts()
+    observer = subprocess.Popen(
+        ["sudo", "bpftrace", "-B", "line", "-e", PROGRAM],
+        stdout=subprocess.PIPE, text=True, errors="replace",
+    )
+    pending = {}
+    for line in observer.stdout:
+        kind, _, rest = line.rstrip("\n").partition(" ")
+        key, _, rest = rest.partition(" ")
+        if kind == "D":
+            pending[key] = (rest.split(" ", 3), [])
+        elif kind == "N" and key in pending:
+            pending[key][1].append(rest)
+        elif kind == "E" and key in pending:
+            (pid, access, device, program), names = pending.pop(key)
+            action = "+".join(name for bits, name in ACTIONS if int(access, 16) & bits)
+            agent, thread, folder = session(pid)
+            rotate(LOG)
+            rotate(COMMANDS)
+            COMMANDS.touch()
+            with LOG.open("a") as log:
+                log.write("  ".join((
+                    time.strftime("%F %T"), agent.ljust(6), program.ljust(15), action.ljust(9),
+                    seen_here(device, names, table), f"(in {shown(folder)}, session {thread})",
+                )) + "\n")
+    raise SystemExit(observer.wait() or 1)
+
+
+if __name__ == "__main__":
+    main()

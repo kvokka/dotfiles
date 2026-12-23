@@ -58,6 +58,7 @@ auto_update = true
 "apt:libxdamage1" = "latest"
 "apt:libxfixes3" = "latest"
 "apt:libxrandr2" = "latest"
+"apt:bpftrace" = "latest" # nono-denials
 
 # The drop-in dir comes with openssh-server, which a bootstrap that skips
 # packages does not install.
@@ -105,6 +106,15 @@ SSH_AUTH_SOCK = "{{ $sshAuthSock }}"
 run = "rm -f {{ $sshAuthSock }}; exec ssh-agent -D -a {{ $sshAuthSock }}"
 dir = "~"
 retry = true
+auto = ["start"]
+
+# Logs what nono refused to the agents' commands (docker-compose/local-dev/README.md,
+# "What was refused"). In a container without the capabilities of the compose file
+# it fails, so the retries are limited.
+[daemons.nono-denials]
+run = "exec {{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/nono-denials" }}"
+dir = "~"
+retry = 3
 auto = ["start"]
 
 # T3 Code server, for the desktop and web clients and for T3 Connect (remote

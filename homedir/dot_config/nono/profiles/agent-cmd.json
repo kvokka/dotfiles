@@ -53,6 +53,8 @@
     "read_file": [
       // The plugin cache of tofu and terraform.
       "$HOME/.terraformrc",
+      // mise reads the daemons from it behind each of its shims.
+      "$HOME/.config/pitchfork/config.toml",
       // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
       "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",

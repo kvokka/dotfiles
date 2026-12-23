@@ -63,14 +63,25 @@ if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
   run=(nono wrap -s -- "${run[@]}")
 fi
 
+# Becomes the command. Under nono it first leaves its pid and session for the log
+# of refusals (nono-denials, next to this), whose daemon makes the file.
+start() {
+  local commands=~/.local/state/nono-denials/commands agent=claude session=$T3CODE_THREAD_ID
+  [[ $CODEX_THREAD_ID ]] && agent=codex session=$CODEX_THREAD_ID
+  if [[ ${run[0]} == nono && -w $commands ]]; then
+    printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${session:--}" "${PWD//[$'\t\n']/ }" >> "$commands"
+  fi 2> /dev/null # a sandbox around this one may forbid it
+  exec "${run[@]}"
+}
+
 # No group where the tree is not writable: a container started without
 # `writable-cgroups`, a command inside a sandbox.
-make $$ || exec "${run[@]}"
+make $$ || start
 echo 1 > "$group/memory.oom.group" # the kernel kills the whole tree, not its largest process
 
 # bash makes a background command ignore INT and QUIT; the command takes them
 # as it would without this script.
-(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && exec "${run[@]}") <&0 &
+(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && start) <&0 &
 command=$!
 
 # What the tree is made of, for the report. The kernel leaves nothing of a tree
