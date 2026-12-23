@@ -55,14 +55,16 @@
       "$HOME/.terraformrc",
       // mise reads the daemons from it behind each of its shims.
       "$HOME/.config/pitchfork/config.toml",
+      // Names of hosts and paths of keys, no secret. The keys stay closed.
+      "$HOME/.ssh/config",
       // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
       "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
       "$HOME/.cargo/config.toml", "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
     ],
     "allow_file": ["$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],
-    // The default profile denies the startup files of a shell; every command starts one.
-    "bypass_protection": ["$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
+    // The default profile denies all of ~/.ssh, and the startup files of a shell, which every command starts.
+    "bypass_protection": ["$HOME/.ssh/config", "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
   },
   "environment": {
     // GITHUB_TOKEN stays: git, gh and mise work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
