@@ -94,6 +94,28 @@ of a Claude plugin (`CLAUDE_PLUGIN_ROOT`) and a terminal run without nono: a
 plugin keeps its state in places closed to a command. Hooks of a settings file
 run under it.
 
+**What was refused** is in `~/.local/state/nono-denials/denials.log`, a line for
+each refusal, also of one the program kept to itself:
+
+```text
+2026-01-02 10:20:30  codex   python3          read       ~/.config/gcloud/active_config  (in ~/proj/work/sample, session <id>)
+```
+
+- The kernel alone knows of a refusal, so the daemon `nono-denials` asks it, with
+  `bpftrace` under sudo. For that the console has the capabilities `BPF` and
+  `PERFMON` and the folder `/sys/kernel/tracing`; a change of these needs `dcupb`.
+  Whoever has sudo in the container can use them. A command under nono has not.
+- nono's own record does not do: it needs `nono run` with
+  `security.capability_elevation`, and then a process left in the background can
+  open no file once its command has ended.
+- `cg-cmd` writes down the session of each command. For Claude it is the thread of
+  T3, for Codex its own thread, whose file is in `~/.t3/codex-coder/sessions`.
+- A file that could not be created shows as its folder (`create in`). A refusal a
+  command repeats is logged once a minute. Refusals to read another process
+  (`/proc/<pid>/environ`) are left out.
+- At 5 MB the log becomes `denials.log.1`. The daemon's own errors:
+  `mise -C ~ daemons logs nono-denials`.
+
 **A refusal of ordinary work is a bug** as serious as a hole. Ask nono which
 rule it was, add the narrowest path to the profile with its reason, and run
 `python3 tests/test_cg_cmd.py`:

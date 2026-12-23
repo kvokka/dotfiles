@@ -13,6 +13,7 @@ x-common-base: &common-base
     - ~/.dotfiles:/home/ubuntu/.dotfiles:cached # chezmoi source, shared with the host
     - /var/run/docker.sock:/var/run/docker.sock
     - brew:/home/linuxbrew:cached
+    - /sys/kernel/tracing:/sys/kernel/tracing:ro # of the kernel, for bpftrace (nono-denials); root alone can read it
   extra_hosts:
     - "host.docker.internal:host-gateway"
   stop_grace_period: 2s
@@ -48,8 +49,11 @@ services:
     # sbh's open-file sweep reads /proc/<pid>/cwd and fd of every process; root
     # needs CAP_SYS_PTRACE for those of another uid (`[daemons.sbh]` in
     # mise/config.linux.toml).
+    # nono-denials asks the kernel what Landlock refused: BPF and PERFMON.
     cap_add:
       - SYS_PTRACE
+      - BPF
+      - PERFMON
     # entrypoint.sh makes a cgroup tree in which a command of an agent is
     # limited and killed alone (cg-cmd).
     security_opt:
