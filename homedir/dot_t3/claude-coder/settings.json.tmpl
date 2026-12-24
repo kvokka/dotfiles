@@ -37,6 +37,8 @@
     "council": "off",
     "review-loop": "off",
     "project-bootstrap": "off",
+    "engineering-principles:project-bootstrap": "off",
+    "engineering-principles:laws-review": "off",
     "anthropic-skills:built-in-browser": "off",
     "anthropic-skills:chrome-browser": "off",
     "anthropic-skills:computer-use": "off",
@@ -50,6 +52,7 @@
   },
   "model": "opus",
   "enabledPlugins": {
+    "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": true,
     "ponytail@ponytail": true,
     "telemetry@builtin": false,
@@ -64,6 +67,13 @@
     "warm-worktrees@kvokka-harness-plugins": true
   },
   "extraKnownMarketplaces": {
+    "engineering-principles": {
+      "source": {
+        "source": "github",
+        "repo": "kvokka/engineering-principles"
+      },
+      "autoUpdate": true
+    },
     "kvokka-harness-plugins": {
       "source": {
         "source": "github",

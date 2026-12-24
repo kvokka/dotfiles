@@ -78,17 +78,28 @@ class CoderProfile(unittest.TestCase):
 
     def test_chat_and_workflow_plugins(self):
         plugin = "before-after@kvokka-harness-plugins"
+        principles = "engineering-principles@engineering-principles"
+        owner_skills = ("engineering-principles:project-bootstrap", "engineering-principles:laws-review")
+        repositories = set()
         report = "user-report@kvokka-harness-plugins"
         retired = "read-guard@kvokka-harness-plugins"
         capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
             self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertTrue(settings["enabledPlugins"][principles])
+            source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
+            self.assertEqual(source["source"], "github")
+            repositories.add(source["repo"])
+            for skill in owner_skills:
+                self.assertEqual(settings["skillOverrides"].get(skill) == "off", "claude-coder" in path)
             self.assertEqual(settings["enabledPlugins"][report], path == "dot_claude/settings.json")
             self.assertNotIn(retired, settings["enabledPlugins"])
             self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
-        keep = "writer-guard@kvokka-harness-plugins:hooks/hooks.json:pre_tool_use:0:0"
+        [repo] = repositories
+        self.assertTrue(repo.endswith("/engineering-principles"))
+        keep = f"{principles}:hooks/hooks.json:user_prompt_submit:0:0"
         previous = f"""
 [plugins."{retired}"]
 enabled = true
@@ -98,18 +109,26 @@ trusted_hash = "old"
 trusted_hash = "old"
 [hooks.state."{keep}"]
 trusted_hash = "keep"
+trusted_content_hash = "content"
 """
         for scope in ("dot_codex", "dot_t3/codex-coder"):
             config = self.templates / scope / "modify_private_config.toml"
             rendered = self.chezmoi("execute-template", "--with-stdin", "-f", config, previous=previous)
             self.assertNotIn(retired, rendered)
             profile = tomllib.loads(rendered)
-            self.assertEqual(profile["hooks"]["state"][keep], {"trusted_hash": "keep"})
+            self.assertEqual(profile["hooks"]["state"][keep], {
+                "trusted_hash": "keep", "trusted_content_hash": "content",
+            })
             self.assertTrue(profile["plugins"][plugin]["enabled"])
+            self.assertTrue(profile["plugins"][principles]["enabled"])
+            marketplace = profile["marketplaces"]["engineering-principles"]
+            self.assertEqual(marketplace["source_type"], "git")
+            self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
             self.assertEqual(profile["plugins"].get(report, {}).get("enabled", False), scope == "dot_codex")
-            for skill in profile.get("skills", {}).get("config", []):
-                if skill.get("name") in ("before-after", capture):
-                    self.assertTrue(skill["enabled"])
+            disabled = {s.get("name") for s in profile.get("skills", {}).get("config", []) if not s["enabled"]}
+            self.assertTrue(disabled.isdisjoint(("before-after", capture)))
+            for skill in owner_skills:
+                self.assertEqual(skill in disabled, scope == "dot_t3/codex-coder")
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
     def test_claude_refuses_the_mcp_update_by_a_hook(self):
@@ -211,6 +230,7 @@ command = "exit 2"
         instance = instances["codex-coder"]
         env = {entry["name"]: entry["value"] for entry in instance["environment"]}
         self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
+        self.assertIn("engineering-principles", env["CODEX_TRUSTED_MARKETPLACES"].split())
         # A Codex snapshot can restore the environment after nono filters it.
         profile = (self.templates / "dot_config/nono/profiles/agent-cmd.json").read_text()
         profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))

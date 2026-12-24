@@ -48,6 +48,7 @@
     "refreshInterval": 60
   },
   "enabledPlugins": {
+    "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": true,
     "decision-form@kvokka-harness-plugins": true,
     "grill-me-gently@kvokka-harness-plugins": true,
@@ -60,6 +61,13 @@
     "loop-manager@loop-manager": false
   },
   "extraKnownMarketplaces": {
+    "engineering-principles": {
+      "source": {
+        "source": "github",
+        "repo": "kvokka/engineering-principles"
+      },
+      "autoUpdate": true
+    },
     "kvokka-harness-plugins": {
       "source": {
         "source": "github",
