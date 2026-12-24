@@ -9,7 +9,12 @@
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "permissions": {
-    "deny": ["NotebookEdit", "Workflow"],
+    "deny": [
+      "NotebookEdit",
+      "Workflow",
+      "Read(~/.cargo/credentials*)",
+      "Edit(~/.cargo/credentials*)"
+    ],
     "defaultMode": "auto"
   },
   "hooks": {

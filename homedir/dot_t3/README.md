@@ -50,7 +50,9 @@ work alone; the workflows run on them.
   `environment` of `codex-coder`): what is open to them, how to enable it for another instance and the owner's reasons
   are in `~/.config/docker-compose/local-dev/README.md`, "What a command may touch". A `SessionStart` hook of each
   profile tells the session what a refusal means. Workflow steps outside nono reuse dependencies
-  cached by the agent. Cargo publishing credentials stay outside nono.
+  cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
+  bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files. Codex
+  excludes registry tokens and Rust home paths from the snapshot it loads inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
   - The owner's chat instructions stay in `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Codex uses a separate
@@ -235,6 +237,11 @@ and nowhere else.
    in `/hooks`. Automatic reports work only in Codex inside T3.
 
 ## Check the coder profiles
+
+Check the same operation in both profiles whenever either changes. Trace each provider's launch
+settings, shell and native tools. A shell test alone misses file access through a native tool.
+Keep the provider-specific checks in `tests/test_coder_profiles.py` and the shared shell checks in
+`tests/test_cg_cmd.py`.
 
 Check on the host before relying on a workflow. If installation fails after a refresh, check the
 [Claude catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.claude-plugin/marketplace.json)

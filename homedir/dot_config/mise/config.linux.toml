@@ -62,6 +62,8 @@ for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/down
   tag="$cache/CACHEDIR.TAG"
   [ -d "$cache" ] && [ ! -e "$tag" ] && [ ! -L "$tag" ] || continue
   [ "$(realpath "$cache")" = "$cache" ] || continue
+  # https://bford.info/cachedir/ requires this 43-byte header. The hex part is
+  # the fixed MD5 of ".IsCacheDirectory". sbh ignores a tag with another header.
   echo "Signature: 8a477f597d28d172789f06886806bc55" > "$tag"
 done
 '
