@@ -58,6 +58,18 @@ repos:
         entry: python3 tests/test_nono_denials.py
         files: ^(homedir/dot_config/docker-compose/local-dev/executable_nono-denials|tests/test_nono_denials\.py)$
         pass_filenames: false
+      - id: t3-identity
+        name: check that a T3 on a new volume gets the identity saved for its environment
+        language: system
+        entry: python3 tests/test_t3_identity.py
+        files: ^(homedir/dot_t3/identity\.mjs|tests/test_t3_identity\.py)$
+        pass_filenames: false
+      - id: local-dev
+        name: check which environment the dc commands act on
+        language: system
+        entry: python3 tests/test_local_dev.py
+        files: ^(homedir/dot_config/(zshrc\.d/executable_100-aliases\.zsh|docker-compose/local-dev/docker-compose\.yml)|tests/test_local_dev\.py)$
+        pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
         language: system

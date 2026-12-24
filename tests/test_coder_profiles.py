@@ -220,6 +220,10 @@ command = "exit 2"
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
 
+        # A new volume: T3 gets its saved identity before the server could make one.
+        restore = launch.index(f"node {self.home}/.t3/identity.mjs restore")
+        self.assertLess(restore, next(n for n, line in enumerate(launch) if " t3 serve " in line))
+
         args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
         claude = json.loads(self.chezmoi("cat", args[args.index("--settings") + 1]))
         self.assertEqual(claude["env"]["NONO_PROFILE"], "agent-cmd")
