@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -131,22 +132,41 @@ class CgCmd(unittest.TestCase):
     def test_project_installers_can_write_their_caches_but_not_the_owners_tools(self):
         script = self.scripts["no tree"]
         (self.home / ".cache").mkdir()
-        protected = (".cargo/bin", ".cargo/registry", ".rustup", ".local/share/pnpm/store", ".local/share/uv/python")
+        protected = (".cargo/bin", ".cargo/registry", ".rustup", "go/pkg", ".local/share/pnpm/store", ".local/share/uv/python")
         for directory in protected:
             (self.home / directory).mkdir(parents=True)
         result = self.run_in(script, """
             set -eu
-            for dir in "$CARGO_HOME" "$RUSTUP_HOME" "$PNPM_CONFIG_STORE_DIR" "$UV_PYTHON_INSTALL_DIR"; do
+            for dir in "$CARGO_HOME" "$RUSTUP_HOME" "$GOPATH/pkg/mod" "$PNPM_CONFIG_STORE_DIR" "$UV_PYTHON_INSTALL_DIR"; do
                 [[ "$dir" == "$HOME/.cache/"* ]] || exit 1
                 mkdir -p "$dir"
                 touch "$dir/installed"
             done
             [[ "$CARGO_INSTALL_ROOT" == "$HOME/.cargo" ]]
-        """, CARGO_HOME=str(self.home / ".cargo"), RUSTUP_HOME=str(self.home / ".rustup"))
+        """, CARGO_HOME=str(self.home / ".cargo"), RUSTUP_HOME=str(self.home / ".rustup"), GOPATH=str(self.home / "go"))
         self.assertEqual(result.returncode, 0, result.stderr)
         for directory in protected:
             result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
             self.assertIn("Permission denied", result.stderr, directory)
+
+    def test_sbh_tags_regenerated_downloads_without_following_links(self):
+        config = REPO / "homedir/dot_config/mise/config.linux.toml"
+        command = tomllib.loads(config.read_text())["daemons"]["sbh-cache-tags"]["run"]
+        cache = self.home / ".cache"
+        links = cache / "pnpm/store/v11/links"
+        links.mkdir(parents=True)
+        files = links.with_name("files")
+        (cache / "agent-mise").mkdir()
+        (cache / "agent-mise/downloads").symlink_to(self.project)
+        (cache / "agent-rustup/downloads").mkdir(parents=True)
+        (cache / "agent-rustup/downloads/CACHEDIR.TAG").symlink_to(self.project / "CACHEDIR.TAG")
+        for attempt in range(2):
+            files.mkdir()
+            subprocess.run(["sh", "-c", command], cwd=self.home, env=self.env, check=True)
+            self.assertTrue((files / "CACHEDIR.TAG").is_file())
+            files.rename(cache / f"quarantine-{attempt}")
+        self.assertFalse((links / "CACHEDIR.TAG").exists())
+        self.assertFalse((self.project / "CACHEDIR.TAG").exists())
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"

@@ -7,7 +7,7 @@ _.path = "./node_modules/.bin"
 nodejs = '26.12'
 biome = '2.6.8'
 bun = '1.4'
-pnpm = '12.15.0'
+pnpm = '12.26.0'
 
 "npm:aicommit2" = "latest"
 "npm:@fission-ai/openspec" = { version = "1.14", postinstall = "openspec completion install zsh" }

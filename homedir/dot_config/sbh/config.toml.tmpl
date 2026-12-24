@@ -6,9 +6,11 @@
 # daemon's ledger: `sbh scan`, `sbh explain --last 20`, `sbh dashboard`.
 
 [scanner]
-# Build output and caches: every checkout under ~/proj, T3's worktrees and the
-# user's caches. The temp dirs stay out: agents' scratch there holds .git,
-# .beads or databases, which sbh never takes.
+# One scan of ~/.cache covers the agent-cmd profile's caches. sbh recognizes
+# agent-go/pkg/mod and go-build by their layout and agent-cargo's registry and
+# Git stores by .package-cache. uv tags its own cache. The sbh-cache-tags job
+# in mise/config.linux.toml marks mise and rustup downloads and pnpm package files.
+# The temp dirs stay out: agents' scratch there holds .git, .beads or databases.
 root_paths = [
   "{{ .chezmoi.homeDir }}/proj",
   "{{ .chezmoi.homeDir }}/.t3/worktrees",
@@ -19,6 +21,18 @@ root_paths = [
 allow_source_tree_roots = true
 # The host's directory, bind-mounted into the container.
 protected_paths = ["{{ .chezmoi.homeDir }}/proj/share/*"]
+
+# Skip installed tools and pnpm's live links during traversal. A protected path
+# here would veto its parent and prevent reclaiming the caches beside it.
+excluded_paths = [
+  # This list replaces sbh's system exclusions, so keep them in the combined list.
+  "/", "/boot", "/etc", "/usr", "/bin", "/sbin", "/proc", "/sys", "/var/log",
+  "{{ .chezmoi.homeDir }}/.cache/agent-mise/installs",
+  "{{ .chezmoi.homeDir }}/.cache/agent-cargo/bin",
+  "{{ .chezmoi.homeDir }}/.cache/agent-rustup/toolchains",
+  "{{ .chezmoi.homeDir }}/.cache/agent-python",
+  "{{ .chezmoi.homeDir }}/.cache/pnpm/store/v11/links",
+]
 
 [ballast]
 file_count = 5 # 5 GiB

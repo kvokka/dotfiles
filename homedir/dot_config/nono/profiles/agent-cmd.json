@@ -44,7 +44,7 @@
       // What a commit, a rebase, a fetch and a push of a worktree need. `config` and `hooks` stay closed: a hook
       // planted there would run on the owner's Mac, which shares this checkout.
       "$HOME/.dotfiles/.git/logs", "$HOME/.dotfiles/.git/objects", "$HOME/.dotfiles/.git/refs", "$HOME/.dotfiles/.git/worktrees",
-      "$HOME/.cache", "$HOME/.npm", "$HOME/go/pkg", "$HOME/.local/share/pnpm/package-manager-store",
+      "$HOME/.cache", "$HOME/.npm", "$HOME/.local/share/pnpm/package-manager-store",
       "$HOME/.claude/plugins/data",
       // buildx locks and writes its state for every build. The logins of docker (~/.docker/config.json) stay closed.
       "$HOME/.docker/buildx",
@@ -82,6 +82,8 @@
       "RUSTUP_HOME": "$HOME/.cache/agent-rustup",
       // Keep bare cargo install at the read-only global destination. mise supplies --root per tool.
       "CARGO_INSTALL_ROOT": "$HOME/.cargo",
+      // Go creates pkg/mod and pkg/sumdb on the first build. mise sets GOBIN for each go: tool.
+      "GOPATH": "$HOME/.cache/agent-go",
       // Their defaults lie in folders that are read-only here.
       "BUN_INSTALL_CACHE_DIR": "$HOME/.cache/bun",
       "PNPM_CONFIG_STORE_DIR": "$HOME/.cache/pnpm/store",

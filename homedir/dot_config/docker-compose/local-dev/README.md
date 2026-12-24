@@ -150,13 +150,13 @@ The owner's decisions:
   overwrite tools that run outside nono. Revisit the mount if mise can detect
   Landlock's write restrictions when it updates version links.
 - **Project tools belong in the project's `mise.toml`.** Pin an `npm:`,
-  `pipx:` or `cargo:` tool under `[tools]` and run `mise install` or
+  `pipx:`, `go:` or `cargo:` tool under `[tools]` and run `mise install` or
   `mise exec -- <command>`. Include `rust` for a Cargo build. The project
   selects the tools, so the agent needs no global install or help from the
   owner. Revisit this if a project needs a tool mise cannot install.
 
 Under nono, pnpm uses its own store and uv can fetch a missing Python for
-`uv sync`. Cargo and rustup need writable homes even when mise installs the
+`uv sync`. Go, Cargo and rustup need writable homes even when mise installs the
 finished tool elsewhere. These directories live under `~/.cache` and persist
 across commands. A Rust toolchain or a Python managed by uv may download again
 because the owner's copy lives outside mise's shared installs.

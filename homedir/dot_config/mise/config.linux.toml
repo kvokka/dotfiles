@@ -51,6 +51,22 @@ run = "exec sudo env PATH=$PATH sbh daemon --config $HOME/.config/sbh/config.tom
 retry = true
 auto = ["start"]
 
+# sbh quarantines the tag with the cache. Mark regenerated downloads as the user,
+# leaving installed tools and the virtual store links that pnpm projects use alone.
+[daemons.sbh-cache-tags]
+dir = "~"
+run = '''
+exec sh -eC -c '
+for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/downloads" "$HOME/.cache/pnpm/store/v11/files"; do
+  tag="$cache/CACHEDIR.TAG"
+  [ -d "$cache" ] && [ ! -e "$tag" ] && [ ! -L "$tag" ] || continue
+  [ "$(realpath "$cache")" = "$cache" ] || continue
+  echo "Signature: 8a477f597d28d172789f06886806bc55" > "$tag"
+done
+'
+'''
+cron = { schedule = "0 0 * * * *", retrigger = "finish" }
+
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"
 "apt:coreutils" = "latest"
