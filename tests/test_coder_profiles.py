@@ -196,7 +196,7 @@ command = "exit 2"
         config = self.templates / "dot_t3/codex-coder/modify_private_config.toml"
         codex = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
         dropped = set(profile["environment"]["deny_vars"])
-        self.assertLessEqual(dropped | {"CARGO_HOME", "RUSTUP_HOME", "GOPATH"}, set(codex["shell_environment_policy"]["exclude"]))
+        self.assertLessEqual(dropped | {"CARGO_HOME", "RUSTUP_HOME"}, set(codex["shell_environment_policy"]["exclude"]))
 
 
 if __name__ == "__main__":

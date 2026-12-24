@@ -142,6 +142,13 @@ The owner's decisions:
   can read a key. On Linux `~/.config/git/config` turns a GitHub SSH remote into
   HTTPS, and `gh` gives the token. Reopen when a repository can be reached over
   SSH alone.
+- **Dependency caches are shared.** The owner accepts the risk that a workflow
+  outside nono may build with a dependency an agent modified. The container
+  already isolates the environment. Inside it, autonomy and stable builds take
+  priority over defending against hostile code. The sandbox keeps accidental
+  or one-off changes out of the owner's tools and settings.
+  Revisit sharing if untrusted code enters this environment or cache changes
+  cause builds to interfere with one another.
 - **Agents share their own mise installations.** Under nono, `mise install`
   puts missing tools and shims in `~/.cache/agent-mise` (`MISE_DATA_DIR`).
   It finds the owner's versions through `MISE_SHARED_INSTALL_DIRS`. Docker
@@ -155,11 +162,18 @@ The owner's decisions:
   selects the tools, so the agent needs no global install or help from the
   owner. Revisit this if a project needs a tool mise cannot install.
 
-Under nono, pnpm uses its own store and uv can fetch a missing Python for
-`uv sync`. Go, Cargo and rustup need writable homes even when mise installs the
-finished tool elsewhere. These directories live under `~/.cache` and persist
-across commands. A Rust toolchain or a Python managed by uv may download again
-because the owner's copy lives outside mise's shared installs.
+Commands share the container's npm, Bun, pnpm, Go, uv and Cargo caches.
+`cg-cmd` creates missing directories before nono resolves its grants.
+The sbh scanner (`~/.config/sbh/config.toml`) can reclaim downloaded
+packages while leaving installed tools and pnpm's virtual store links alone.
+
+The agent's `CARGO_HOME` is `~/.cargo/agent`. Its `registry`, `git` and both
+package locks link to the owner's. Cargo keeps separate binaries and usage
+databases. A project can build, test and prepare a package inside nono.
+Run a project's publishing step outside nono with the owner's Cargo
+credentials. The sandbox has no access to the owner's credentials files
+or registry tokens. Rust toolchains and uv-managed Python interpreters may
+download again because they live outside mise's shared installs.
 
 Docker needs the subdirectory before the entrypoint runs. The Dockerfile
 creates it as `ubuntu` for an empty volume. If an interrupted setup left a

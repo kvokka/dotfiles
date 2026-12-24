@@ -57,7 +57,8 @@ auto = ["start"]
 dir = "~"
 run = '''
 exec sh -eC -c '
-for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/downloads" "$HOME/.cache/pnpm/store/v11/files"; do
+for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/downloads" \
+  "$HOME/.bun/install/cache" "$HOME/.local/share/pnpm/store/v11/files"; do
   tag="$cache/CACHEDIR.TAG"
   [ -d "$cache" ] && [ ! -e "$tag" ] && [ ! -L "$tag" ] || continue
   [ "$(realpath "$cache")" = "$cache" ] || continue

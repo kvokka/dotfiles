@@ -60,6 +60,16 @@ esac
 # places closed to a command, so they run without nono.
 run=("$shell" -c "$1")
 if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
+  # nono skips absent paths. A first build or a cache purge can leave these missing.
+  if [[ $NONO_PROFILE == agent-cmd ]]; then
+    for dir in ~/.cache ~/.npm ~/.bun/install/cache ~/go/pkg ~/.local/share/pnpm/{store,package-manager-store} \
+      ~/.local/state/pnpm ~/.cargo/{git,registry}; do
+      [[ -d $dir ]] || mkdir -p "$dir" || exit 1
+    done
+    for lock in ~/.cargo/.package-cache{,-mutate}; do
+      [[ -f $lock ]] || : >> "$lock" || exit 1
+    done
+  fi
   run=(nono wrap -s -- "${run[@]}")
 fi
 

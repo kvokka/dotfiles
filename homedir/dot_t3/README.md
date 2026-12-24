@@ -49,7 +49,8 @@ work alone; the workflows run on them.
 - **Shell commands of both run under nono** (`NONO_PROFILE` in the `env` of `claude-coder/settings.json` and in the
   `environment` of `codex-coder`): what is open to them, how to enable it for another instance and the owner's reasons
   are in `~/.config/docker-compose/local-dev/README.md`, "What a command may touch". A `SessionStart` hook of each
-  profile tells the session what a refusal means.
+  profile tells the session what a refusal means. Workflow steps outside nono reuse dependencies
+  cached by the agent. Cargo publishing credentials stay outside nono.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
   - The owner's chat instructions stay in `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Codex uses a separate

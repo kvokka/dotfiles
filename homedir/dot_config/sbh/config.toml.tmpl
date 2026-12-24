@@ -6,15 +6,19 @@
 # daemon's ledger: `sbh scan`, `sbh explain --last 20`, `sbh dashboard`.
 
 [scanner]
-# One scan of ~/.cache covers the agent-cmd profile's caches. sbh recognizes
-# agent-go/pkg/mod and go-build by their layout and agent-cargo's registry and
-# Git stores by .package-cache. uv tags its own cache. The sbh-cache-tags job
-# in mise/config.linux.toml marks mise and rustup downloads and pnpm package files.
+# Scan the physical stores shared by the container and sandboxed commands.
+# sbh recognizes Go and Cargo caches by layout. uv tags its own cache. The
+# sbh-cache-tags job in mise/config.linux.toml marks downloads and package files.
 # The temp dirs stay out: agents' scratch there holds .git, .beads or databases.
 root_paths = [
   "{{ .chezmoi.homeDir }}/proj",
   "{{ .chezmoi.homeDir }}/.t3/worktrees",
   "{{ .chezmoi.homeDir }}/.cache",
+  "{{ .chezmoi.homeDir }}/.bun/install",
+  "{{ .chezmoi.homeDir }}/.local/share/pnpm/store",
+  "{{ .chezmoi.homeDir }}/.cargo/registry",
+  "{{ .chezmoi.homeDir }}/.cargo/git",
+  "{{ .chezmoi.homeDir }}/go/pkg",
 ]
 # The roots hold Git work trees by design: sbh keeps .git and every tracked
 # file, and takes only untracked build output such as cargo's target.
@@ -28,10 +32,10 @@ excluded_paths = [
   # This list replaces sbh's system exclusions, so keep them in the combined list.
   "/", "/boot", "/etc", "/usr", "/bin", "/sbin", "/proc", "/sys", "/var/log",
   "{{ .chezmoi.homeDir }}/.cache/agent-mise/installs",
-  "{{ .chezmoi.homeDir }}/.cache/agent-cargo/bin",
   "{{ .chezmoi.homeDir }}/.cache/agent-rustup/toolchains",
   "{{ .chezmoi.homeDir }}/.cache/agent-python",
-  "{{ .chezmoi.homeDir }}/.cache/pnpm/store/v11/links",
+  "{{ .chezmoi.homeDir }}/.bun/install/global",
+  "{{ .chezmoi.homeDir }}/.local/share/pnpm/store/v11/links",
 ]
 
 [ballast]

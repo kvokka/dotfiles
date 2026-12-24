@@ -44,7 +44,11 @@
       // What a commit, a rebase, a fetch and a push of a worktree need. `config` and `hooks` stay closed: a hook
       // planted there would run on the owner's Mac, which shares this checkout.
       "$HOME/.dotfiles/.git/logs", "$HOME/.dotfiles/.git/objects", "$HOME/.dotfiles/.git/refs", "$HOME/.dotfiles/.git/worktrees",
-      "$HOME/.cache", "$HOME/.npm", "$HOME/.local/share/pnpm/package-manager-store",
+      // Use the same dependency caches as builds outside nono. cg-cmd creates missing roots before wrapping.
+      "$HOME/.cache", "$HOME/.npm", "$HOME/.bun/install/cache", "$HOME/go/pkg",
+      "$HOME/.local/share/pnpm/store", "$HOME/.local/share/pnpm/package-manager-store",
+      // Only the agent home, sources and cache locks are writable. Registry credentials stay in ~/.cargo.
+      "$HOME/.cargo/agent", "$HOME/.cargo/git", "$HOME/.cargo/registry",
       "$HOME/.claude/plugins/data",
       // buildx locks and writes its state for every build. The logins of docker (~/.docker/config.json) stay closed.
       "$HOME/.docker/buildx",
@@ -60,17 +64,17 @@
       // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
       "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
-      "$HOME/.cargo/config.toml", "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
+      "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
     ],
     // Claude keeps the memory of each command, and the secrets in it, out of core dumps.
-    "allow_file": ["/proc/self/coredump_filter"],
+    "allow_file": ["/proc/self/coredump_filter", "$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],
     // The default profile denies all of ~/.ssh, and the startup files of a shell, which every command starts.
     "bypass_protection": ["$HOME/.ssh/config", "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
   },
   "environment": {
     // GITHUB_TOKEN stays: git, gh and mise work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
     // Keep them in step with shell_environment_policy of ~/.t3/codex-coder/config.toml: its snapshots bring variables back.
-    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK"],
+    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK", "CARGO_REGISTRY_TOKEN", "CARGO_REGISTRIES_*_TOKEN"],
     "set_vars": {
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
       "TMPDIR": "/tmp",
@@ -78,15 +82,15 @@
       "MISE_DATA_DIR": "$HOME/.cache/agent-mise",
       "MISE_SHARED_INSTALL_DIRS": "/opt/mise-shared",
       // The first cargo: build needs both homes before mise activates the new Rust toolchain.
-      "CARGO_HOME": "$HOME/.cache/agent-cargo",
+      "CARGO_HOME": "$HOME/.cargo/agent",
       "RUSTUP_HOME": "$HOME/.cache/agent-rustup",
+      // Only the owner's Cargo cleans shared sources by age. Each home tracks its own use.
+      "CARGO_CACHE_AUTO_CLEAN_FREQUENCY": "never",
       // Keep bare cargo install at the read-only global destination. mise supplies --root per tool.
       "CARGO_INSTALL_ROOT": "$HOME/.cargo",
-      // Go creates pkg/mod and pkg/sumdb on the first build. mise sets GOBIN for each go: tool.
-      "GOPATH": "$HOME/.cache/agent-go",
+      // pnpm's hard-link probe under Landlock otherwise picks a store in the worktree.
+      "PNPM_CONFIG_STORE_DIR": "$HOME/.local/share/pnpm/store",
       // Their defaults lie in folders that are read-only here.
-      "BUN_INSTALL_CACHE_DIR": "$HOME/.cache/bun",
-      "PNPM_CONFIG_STORE_DIR": "$HOME/.cache/pnpm/store",
       "UV_PYTHON_INSTALL_DIR": "$HOME/.cache/agent-python",
       "UV_TOOL_DIR": "$HOME/.cache/uv-tools",
       "AGENT_BROWSER_SOCKET_DIR": "/tmp/agent-browser",
