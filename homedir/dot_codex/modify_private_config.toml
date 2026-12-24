@@ -63,7 +63,7 @@ job_max_runtime_seconds = 1800
 
 [marketplaces.engineering-principles]
 source_type = "git"
-source = "https://github.com/kvokka/engineering-principles.git"
+source = "https://github.com/kvokka-agent/engineering-principles.git"
 
 [plugins."engineering-principles@engineering-principles"]
 enabled = true
