@@ -1,3 +1,5 @@
 # Whose comments, issues and reviews automation may pass to an agent. The skill project-bootstrap of
 # Engineering Principles copies this list into a new project as engineering/trusted-users.toml.
-github = ["kvokka", "kvokka-agent"]
+# The owner keeps the agent's own account out: automation writes comments under it, and nobody but a
+# person may direct an agent.
+github = ["kvokka"]
