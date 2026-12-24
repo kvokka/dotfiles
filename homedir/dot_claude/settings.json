@@ -64,7 +64,7 @@
     "engineering-principles": {
       "source": {
         "source": "github",
-        "repo": "kvokka/engineering-principles"
+        "repo": "kvokka-agent/engineering-principles"
       },
       "autoUpdate": true
     },

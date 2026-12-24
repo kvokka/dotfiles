@@ -147,7 +147,8 @@ Before recommending or making changes to workflows or project-bootstrap, read
 [the review record](workflows/reviews.md). The dotfiles repository's `engineering/reading.toml`
 covers both directories.
 
-The main clients and both coder profiles enable [Engineering Principles](https://github.com/kvokka/engineering-principles).
+The main clients and both coder profiles enable [Engineering Principles](https://github.com/kvokka-agent/engineering-principles).
+See `engineering/laws/temporary.md` in the dotfiles repository for the planned marketplace migration.
 [Install the plugin](#manual-steps-once-per-machine) in each client. Without a preset header the first prompt
 selects `interactive`. Native subagents inherit the preset. Only the main clients offer the plugin's
 `project-bootstrap` and `laws-review` skills.
@@ -202,7 +203,7 @@ and nowhere else.
    shared with the main Claude profile. Add any missing marketplaces.
 
    ```sh
-   claude plugin marketplace add kvokka/engineering-principles
+   claude plugin marketplace add kvokka-agent/engineering-principles
    claude plugin marketplace add kvokka/kvokka-harness-plugins
    claude plugin marketplace add DietrichGebert/ponytail
    ```
