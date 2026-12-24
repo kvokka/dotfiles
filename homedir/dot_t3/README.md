@@ -38,7 +38,8 @@ have their own, [`workflows/README.md`](workflows/README.md).
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable ponytail and selected plugins from `kvokka/kvokka-harness-plugins`. Only the main clients
+- **Plugins:** both enable [Engineering Principles](#read-before-an-edit), ponytail and selected plugins from
+  `kvokka/kvokka-harness-plugins`. Only the main clients
   enable `decision-form` and `grill-me-gently` for questions to the owner and `user-report` for reports in the owner's chat.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
   or writing about a deletion. An unattended session has no one to ask.
@@ -146,9 +147,14 @@ Before recommending or making changes to workflows or project-bootstrap, read
 [the review record](workflows/reviews.md). The dotfiles repository's `engineering/reading.toml`
 covers both directories.
 
+The main clients and both coder profiles enable [Engineering Principles](https://github.com/kvokka/engineering-principles).
+[Install the plugin](#manual-steps-once-per-machine) in each client. Without a preset header the first prompt
+selects `interactive`. Native subagents inherit the preset. Only the main clients offer the plugin's
+`project-bootstrap` and `laws-review` skills.
+
 The owner chose Engineering Principles to check direct edits because its hooks can also credit rules
-delivered at session start. The client needs those hooks enabled for enforcement. These profiles do
-not install them. Revisit this choice if the hooks cannot verify delivery for a required file.
+delivered at session start. Revisit this choice if the hooks cannot verify delivery for a required file.
+The plugin does not read `engineering/reading.toml`. Follow the reading instructions in the project's `AGENTS.md`.
 
 ## The owner's language
 
@@ -196,6 +202,7 @@ and nowhere else.
    shared with the main Claude profile. Add any missing marketplaces.
 
    ```sh
+   claude plugin marketplace add kvokka/engineering-principles
    claude plugin marketplace add kvokka/kvokka-harness-plugins
    claude plugin marketplace add DietrichGebert/ponytail
    ```
@@ -206,6 +213,7 @@ and nowhere else.
    `claude-coder` enable it. T3's `--settings` selects a profile within that installation.
 
    ```sh
+   claude plugin install --scope user engineering-principles@engineering-principles
    claude plugin marketplace update kvokka-harness-plugins
    claude plugin install --scope user before-after@kvokka-harness-plugins
    ```
@@ -228,11 +236,16 @@ and nowhere else.
    including the marketplace refresh. Install each missing plugin enabled in its `config.toml`.
 
    ```sh
+   CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade engineering-principles
+   CODEX_HOME=~/.t3/codex-coder codex plugin add engineering-principles@engineering-principles
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
+   For main Codex, run the same commands without the `CODEX_HOME` override. After installation or an update,
+   let Codex finish refreshing the plugin before trusting the Engineering Principles hooks in `/hooks`.
+   Check trust again in a new session. Codex can add installation metadata that changes the plugin hash.
+   Add `decision-form`,
    `grill-me-gently` and `user-report` there too. Trust the [user-report hooks](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/user-report#install-both-plugins)
    in `/hooks`. Automatic reports work only in Codex inside T3.
 
@@ -248,7 +261,7 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Check both Claude profiles. Expect `before-after` enabled in each and
+Check both Claude profiles. Expect `engineering-principles` and `before-after` enabled in each and
 `writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
 `coder:writer` and the capture skill in the component inventories.
 
@@ -257,6 +270,7 @@ Check both Claude profiles. Expect `before-after` enabled in each and
   claude plugin list --json
   set -- --settings "$HOME/.t3/claude-coder/settings.json" --plugin-dir "$HOME/.t3/claude-coder/plugin"
   claude "$@" plugin list --json
+  claude "$@" plugin details engineering-principles
   claude "$@" plugin details coder
   claude "$@" plugin details before-after
 )
@@ -264,13 +278,13 @@ Check both Claude profiles. Expect `before-after` enabled in each and
 
 Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
 in the agent tool and `before-after:before-after` and `docs-writing` in the skills. In the interactive
-session open `/hooks` and verify that `writer-guard` is enabled and trusted.
+session open `/hooks` and verify that `engineering-principles` and `writer-guard` are enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.
 
 ```sh
 (
-  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="kvokka-harness-plugins ponytail"
+  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="engineering-principles kvokka-harness-plugins ponytail"
   "$CODEX_HOME/bin/codex-trusted" debug prompt-input
   "$CODEX_HOME/bin/codex-trusted"
 )
@@ -283,7 +297,7 @@ plugin, an update of the plugin included, makes its hooks untrusted again.
 
 So T3 starts Codex through `codex-coder/bin/codex-trusted` (the instance's `binaryPath`; chezmoi fetches it from
 kvokka-harness-plugins every day). At each start it trusts the hooks of the installed plugins of the marketplaces in
-`CODEX_TRUSTED_MARKETPLACES` (the instance's `environment` in T3's settings: `kvokka-harness-plugins ponytail`), so
+`CODEX_TRUSTED_MARKETPLACES` (the instance's `environment` in T3's settings), so
 an update of those plugins needs no approval. A plugin that is not installed is left alone. When a hook stays
 untrusted all the same, Codex is not started: the session fails with `codex-trusted: codex is not started` and the
 cause on stderr. Fix the cause, or trust the hooks by hand with `CODEX_HOME=~/.t3/codex-coder codex`, then `/hooks`.

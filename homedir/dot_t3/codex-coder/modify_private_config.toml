@@ -1,5 +1,5 @@
 {{- /* chezmoi:modify-template */ -}}
-# CODEX_HOME of the T3 provider instance codex-coder: the host's provider and model, plus kvokka-harness-plugins.
+# CODEX_HOME of the T3 provider instance codex-coder.
 model = "gpt-6.3-astra"
 model_context_window = 600_000
 model_reasoning_effort = "high"
@@ -44,6 +44,13 @@ memories = false
 max_threads = 15
 max_depth = 2
 
+[marketplaces.engineering-principles]
+source_type = "git"
+source = "https://github.com/kvokka/engineering-principles.git"
+
+[plugins."engineering-principles@engineering-principles"]
+enabled = true
+
 [marketplaces.kvokka-harness-plugins]
 source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
@@ -85,6 +92,14 @@ enabled = false
 
 [[skills.config]]
 name = "project-bootstrap"
+enabled = false
+
+[[skills.config]]
+name = "engineering-principles:project-bootstrap"
+enabled = false
+
+[[skills.config]]
+name = "engineering-principles:laws-review"
 enabled = false
 
 [[skills.config]]
