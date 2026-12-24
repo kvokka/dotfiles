@@ -19,6 +19,36 @@ packages, accounts and `/etc` files it lost: the marker
 `DOTFILES_BOOTSTRAP_CONTAINER`; `dcr` turns it off for its throwaway
 container.
 
+## Several environments
+
+An environment is a container with volumes of its own, chosen by its name. The
+name is the container's hostname, the name T3 shows, and the one its T3
+identity is saved under (`~/.t3/README.md`, "Environments and new volumes").
+Without a choice it is `MacDevContainer`.
+
+```sh
+dcenv Second 1   # the dc commands of this shell act on Second, its ports start with 1
+dcupb            # create it
+dce              # a shell in it
+dcenv            # back to MacDevContainer
+```
+
+- **Another host** needs no port prefix. To give it its own default, put
+  `export DEV_ENV=<name>` into `~/.config/zshrc.d/000-dev-env.zsh`, which
+  chezmoi leaves alone.
+- **A second environment on one host** needs a prefix, one digit from 1 to 5: T3
+  is then at `localhost:13773`, sshd at `ssh -p 12222 docker-container`. Only
+  `console` has prefixed ports. Run the services of the profiles in one
+  environment at a time.
+- A name holds letters, digits and hyphens, and two names must differ in more
+  than capitals. The volumes of `Second` are `local-dev-second_*`.
+- `dcwipe` and `dcrebuild` delete the volumes of the chosen environment alone.
+  Its uncommitted work in `~/proj/work` goes with them.
+- **Without the SSH keys** in `~/.secrets/ssh` of the host, `dc` says which are
+  missing and the container gets empty ones. It runs without what they open: the
+  secrets of fnox, a saved T3 identity, SSH from the host. After adding a key,
+  run `dcup`.
+
 ## A command that runs away
 
 Every process of the container shares its memory and CPU, so one process tree

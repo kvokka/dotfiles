@@ -2,14 +2,15 @@
 
 import json
 import os
+import re
+import socket
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "homedir/dot_t3/identity.mjs"
-FNOX = ROOT / "homedir/dot_config/fnox/config.toml"
+SCRIPT = Path(__file__).resolve().parents[1] / "homedir/dot_t3/identity.mjs"
+SECRET = re.sub(r"^(?=\d)", "_", re.sub(r"[^A-Z0-9]", "_", socket.gethostname().upper()))
 ID = "00000000-0000-4000-8000-000000000001"
 LINK = {
     "cloud-link-ed25519-key-pair": '{"privateKey":"line one\\nline two","publicKey":"p"}',
@@ -30,14 +31,12 @@ class Identity(unittest.TestCase):
         self.key = self.home / "key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key], check=True, timeout=10)
         recipient = " ".join(self.key.with_suffix(".pub").read_text().split()[:2])
-        # The entry as this repository declares it, without a value it may hold by now.
-        entry = next(line for line in FNOX.read_text().splitlines() if line.startswith("T3_ENVIRONMENT = "))
-        entry = entry.split(', value = "')[0].removesuffix(" }") + " }"
         self.source = self.home / "source/dot_config/fnox/config.toml"
         self.source.parent.mkdir(parents=True)
         self.source.write_text(
             'default_provider = "age_agent"\nif_missing = "ignore"\nenv = true\n[providers]\n'
-            f'age_agent = {{ type = "age", recipients = ["{recipient}"] }}\n[secrets]\n[profiles.agent.secrets]\n{entry}\n'
+            f'age_agent = {{ type = "age", recipients = ["{recipient}"] }}\n[secrets]\n'
+            '[profiles.agent.secrets]\nOF_AN_AGENT = { default = "x" }\n'
         )
         chezmoi = self.home / ".config/chezmoi/chezmoi.toml"
         chezmoi.parent.mkdir(parents=True)
@@ -45,11 +44,12 @@ class Identity(unittest.TestCase):
         self.userdata = self.home / ".t3/userdata"
         self.apply()
 
-    def env(self):
-        return {"HOME": str(self.home), "PATH": os.environ["PATH"], "FNOX_PROFILE": "agent", "FNOX_AGE_KEY_FILE": str(self.key)}
+    def run_tool(self, *command, **options):
+        env = {"HOME": str(self.home), "PATH": os.environ["PATH"], "FNOX_PROFILE": "agent", "FNOX_AGE_KEY_FILE": str(self.key)}
+        return subprocess.run(command, cwd=self.home, env=env, capture_output=True, text=True, timeout=20, **options)
 
     def run_script(self, command):
-        return subprocess.run(["node", SCRIPT, command], cwd=self.home, env=self.env(), capture_output=True, text=True, timeout=20)
+        return self.run_tool("node", SCRIPT, command)
 
     def apply(self):
         target = self.home / ".config/fnox/config.toml"
@@ -70,6 +70,12 @@ class Identity(unittest.TestCase):
         self.userdata.rename(self.home / "old-volume")
         return ended
 
+    def assert_new_environment(self):
+        ended = self.run_script("restore")
+        self.assertIn("T3 starts as a new environment", ended.stderr)
+        self.assertFalse(self.userdata.exists())
+        self.assertNotIn(LINK["cloud-relay-environment-credential"], ended.stdout + ended.stderr)
+
     def test_new_volume_gets_the_saved_identity(self):
         said = self.saved()
         self.assertFalse((self.home / "old-volume/secrets/cloud-cli-desired-link.bin").exists())
@@ -84,39 +90,42 @@ class Identity(unittest.TestCase):
 
     def test_agents_do_not_get_the_identity(self):
         self.saved()
-        shown = subprocess.run(["fnox", "exec", "--", "env"], cwd=self.home, env=self.env(), capture_output=True, text=True, timeout=20)
-        self.assertEqual(shown.returncode, 0, shown.stderr)
-        self.assertNotIn("T3_ENVIRONMENT", shown.stdout)
+        shown = self.run_tool("fnox", "exec", "--", "env").stdout
+        self.assertIn("OF_AN_AGENT=", shown)
+        self.assertNotIn(f"{SECRET}=", shown)
 
-    def test_a_t3_with_an_identity_keeps_it(self):
+    def test_a_t3_linked_by_hand_is_left_alone(self):
         self.saved()
-        self.userdata.mkdir()
-        (self.userdata / "environment-id").write_text("another\n")
-        self.assertEqual(self.run_script("restore").returncode, 0)
-        self.assertEqual([f.name for f in self.userdata.iterdir()], ["environment-id"])
-        self.assertEqual((self.userdata / "environment-id").read_text(), "another\n")
-
-    def test_nothing_saved_is_a_new_environment(self):
+        (self.userdata / "secrets").mkdir(parents=True)
+        by_hand = {"environment-id": "another\n", "secrets/cloud-relay-environment-credential.bin": "by hand"}
+        for name, value in by_hand.items():
+            (self.userdata / name).write_text(value)
         ended = self.run_script("restore")
-        self.assertEqual(ended.returncode, 0, ended.stderr)
-        self.assertIn("new environment", ended.stderr)
-        self.assertFalse(self.userdata.exists())
+        self.assertEqual((ended.returncode, ended.stderr), (0, ""))
+        found = {str(f.relative_to(self.userdata)): f.read_text() for f in self.userdata.rglob("*") if f.is_file()}
+        self.assertEqual(found, by_hand)
 
-    def test_a_failure_leaves_no_identity(self):
+    def test_an_environment_without_a_saved_identity_is_new(self):
+        self.assert_new_environment()
+
+    def test_another_environment_does_not_get_this_identity(self):
         self.saved()
+        target = self.home / ".config/fnox/config.toml"
+        target.write_text(target.read_text().replace(SECRET, "ANOTHER_NAME"))
+        self.assert_new_environment()
+
+    def test_without_the_key_the_environment_is_new(self):
+        self.saved()
+        self.key.write_text("")
+        self.assert_new_environment()
         self.key.unlink()
-        self.assertNotEqual(self.run_script("restore").returncode, 0)
-        self.assertFalse(self.userdata.exists())
+        self.assert_new_environment()
 
     def test_a_broken_secret_is_refused_without_its_value(self):
         broken = json.dumps({"environmentId": ID, "link": {**LINK, "cloud-relay-url": ""}})
-        subprocess.run(
-            ["fnox", "set", "T3_ENVIRONMENT", "--global"], cwd=self.home, env=self.env(), input=broken, text=True, check=True, capture_output=True, timeout=20
-        )
-        ended = self.run_script("restore")
-        self.assertNotEqual(ended.returncode, 0)
-        self.assertNotIn("made-up-credential", ended.stdout + ended.stderr)
-        self.assertFalse(self.userdata.exists())
+        stored = self.run_tool("fnox", "set", SECRET, "--global", "--profile", "t3", input=broken)
+        self.assertEqual(stored.returncode, 0, stored.stderr)
+        self.assert_new_environment()
 
     def test_an_unlinked_t3_is_not_saved(self):
         self.linked()

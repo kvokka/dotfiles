@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 
-name: local-dev
+# The variables DEV_* come from `dc` and `dcenv` (zshrc.d/100-aliases.zsh). They
+# choose the environment (README.md, "Several environments").
+name: local-dev${DEV_SUFFIX:-}
 
 x-common-base: &common-base
   image: dev-image
@@ -41,7 +43,7 @@ x-common-base: &common-base
 networks:
   dev:
     driver: bridge
-    name: dev-net
+    name: dev-net${DEV_SUFFIX:-}
     attachable: true
     external: false
 
@@ -52,6 +54,8 @@ services:
       context: $HOME/.config/docker-compose/local-dev/
       dockerfile: Dockerfile
     command: tail -f /dev/null
+    # The name T3 shows, and the one its identity is saved under (~/.t3/identity.mjs)
+    hostname: ${DEV_ENV:-MacDevContainer}
     environment:
       DOTFILES_BOOTSTRAP_CONTAINER: "true" # mise bootstrap on a new container (entrypoint.sh)
     # sbh's open-file sweep reads /proc/<pid>/cwd and fd of every process; root
@@ -67,12 +71,12 @@ services:
     security_opt:
       - writable-cgroups=true
     ports:
-      - "8000:8000"
-      - "5173:5173"
-      - "4096:4096"
-      - "7337:7337" # fw ntm web
-      - "3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
-      - "2222:22" # compatibility with ssh-agent forwarding
+      - "${DEV_PORTS:-}8000:8000"
+      - "${DEV_PORTS:-}5173:5173"
+      - "${DEV_PORTS:-}4096:4096"
+      - "${DEV_PORTS:-}7337:7337" # fw ntm web
+      - "${DEV_PORTS:-}3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
+      - "${DEV_PORTS:-}2222:22" # compatibility with ssh-agent forwarding
     # # Use this block for mitmproxy, #mitmproxy
     # environment:
     #   - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
@@ -276,16 +280,16 @@ volumes:
 
 secrets:
   ssh_agent_private_key:
-    file: ${HOME}/.secrets/ssh/kvokka-agent
+    file: ${DEV_SSH_AGENT:-${HOME}/.secrets/ssh/kvokka-agent}
 
   ssh_agent_public_key:
-    file: ${HOME}/.secrets/ssh/kvokka-agent.pub
+    file: ${DEV_SSH_AGENT_PUB:-${HOME}/.secrets/ssh/kvokka-agent.pub}
 
   ssh_known_hosts:
-    file: ${HOME}/.secrets/ssh/known_hosts
+    file: ${DEV_SSH_KNOWN_HOSTS:-${HOME}/.secrets/ssh/known_hosts}
 
   ssh_cat_private_key:
-    file: ${HOME}/.secrets/ssh/cat
+    file: ${DEV_SSH_CAT:-${HOME}/.secrets/ssh/cat}
 
   ssh_cat_public_key:
-    file: ${HOME}/.secrets/ssh/cat.pub
+    file: ${DEV_SSH_CAT_PUB:-${HOME}/.secrets/ssh/cat.pub}

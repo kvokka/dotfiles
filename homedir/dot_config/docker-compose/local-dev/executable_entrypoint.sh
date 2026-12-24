@@ -39,7 +39,7 @@ fi
 
 if [ ! -f "$HOME/.local/.dotfiles-applied" ]; then
   sh -c "cd $HOME && $(curl -fsLS get.chezmoi.io/lb)" -- init --apply --force --purge-binary --source "$HOME/.dotfiles" kvokka &&
-    zsh -c '"$HOME/.local/bin/mise" exec -- chezmoi apply --force "$HOME/.t3/userdata"' &&
+    { zsh -c '"$HOME/.local/bin/mise" exec -- chezmoi apply --force "$HOME/.t3/userdata"' || echo "T3 goes on without the keys of fnox" >&2; } &&
     touch "$HOME/.local/.dotfiles-applied" &&
     sudo touch "$bootstrapped"
 elif [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then

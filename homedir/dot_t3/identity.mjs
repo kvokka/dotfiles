@@ -1,15 +1,18 @@
-// The identity by which the clients and T3 Connect know this T3 environment, kept outside the `home` volume:
+// The identity by which the clients and T3 Connect know the T3 of this container, kept outside its `home` volume:
 //
 //   node ~/.t3/identity.mjs save      put it into fnox, by hand after each `t3 connect`
 //   node ~/.t3/identity.mjs restore   give it to a T3 that has none yet; the daemon `t3` does so before each start
 //
-// It is the secret T3_ENVIRONMENT of fnox. README.md, "A new volume", says what it holds and why.
-import { execFileSync } from "node:child_process";
+// fnox holds one for each environment, under its name, which is the hostname. README.md, "Environments and new
+// volumes", says what an identity holds and why.
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 
-const SECRET = "T3_ENVIRONMENT";
+const NAME = hostname();
+const SECRET = NAME.toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/^(?=\d)/, "_");
+const PROFILE = ["--profile", "t3"]; // a profile of their own: `fnox exec` gives them to no agent
 const USERDATA = join(homedir(), ".t3/userdata");
 const ID = join(USERDATA, "environment-id");
 const file = (name) => join(USERDATA, "secrets", `${name}.bin`);
@@ -27,30 +30,24 @@ const LINK = [
 const RELINKS = "cloud-cli-desired-link";
 const REVOKED = "cloud-link-revoked";
 
-const fail = (message) => {
-  console.error(`identity: ${message}`);
-  process.exit(1);
-};
-const run = (command, args, input) => {
-  try {
-    return execFileSync(command, args, { input, encoding: "utf8", stdio: ["pipe", "pipe", "inherit"] }).trim();
-  } catch {
-    return fail(`\`${command} ${args[0]}\` failed, see above`);
-  }
+const run = (command, args, input = "") => {
+  const { status, stdout, stderr, error } = spawnSync(command, args, { input, encoding: "utf8", timeout: 30_000 });
+  if (status === 0) return stdout.trim();
+  throw new Error(`\`${command} ${args[0]}\`: ${error?.message ?? stderr.replace(/\s+/g, " ").trim().slice(0, 300)}`);
 };
 
 function save() {
-  if (existsSync(file(REVOKED))) fail("T3 Connect has revoked this link: run `t3 connect`, then save again");
+  if (existsSync(file(REVOKED))) throw new Error("T3 Connect has revoked this link: run `t3 connect`, then save again");
   const missing = [ID, ...LINK.map(file)].filter((path) => !existsSync(path));
-  if (missing.length) fail(`T3 Connect is not linked: run \`t3 connect\`, then save again. Missing: ${missing.join(", ")}`);
+  if (missing.length) throw new Error(`run \`t3 connect\`, then save again: T3 has no ${missing.join(", ")}`);
   const config = run("chezmoi", ["source-path", join(homedir(), ".config/fnox/config.toml")]);
   rmSync(file(RELINKS), { force: true });
   const identity = {
     environmentId: readFileSync(ID, "utf8").trim(),
     link: Object.fromEntries(LINK.map((name) => [name, readFileSync(file(name), "utf8")])),
   };
-  run("fnox", ["set", SECRET, "--config", config, "--profile", "agent"], JSON.stringify(identity));
-  console.log(`identity: saved, encrypted, as ${SECRET} in ${config}. Commit that file.`);
+  run("fnox", ["set", SECRET, "--config", config, ...PROFILE, "--provider", "age_agent"], JSON.stringify(identity));
+  console.log(`identity: ${NAME} is saved, encrypted, as ${SECRET} in ${config}. Commit that file.`);
 }
 
 function parsed(secret) {
@@ -62,25 +59,26 @@ function parsed(secret) {
   } catch {
     // said below, without the value
   }
-  return fail(`${SECRET} of fnox is not what \`save\` writes: run it again where T3 Connect works`);
+  throw new Error(`${SECRET} of fnox is not what \`save\` writes`);
 }
 
 function restore() {
   if (existsSync(ID)) return;
-  const secret = run("fnox", ["get", SECRET]);
-  if (!secret) {
-    console.error(`identity: fnox has no ${SECRET}, so T3 starts as a new environment (~/.t3/README.md, "A new volume")`);
-    return;
-  }
-  const { environmentId, link } = parsed(secret);
+  const { environmentId, link } = parsed(run("fnox", ["get", SECRET, ...PROFILE]));
   mkdirSync(join(USERDATA, "secrets"), { recursive: true, mode: 0o700 });
   for (const name of LINK) writeFileSync(file(name), link[name], { mode: 0o600 });
-  // Last and at once: with it T3 has its identity, and a restore that stopped before runs again.
+  // Last and at once: with it T3 has its identity.
   writeFileSync(`${ID}.restored`, `${environmentId}\n`);
   renameSync(`${ID}.restored`, ID);
-  console.log("identity: restored from fnox");
+  console.log(`identity: ${NAME} is restored from fnox`);
 }
 
 const command = { save, restore }[process.argv[2]];
-if (!command) fail("usage: node ~/.t3/identity.mjs save | restore");
-command();
+try {
+  if (!command) throw new Error("usage: node ~/.t3/identity.mjs save | restore");
+  command();
+} catch (error) {
+  console.error(`identity: ${error.message}`);
+  if (command === restore) console.error(`identity: nothing is restored for ${NAME}: T3 starts as a new environment`);
+  process.exitCode = 1;
+}
