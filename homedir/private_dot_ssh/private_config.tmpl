@@ -30,9 +30,14 @@ Host github-cat
 	UseKeychain yes
 	{{ end }}
 
+# Every new container has new host keys. Its sshd answers on this machine's own
+# port, so they are not checked: T3 and ssh reach a new container at once.
 Host docker-container
 	HostName localhost
 	Port 2222
 	User ubuntu
+	StrictHostKeyChecking no
+	UserKnownHostsFile /dev/null
+	LogLevel ERROR
 	IdentityFile ~/.secrets/ssh/kvokka-agent
 	IdentitiesOnly yes

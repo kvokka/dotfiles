@@ -72,19 +72,16 @@ content = """
 AllowUsers {{ .chezmoi.username }}
 PasswordAuthentication no
 AuthorizedKeysFile .secrets/ssh/{{ .github_login }}-agent.pub
-HostKey {{ .chezmoi.homeDir }}/.local/state/sshd/ssh_host_ed25519_key
 """
 owner = "root"
 group = "root"
 mode = "0644"
 
-# The host key lives in the `home` volume: the one apt generates in /etc/ssh
-# changes with every new container, and the host's ssh would refuse it. The
-# container has no systemd to create sshd's privilege separation dir.
+# apt makes new host keys for every container, so the host does not check them
+# (`docker-container` in ~/.ssh/config). The container has no systemd to create
+# sshd's privilege separation dir.
 [daemons.sshd]
 run = """
-key=~/.local/state/sshd/ssh_host_ed25519_key
-[ -f "$key" ] || { mkdir -p -m 700 "${key%/*}" && ssh-keygen -q -t ed25519 -N '' -f "$key"; }
 sudo mkdir -p /run/sshd
 exec sudo /usr/sbin/sshd -D -e
 """
@@ -148,6 +145,9 @@ auto = ["start"]
 # limits of that one's cgroup. With the tree or without it, the agents it starts
 # run their commands through cg-cmd: Claude Code by its CLAUDE_CODE_SHELL_PREFIX,
 # Codex by the ZDOTDIR of ~/.t3/zsh.
+# identity.mjs gives a T3 on a new volume the identity its clients know
+# (~/.t3/README.md, "A new volume"). When it fails, the server must not start: it
+# would make itself a new identity, and the saved one would never be restored.
 # connect-hooks.mjs waits beside it until the server answers, then points the
 # GitHub webhooks of the workflows at it (~/.t3/workflows/README.md, "Commands
 # on an issue"): a new container may have another address.
@@ -158,6 +158,7 @@ if [ -w /sys/fs/cgroup/cmd ]; then
 fi
 export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}
 export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
+node {{ joinPath .chezmoi.homeDir ".t3/identity.mjs" }} restore || exit 1
 (fnox exec -- node {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan
 """

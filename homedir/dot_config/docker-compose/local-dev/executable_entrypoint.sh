@@ -2,7 +2,9 @@
 
 # $HOME is the `home` volume and outlives the container; the root filesystem is
 # new in every container. A fresh volume gets the dotfiles, and chezmoi's
-# run_once script runs `mise bootstrap`. A new console container on an old
+# run_once script runs `mise bootstrap`. That apply had no fnox yet, so T3's
+# settings are applied again with the keys fnox holds; its variables are set in
+# ~/.zshenv. A new console container on an old
 # volume (`up --build`, `up --force-recreate`) has lost what the bootstrap put
 # outside $HOME (apt packages, accounts, /etc files), while chezmoi's state in
 # the volume says the script ran: so the console bootstraps once per container,
@@ -37,6 +39,7 @@ fi
 
 if [ ! -f "$HOME/.local/.dotfiles-applied" ]; then
   sh -c "cd $HOME && $(curl -fsLS get.chezmoi.io/lb)" -- init --apply --force --purge-binary --source "$HOME/.dotfiles" kvokka &&
+    zsh -c '"$HOME/.local/bin/mise" exec -- chezmoi apply --force "$HOME/.t3/userdata"' &&
     touch "$HOME/.local/.dotfiles-applied" &&
     sudo touch "$bootstrapped"
 elif [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then

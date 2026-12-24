@@ -29,9 +29,31 @@ have their own, [`workflows/README.md`](workflows/README.md).
   which `fnox exec` keeps from the command it runs and the workflows encrypt a run's settings to. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
   which stops the agent turns under way. A restart also retires every unfinished run of a workflow version the files
   no longer define ("Changing the workflows" in `workflows/README.md`).
+- **Its name** is `devcontainer` (`environmentName` in the settings). T3 would otherwise show the hostname, which
+  changes with every new container.
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
+
+## A new volume
+
+A new container on the old `home` volume keeps everything T3 has. A new volume (`dcrebuild`, or a new computer)
+starts T3 with no threads, projects or paired clients. The devices signed in to the owner's T3 Connect account find
+it again by themselves, under the same name, because it has the same identity. The desktop app's SSH route to
+`docker-container` pairs itself again too.
+
+- The identity is the secret `T3_ENVIRONMENT` of fnox: the environment's ID, its key pair and the credential of its
+  T3 Connect link. `identity.mjs restore`, run by the daemon before the server, writes them where a T3 has no ID yet.
+  Without the secret T3 starts as a new environment. When fnox fails, the server does not start.
+- `node ~/.t3/identity.mjs save` puts the present identity into fnox. Run it after **each** `t3 connect`, which
+  issues a new credential and revokes the saved one. It also removes T3's mark that `t3 connect` made the link: with
+  that mark T3 links itself again after a restart, with the same effect. The link itself stays.
+- The account's sign-in is not saved. Its refresh token changes with use, so a copy would soon be dead.
+- Run one container with this identity at a time. Two would take the tunnel from each other.
+- A client paired with `t3 pair` instead of T3 Connect pairs again: its session was in the volume.
+
+The owner chose to lose the data with the volume and to keep only the identity. Reopen this when the threads must
+outlive the volume: `userdata/` then needs a volume of its own.
 
 ## The coder profiles
 
@@ -191,7 +213,8 @@ and nowhere else.
 1. **The text generator's API key and the management key of the usage limit source**: chezmoi writes them to
    `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). Where fnox
    cannot give them, the apply goes on without them: enter them in T3's Settings.
-2. **T3 Connect**: `t3 connect`.
+2. **T3 Connect**, once for all machines: `t3 connect`, then `node ~/.t3/identity.mjs save`, and commit the fnox
+   config it names ([A new volume](#a-new-volume)).
 3. **The plugins of `claude-coder`**: Claude loads the plugins its `settings.json` enables from `~/.claude/plugins`,
    shared with the main Claude profile. Add any missing marketplaces.
 

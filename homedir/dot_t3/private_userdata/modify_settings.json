@@ -23,6 +23,9 @@
 
   t3 expands "~" in the --settings of launchArgs, which it reads itself, but
   passes --plugin-dir to Claude as it is, and Claude does not expand it.
+
+  The container has a name of its own: without one T3 shows the hostname, which
+  is the id of the container and changes with every new one.
 */ -}}
 {{- $current := dict -}}
 {{- /* .chezmoi.stdin is only set while applying; `chezmoi cat|status` render without it */ -}}
@@ -92,6 +95,7 @@
           "kind" "cliproxy"
           "url" .my_cli_llm_proxy.host
           "enabled" true)) -}}
+{{- if eq .chezmoi.os "linux" }}{{ $_ := set $pinned "environmentName" "devcontainer" }}{{ end -}}
 {{- if $apiKey }}{{ $_ := set $pinned.textGenerators.custom "apiKey" $mask }}{{ end -}}
 {{- if $managementKey }}{{ $_ := set $pinned.usageLimitSources.cliproxy "managementKey" $mask }}{{ end -}}
 {{- /* Keep each instance's extra hidden models, except the Claude releases selected above. */ -}}
