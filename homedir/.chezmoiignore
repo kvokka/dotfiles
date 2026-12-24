@@ -59,5 +59,6 @@ Library/**
 
 {{ if ne .github_login "kvokka" }}
 .config/git/config-checkeatrade
+.config/engineering-principles/**
 .codex/siam.config.toml
 {{ end }}
