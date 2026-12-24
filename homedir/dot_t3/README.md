@@ -38,7 +38,7 @@ have their own, [`workflows/README.md`](workflows/README.md).
 `claude-coder` and `codex-coder` are T3 provider instances (`providerInstances` of the settings) for agents that
 work alone; the workflows run on them.
 
-- **Plugins:** both enable [Engineering Principles](#read-before-an-edit), ponytail and selected plugins from
+- **Plugins:** both enable [Engineering Principles](#read-before-an-edit) and selected plugins from
   `kvokka/kvokka-harness-plugins`. Only the main clients
   enable `decision-form` and `grill-me-gently` for questions to the owner and `user-report` for reports in the owner's chat.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
@@ -91,13 +91,6 @@ work alone; the workflows run on them.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
-- **Ponytail** runs in every main session of the profiles, whatever its role: its `SessionStart` hook reaches the
-  reviewer, the architect, the scouts, QA and the summarizer as it does the coder. Of the subagents it runs for
-  those that work on code (`PONYTAIL_SUBAGENT_MATCHER` of each profile). The writer and the read-only search
-  agents go without. For Codex see [its plugin hooks](#codex-coder-plugin-hooks).
-- **Ponytail for every role is the owner's choice.** The roles that write no code keep it. A second pair of
-  profiles without ponytail is rejected: it adds two provider instances and their settings to maintain, only
-  to spare those sessions the hook's text. Propose neither that pair nor removing ponytail from a role.
 
 ### Subagents
 
@@ -205,11 +198,10 @@ and nowhere else.
    ```sh
    claude plugin marketplace add kvokka-agent/engineering-principles
    claude plugin marketplace add kvokka/kvokka-harness-plugins
-   claude plugin marketplace add DietrichGebert/ponytail
    ```
 
    Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
-   catalog and install missing plugins listed in `enabledPlugins`, including `ponytail@ponytail`.
+   catalog and install missing plugins listed in `enabledPlugins`.
    Install `before-after` once at user scope. Both the main client and
    `claude-coder` enable it. T3's `--settings` selects a profile within that installation.
 
@@ -285,7 +277,7 @@ needs installation even if the trust wrapper starts successfully.
 
 ```sh
 (
-  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="engineering-principles kvokka-harness-plugins ponytail"
+  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="engineering-principles kvokka-harness-plugins"
   "$CODEX_HOME/bin/codex-trusted" debug prompt-input
   "$CODEX_HOME/bin/codex-trusted"
 )

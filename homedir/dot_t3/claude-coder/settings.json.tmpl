@@ -4,7 +4,6 @@
   "cleanupPeriodDays": 99999,
   "env": {
     "NONO_PROFILE": "agent-cmd",
-    "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|coder:helper)$",
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
@@ -54,7 +53,6 @@
   "enabledPlugins": {
     "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": true,
-    "ponytail@ponytail": true,
     "telemetry@builtin": false,
     "dcg@kvokka-harness-plugins": false,
     "decision-form@kvokka-harness-plugins": false,
@@ -80,25 +78,12 @@
         "repo": "kvokka/kvokka-harness-plugins"
       },
       "autoUpdate": true
-    },
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      },
-      "autoUpdate": true
     }
   },
   "pluginConfigs": {
     "cc-plugin-agents-md@builtin": {
       "options": {
         "instructionFiles": "claude-md-or-agents-md"
-      }
-    },
-    "ponytail@ponytail": {
-      "options": {
-        "ledger": true,
-        "sendNames": true
       }
     }
   },
