@@ -1,5 +1,5 @@
-# mise must leave the global links of tools in a read-only shared directory alone.
-min_version = "2026.11.11"
+# Project installs must skip link repairs in read-only shared tool directories.
+min_version = "2026.12.2"
 
 [tools]
 

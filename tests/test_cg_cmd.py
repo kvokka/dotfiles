@@ -128,6 +128,26 @@ class CgCmd(unittest.TestCase):
         self.assertTrue(Path(extra).is_relative_to(self.home / ".cache"))
         self.assertIn("Permission denied", self.run_in(script, f"echo x > '{sample}'").stderr)
 
+    def test_project_installers_can_write_their_caches_but_not_the_owners_tools(self):
+        script = self.scripts["no tree"]
+        (self.home / ".cache").mkdir()
+        protected = (".cargo/bin", ".cargo/registry", ".rustup", ".local/share/pnpm/store", ".local/share/uv/python")
+        for directory in protected:
+            (self.home / directory).mkdir(parents=True)
+        result = self.run_in(script, """
+            set -eu
+            for dir in "$CARGO_HOME" "$RUSTUP_HOME" "$PNPM_CONFIG_STORE_DIR" "$UV_PYTHON_INSTALL_DIR"; do
+                [[ "$dir" == "$HOME/.cache/"* ]] || exit 1
+                mkdir -p "$dir"
+                touch "$dir/installed"
+            done
+            [[ "$CARGO_INSTALL_ROOT" == "$HOME/.cargo" ]]
+        """, CARGO_HOME=str(self.home / ".cargo"), RUSTUP_HOME=str(self.home / ".rustup"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for directory in protected:
+            result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
+            self.assertIn("Permission denied", result.stderr, directory)
+
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"
         commands.parent.mkdir(parents=True)

@@ -190,13 +190,13 @@ command = "exit 2"
             {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
-    def test_codex_snapshots_hold_no_variable_nono_drops(self):
+    def test_codex_snapshots_cannot_restore_secrets_or_the_owners_rust_homes(self):
         profile = (self.templates / "dot_config/nono/profiles/agent-cmd.json").read_text()
         profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))
         config = self.templates / "dot_t3/codex-coder/modify_private_config.toml"
         codex = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
         dropped = set(profile["environment"]["deny_vars"])
-        self.assertLessEqual(dropped, set(codex["shell_environment_policy"]["exclude"]))
+        self.assertLessEqual(dropped | {"CARGO_HOME", "RUSTUP_HOME"}, set(codex["shell_environment_policy"]["exclude"]))
 
 
 if __name__ == "__main__":
