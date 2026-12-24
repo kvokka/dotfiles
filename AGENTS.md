@@ -96,6 +96,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~/.t3/README.md`: the server, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`), `homedir/dot_t3/workflows/README.md` (what the workflows share), and the `README.md` of `epic/`, `program/` and `review-loop/` next to it.
 
+- Treat [`claude-coder` and `codex-coder`](homedir/dot_t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
 - `homedir/dot_t3/claude-coder/settings.json.tmpl` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
 - Edit the shared `writer`, `helper` and `docs-writing` instructions in `homedir/.chezmoitemplates/coder/`. See [subagents](homedir/dot_t3/README.md#subagents) for provider settings. Default workflow roles live in `homedir/dot_t3/workflows/lib/sessions.mjs`.

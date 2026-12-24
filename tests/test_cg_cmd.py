@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -99,11 +100,13 @@ class CgCmd(unittest.TestCase):
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 
     def test_secret_variables_are_dropped(self):
-        shown = "echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none}"
+        shown = ("echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none} "
+                 "${CARGO_REGISTRY_TOKEN-none} ${CARGO_REGISTRIES_SAMPLE_TOKEN-none}")
         for name, script in self.scripts.items():
             with self.subTest(name):
-                result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t")
-                self.assertEqual(result.stdout, "none none t\n")
+                result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t",
+                                     CARGO_REGISTRY_TOKEN="sample", CARGO_REGISTRIES_SAMPLE_TOKEN="sample")
+                self.assertEqual(result.stdout, "none none t none none\n")
 
     def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
         # Stand in for the read-only volume and make the mise binary visible from the synthetic home.
@@ -127,6 +130,63 @@ class CgCmd(unittest.TestCase):
         self.assertTrue(Path(sample).is_relative_to(shared))
         self.assertTrue(Path(extra).is_relative_to(self.home / ".cache"))
         self.assertIn("Permission denied", self.run_in(script, f"echo x > '{sample}'").stderr)
+
+    def test_agent_and_workflow_share_packages_but_keep_separate_installs(self):
+        source = self.home / "o/dotfiles"
+        shutil.copytree(REPO / "homedir/dot_cargo", source / "dot_cargo")
+        config = self.home / "empty.toml"
+        config.touch()
+        subprocess.run(["chezmoi", "-S", source, "-c", config, "apply"], env=self.env, cwd=source, check=True)
+        script = self.scripts["no tree"]
+        protected = (".cargo/bin", ".rustup", "go/bin", ".local/share/pnpm/global", ".bun/bin", ".local/share/uv/python")
+        for directory in protected:
+            (self.home / directory).mkdir(parents=True)
+        credentials = self.home / ".cargo/credentials.toml"
+        credentials.write_text("synthetic credentials\n")
+        result = self.run_in(script, """
+            set -eu
+            for dir in "$CARGO_HOME"/{registry,git} "$PNPM_CONFIG_STORE_DIR" ~/go/pkg ~/.bun/install/cache ~/.npm; do
+                touch "$dir/package"
+            done
+            for dir in "$CARGO_HOME/bin" "$RUSTUP_HOME" "$UV_PYTHON_INSTALL_DIR"; do
+                mkdir -p "$dir"
+                touch "$dir/installed"
+            done
+            [[ "$CARGO_INSTALL_ROOT" == "$HOME/.cargo" ]]
+        """, CARGO_HOME=str(self.home / ".cargo"), RUSTUP_HOME=str(self.home / ".rustup"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for directory in (".cargo/registry", ".cargo/git", ".local/share/pnpm/store", "go/pkg", ".bun/install/cache", ".npm"):
+            self.assertTrue((self.home / directory / "package").is_file(), directory)
+        for lock in (".package-cache", ".package-cache-mutate"):
+            self.assertTrue((self.home / ".cargo/agent" / lock).samefile(self.home / ".cargo" / lock))
+        self.assertIn("Permission denied", self.run_in(script, "cat ~/.cargo/credentials.toml").stderr)
+        self.assertEqual(self.run_in(script, "cat ~/.cargo/credentials.toml", NONO_PROFILE="").stdout,
+                         credentials.read_text())
+        for directory in protected:
+            result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
+            self.assertIn("Permission denied", result.stderr, directory)
+
+    def test_sbh_tags_regenerated_downloads_without_following_links(self):
+        config = REPO / "homedir/dot_config/mise/config.linux.toml"
+        command = tomllib.loads(config.read_text())["daemons"]["sbh-cache-tags"]["run"]
+        cache = self.home / ".cache"
+        links = self.home / ".local/share/pnpm/store/v11/links"
+        links.mkdir(parents=True)
+        files = links.with_name("files")
+        (cache / "agent-mise").mkdir(parents=True)
+        bun = self.home / ".bun/install/cache"
+        bun.mkdir(parents=True)
+        (cache / "agent-mise/downloads").symlink_to(self.project)
+        (cache / "agent-rustup/downloads").mkdir(parents=True)
+        (cache / "agent-rustup/downloads/CACHEDIR.TAG").symlink_to(self.project / "CACHEDIR.TAG")
+        for attempt in range(2):
+            files.mkdir()
+            subprocess.run(["sh", "-c", command], cwd=self.home, env=self.env, check=True)
+            self.assertTrue((files / "CACHEDIR.TAG").is_file())
+            self.assertTrue((bun / "CACHEDIR.TAG").is_file())
+            files.rename(cache / f"quarantine-{attempt}")
+        self.assertFalse((links / "CACHEDIR.TAG").exists())
+        self.assertFalse((self.project / "CACHEDIR.TAG").exists())
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"

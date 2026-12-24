@@ -8,6 +8,8 @@
 ## Where to start
 
 - <Area of the product and the entry point to read before changing it.>
+- <When changing either provider profile or a shared control, run the same checks for both profiles
+  and cover native tools outside the shell. Link the project's profiles and checks.>
 - <Link the project's code navigation tool. Update it and its CI check in the same change if the
   paths or conventions it reads change.>
 - <Before recommendations or edits in this area, read its [review record](engineering/reviews.md).

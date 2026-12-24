@@ -44,13 +44,13 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(AGENTS\.md|homedir/dot_config/nono/profiles/agent-cmd\.json|engineering/reading\.toml|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml)|dot_t3/((claude|codex)-coder/.*|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
+        files: ^(AGENTS\.md|homedir/dot_config/(nono/profiles/agent-cmd\.json|mise/config\.devcontainer\.toml\.tmpl)|engineering/reading\.toml|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml)|dot_t3/((claude|codex)-coder/.*|private_userdata/modify_settings\.json|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
         pass_filenames: false
       - id: cg-cmd
         name: check that cg-cmd confines a command with nono (Linux)
         language: system
         entry: python3 tests/test_cg_cmd.py
-        files: ^(homedir/dot_config/(docker-compose/local-dev/executable_cg-cmd|nono/profiles/agent-cmd\.json)|tests/test_cg_cmd\.py)$
+        files: ^(homedir/dot_cargo/.*|homedir/dot_config/(docker-compose/local-dev/executable_cg-cmd|nono/profiles/agent-cmd\.json|mise/config\.linux\.toml)|tests/test_cg_cmd\.py)$
         pass_filenames: false
       - id: nono-denials
         name: check the log of what nono refused

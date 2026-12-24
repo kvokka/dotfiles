@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -21,7 +22,8 @@ class CoderProfile(unittest.TestCase):
         self.templates = Path(__file__).resolve().parents[1] / "homedir"
         self.config = self.home / "chezmoi.toml"
         self.config.write_text(
-            '[data.my_cli_llm_proxy]\nurl = "https://example.invalid/v1"\n'
+            '[data]\ngithub_login = "sample"\n[data.my_cli_llm_proxy]\n'
+            'host = "example.invalid"\nurl = "https://example.invalid/v1"\n'
         )
         for path in (".chezmoitemplates/coder", "dot_t3/claude-coder", "dot_t3/codex-coder"):
             shutil.copytree(self.templates / path, self.source / path)
@@ -181,8 +183,7 @@ command = "exit 2"
             },
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
-        claude = json.loads((self.templates / "dot_t3/claude-coder/settings.json.tmpl").read_text().replace(
-            '{{ joinPath .chezmoi.homeDir ".claude/CLAUDE.md" | toJson }}', '""'))
+        claude = json.loads(self.chezmoi("cat", "~/.t3/claude-coder/settings.json"))
         self.assertEqual(hooks["SessionStart"], claude["hooks"]["SessionStart"])
         key = f"{home}/.t3/codex-coder/config.toml:session_start:0:0"
         self.assertEqual(
@@ -190,13 +191,32 @@ command = "exit 2"
             {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
-    def test_codex_snapshots_hold_no_variable_nono_drops(self):
+    def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
+        # Render T3 without consulting the user's secret store.
+        (self.source / ".chezmoitemplates/fnox-get").touch()
+        settings = self.templates / "dot_t3/private_userdata/modify_settings.json"
+        instances = json.loads(self.chezmoi("execute-template", "--with-stdin", "-f", settings))["providerInstances"]
+        daemon = self.templates / "dot_config/mise/config.devcontainer.toml.tmpl"
+        launch = tomllib.loads(self.chezmoi("execute-template", "-f", daemon))["daemons"]["t3"]["run"].splitlines()
+        self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
+        self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
+
+        args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
+        claude = json.loads(self.chezmoi("cat", args[args.index("--settings") + 1]))
+        self.assertEqual(claude["env"]["NONO_PROFILE"], "agent-cmd")
+        # Claude's native file tools bypass the shell prefix.
+        for tool in ("Read", "Edit"):
+            self.assertIn(f"{tool}(~/.cargo/credentials*)", claude["permissions"]["deny"])
+
+        instance = instances["codex-coder"]
+        env = {entry["name"]: entry["value"] for entry in instance["environment"]}
+        self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
+        # A Codex snapshot can restore the environment after nono filters it.
         profile = (self.templates / "dot_config/nono/profiles/agent-cmd.json").read_text()
         profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))
-        config = self.templates / "dot_t3/codex-coder/modify_private_config.toml"
-        codex = tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
+        codex = tomllib.loads(self.chezmoi("cat", instance["config"]["homePath"] + "/config.toml"))
         dropped = set(profile["environment"]["deny_vars"])
-        self.assertLessEqual(dropped, set(codex["shell_environment_policy"]["exclude"]))
+        self.assertLessEqual(dropped | {"CARGO_HOME", "RUSTUP_HOME"}, set(codex["shell_environment_policy"]["exclude"]))
 
 
 if __name__ == "__main__":

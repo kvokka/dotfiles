@@ -1,5 +1,5 @@
-# mise must leave the global links of tools in a read-only shared directory alone.
-min_version = "2026.11.11"
+# Project installs must skip link repairs in read-only shared tool directories.
+min_version = "2026.12.2"
 
 [tools]
 
@@ -50,6 +50,25 @@ cron = { schedule = "0 0 13 * * *", retrigger = "finish" }
 run = "exec sudo env PATH=$PATH sbh daemon --config $HOME/.config/sbh/config.toml"
 retry = true
 auto = ["start"]
+
+# sbh quarantines the tag with the cache. Mark regenerated downloads as the user,
+# leaving installed tools and the virtual store links that pnpm projects use alone.
+[daemons.sbh-cache-tags]
+dir = "~"
+run = '''
+exec sh -eC -c '
+for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/downloads" \
+  "$HOME/.bun/install/cache" "$HOME/.local/share/pnpm/store/v11/files"; do
+  tag="$cache/CACHEDIR.TAG"
+  [ -d "$cache" ] && [ ! -e "$tag" ] && [ ! -L "$tag" ] || continue
+  [ "$(realpath "$cache")" = "$cache" ] || continue
+  # https://bford.info/cachedir/ requires this 43-byte header. The hex part is
+  # the fixed MD5 of ".IsCacheDirectory". sbh ignores a tag with another header.
+  echo "Signature: 8a477f597d28d172789f06886806bc55" > "$tag"
+done
+'
+'''
+cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"

@@ -122,6 +122,8 @@ Record assumptions separately from observed discrepancies.
   are written. Leave workflow procedures in the prompts that assign them. Give subagents a fresh brief with just
   their assignment, constraints and relevant evidence.
 - Keep `AGENTS.md` short. Map areas to their entry points and put details next to what they describe.
+  For new and existing projects that maintain paired agent profiles, include the profile check in
+  [the agent map](pointer.md) with the project's profile names and verification commands.
   In `engineering/`, guide contributors by area to the relevant code, constraints, tests and operational
   evidence. Map ownership only where established.
   For new and existing projects with a code navigation tool, link it in the agent map. Keep its index
