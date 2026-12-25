@@ -49,6 +49,17 @@ dcenv            # back to MacDevContainer
   secrets of fnox, a saved T3 identity, SSH from the host. After adding a key,
   run `dcup`.
 
+## Ports for agents
+
+`console` publishes ports 6100 to 6299 for whatever an agent wants to show on
+the host. Nothing else here uses them. The server must listen on `0.0.0.0`: one
+bound to the container's `127.0.0.1` cannot be reached from outside. On the host
+port 6100 is `localhost:6100`, in an environment with the prefix 1
+`localhost:16100`. The container knows the prefix as `HOST_PORT_PREFIX`.
+
+The host publishes the range on its own `127.0.0.1`, because such servers rarely
+ask for a password. Other machines in the network do not reach them.
+
 ## A command that runs away
 
 Every process of the container shares its memory and CPU, so one process tree

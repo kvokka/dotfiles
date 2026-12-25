@@ -54,6 +54,7 @@ services:
     hostname: ${DEV_ENV:-MacDevContainer}
     environment:
       DOTFILES_BOOTSTRAP_CONTAINER: "true" # mise bootstrap on a new container (entrypoint.sh)
+      HOST_PORT_PREFIX: ${DEV_PORTS:-} # tells an agent the address of its server on the host
     # sbh's open-file sweep reads /proc/<pid>/cwd and fd of every process; root
     # needs CAP_SYS_PTRACE for those of another uid (`[daemons.sbh]` in
     # mise/config.linux.toml).
@@ -72,6 +73,8 @@ services:
       - "${DEV_PORTS:-}4096:4096"
       - "${DEV_PORTS:-}3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
       - "${DEV_PORTS:-}2222:22" # compatibility with ssh-agent forwarding
+      # For the servers agents start (README.md, "Ports for agents")
+      - "127.0.0.1:${DEV_PORTS:-}6100-${DEV_PORTS:-}6299:6100-6299"
     # # Use this block for mitmproxy, #mitmproxy
     # environment:
     #   - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
