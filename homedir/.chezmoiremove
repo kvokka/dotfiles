@@ -24,6 +24,21 @@
 .t3/workflows/epic/qa.md
 .t3/workflows/epic/triage.md
 .t3/workflows/review-loop/faq.md
+# Retire only known distributions of the former per-profile launcher.
+{{ $launcher := ".t3/codex-coder/bin/codex-trusted" }}
+{{ $file := joinPath .chezmoi.destDir $launcher }}
+{{ with lstat $file }}
+{{ $known := list
+  "33bed6d353d13a0232ece7abcfd9bf0c3c555b55d0199687d76c9a1915e3a801"
+  "9e38eb2e7613a919b3f0f2efe85ec95048edbd4cb5e52ecb80bee8ee1ca4a38a"
+  "fd8d0c369a09f6e08819f94ec92e3cf2aca197f591a0f80fe29a73c87c375a64"
+  "c2e1f0a5122a1f80bb55347300fcb3b52c10ade7721370efb2d97b28a42c0740"
+  "b8ee88f84d14e48a3dba3a98a2c1af31b3eb3b873a46c93a42308c5d511ae940"
+}}
+{{ if and (eq .type "file") (has (include $file | sha256sum) $known) }}
+{{ $launcher }}
+{{ end }}
+{{ end }}
 # Keep local replacements, including links, even on a forced apply.
 {{ range $name, $digest := dict
   ".t3/codex-coder/AGENTS.md" "324b1ee710967c8c450366d4514d967ae17e1d26d38f4fe84b9e7c18f02196e2"

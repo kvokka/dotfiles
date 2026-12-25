@@ -40,7 +40,7 @@
         "claude-opus-4-5" "claude-opus-4-6" "claude-opus-4-7" "claude-opus-4-8" "claude-opus-5" "claude-opus-5-5"
         "claude-fable-5" "claude-fable-5-1" "claude-fable-5-2")
       "modelOrder" (list "claude-opus-5-6" "claude-sonnet-5-6") -}}
-{{- $codex := "~/.t3/codex-coder/bin/codex-trusted" -}}
+{{- $codex := "~/.local/bin/codex-trusted" -}}
 {{- $pinned := dict
       "favorites" (list (dict "provider" "claudeAgent" "model" "claude-opus-5-6"))
       "providerModelPreferences" (dict
