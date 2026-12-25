@@ -38,6 +38,7 @@ enabled = false
 
 [features]
 plugins = true
+remote_plugin = false
 memories = false
 
 [agents]
