@@ -31,11 +31,10 @@ group = "root"
 mode = "0644"
 replace = true
 
-
 # sshd for the host's `ssh docker-container` (compose publishes 2222 as 22).
 # The host logs in with the key of the `ssh_agent_*` compose secrets, so the
 # mounted public key is the only authorized key.
-
+#
 # The drop-in dir comes with openssh-server, which a bootstrap that skips
 # packages does not install.
 [bootstrap.directories."/etc/ssh/sshd_config.d"]

@@ -25,7 +25,7 @@
       // Not ~/.codex/shell_snapshots: the main Codex saves its variables there, API keys included, and loads them
       // before each command, which would undo deny_vars. Those of codex-coder hold none.
       "$HOME/.codex/plugins", "$HOME/.codex/skills",
-      "$HOME/.config/docker-compose", "$HOME/.config/docs-writing", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
+      "$HOME/.config/docker-compose", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
       // For a cg-cmd inside a sandboxed command.
       "$HOME/.config/nono",
       "$HOME/.dotfiles",

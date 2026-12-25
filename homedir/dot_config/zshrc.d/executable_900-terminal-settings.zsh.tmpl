@@ -1,5 +1,4 @@
 if [[ "$TERM_PROGRAM" == "vscode" ]]; then
-  code --version &>/dev/null && . "$(code --locate-shell-integration-path zsh)" || true
   cursor --version &>/dev/null && . "$(cursor --locate-shell-integration-path zsh)" || true
 fi
 

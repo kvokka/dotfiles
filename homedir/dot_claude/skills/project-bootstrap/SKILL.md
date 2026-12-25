@@ -195,12 +195,12 @@ supported clients. The role assignment applies regardless of the editing tool.
 
 ## Install the documentation checks
 
-In each repository, follow `~/.config/docs-writing/README.md` and merge the applicable parts of its
-`tasks.toml` into the project. The coder owns this setup. Commit everything the checks need locally.
+In each repository the coder owns this setup. Commit everything the checks need.
 
 1. Pin Vale for English prose and Lychee for local links in the project's `mise.toml` with `mise use --pin`.
-   Merge `vale.ini` and the local `styles/Guide/` rules. For a book, also pin `github:rust-lang/mdBook`,
-   merge `book.toml` with its `chapters.py` check and add `docs:build`. Reuse equivalent existing tools and tasks.
+   Pin the Guide style as [vale-guide](https://github.com/kvokka/vale-guide#project-setup) describes and run
+   `vale sync` before the check. For a book, also pin `github:rust-lang/mdBook`, set `create-missing = false`
+   in `book.toml` and add `docs:build`. Reuse equivalent existing tools and tasks.
 2. Create or extend `docs:check`. Cover the README, navigation, chapters, shipped skills and contributor
    links. For new and existing books, check chapter sources against the table of contents and
    verify rendered links separately. Start with contributor instructions if there is no public text yet.

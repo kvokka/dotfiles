@@ -2,7 +2,7 @@
 {{- /*
   Antigravity CLI (agy) settings. agy rewrites this file itself (model picker,
   /settings), so chezmoi merges the pinned keys into the current content instead
-  of replacing the file. Same semantics as acfs `agy_locked.py` PINNED_SETTINGS.
+  of replacing the file.
 */ -}}
 {{- $current := dict -}}
 {{- /* .chezmoi.stdin is only set while applying; `chezmoi cat|status` render without it */ -}}

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ALIASES = Path(__file__).resolve().parents[1] / "homedir/dot_config/zshrc.d/executable_100-aliases.zsh"
-KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts", "cat", "cat.pub")
+KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts")
 
 
 class LocalDev(unittest.TestCase):
@@ -17,7 +17,7 @@ class LocalDev(unittest.TestCase):
         self.home = Path(tmp.name).resolve()
         compose = self.home / "bin/docker-compose"
         compose.parent.mkdir()
-        compose.write_text('#!/bin/sh\nshift 2\necho "$DEV_ENV|$DEV_SUFFIX|$DEV_PORTS|$DEV_SSH_AGENT|$DEV_SSH_CAT_PUB|$*"\n')
+        compose.write_text('#!/bin/sh\nshift 2\necho "$DEV_ENV|$DEV_SUFFIX|$DEV_PORTS|$DEV_SSH_AGENT|$*"\n')
         compose.chmod(0o755)
         self.keys = self.home / ".secrets/ssh"
         self.keys.mkdir(parents=True)
@@ -32,7 +32,7 @@ class LocalDev(unittest.TestCase):
 
     def test_default_environment(self):
         ended = self.zsh("dcup")
-        self.assertEqual((ended.stdout, ended.stderr), ("MacDevContainer|||||up -d\n", ""))
+        self.assertEqual((ended.stdout, ended.stderr), ("MacDevContainer||||up -d\n", ""))
 
     def test_another_environment_until_the_default_is_chosen_again(self):
         ended = self.zsh("dcenv Second 1; dcup; dcrebuild; dcenv; dcps")
@@ -46,7 +46,7 @@ class LocalDev(unittest.TestCase):
     def test_a_missing_key_is_empty_in_the_container(self):
         (self.keys / "kvokka-agent").unlink()
         ended = self.zsh("dcup; echo ${DEV_SSH_AGENT-unset}")
-        self.assertEqual(ended.stdout, "MacDevContainer|||/dev/null||up -d\nunset\n")
+        self.assertEqual(ended.stdout, "MacDevContainer|||/dev/null|up -d\nunset\n")
         self.assertIn("kvokka-agent on this host", ended.stderr)
 
     def test_a_name_that_is_no_hostname_is_refused(self):

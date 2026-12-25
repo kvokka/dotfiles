@@ -38,7 +38,7 @@ dc() {
     # Docker creates no container while the file of a secret is missing.
     local variable name
     for variable name in DEV_SSH_AGENT kvokka-agent DEV_SSH_AGENT_PUB kvokka-agent.pub \
-        DEV_SSH_KNOWN_HOSTS known_hosts DEV_SSH_CAT cat DEV_SSH_CAT_PUB cat.pub; do
+        DEV_SSH_KNOWN_HOSTS known_hosts; do
         [[ -e $HOME/.secrets/ssh/$name ]] && continue
         local -x $variable=/dev/null
         echo "dc: no ~/.secrets/ssh/$name on this host, $DEV_ENV runs without it" >&2

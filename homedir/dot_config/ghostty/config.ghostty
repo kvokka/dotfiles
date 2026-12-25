@@ -64,8 +64,8 @@ palette = 15=#FFFFFF
 # -----------------------------------------------------------------------------
 
 # Option is the Mac's Alt. Without this Ghostty uses it for composing
-# characters (Option+S = ß), so Alt+<key> hotkeys of TUIs (cass, ntm, bv, ...)
-# never reach the application. `true` maps both Option keys; use `left` or
+# characters (Option+S = ß), so Alt+<key> hotkeys of TUIs never
+# reach the application. `true` maps both Option keys; use `left` or
 # `right` to keep one of them for composed characters.
 macos-option-as-alt = left
 
@@ -78,8 +78,7 @@ keybind = super+backspace=text:\x15
 # Option+Left Arrow = move word left (sends ESC+b)
 # Option+Right Arrow = move word right (sends ESC+f)
 # Works in every remote shell without zsh bindings for \e[1;3D / \e[1;3C.
-# Side effect: a TUI sees Alt+b / Alt+f instead of Alt+Left / Alt+Right
-# (in cass use Alt+h / Alt+l for pane navigation).
+# Side effect: a TUI sees Alt+b / Alt+f instead of Alt+Left / Alt+Right.
 keybind = alt+left=text:\x1bb
 keybind = alt+right=text:\x1bf
 
@@ -116,7 +115,7 @@ link-url = true
 macos-titlebar-style = native
 
 mouse-reporting = true
-# ctrl+shift+r is taken by TUIs (cass: refresh index), so reset moves to Ctrl+Option+Shift+R.
+# ctrl+shift+r is left to TUIs, so reset moves to Ctrl+Option+Shift+R.
 keybind = ctrl+alt+shift+r=reset
 keybind = ctrl+shift+m=toggle_mouse_reporting
 

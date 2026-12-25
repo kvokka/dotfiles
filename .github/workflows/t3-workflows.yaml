@@ -75,7 +75,7 @@ jobs:
           mise_toml: |
             [tools]
             "github:pingdotgg/t3code" = "0.1"
-            age = "1.3"
+            age = "1.4"
           cache: false
           # The trial links the binaries themselves, and a shim is mise.
           add_shims_to_path: false
