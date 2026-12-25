@@ -1,4 +1,4 @@
-// The language of what the owner reads reaches a prompt and the rules it shares: `node lib/owner-language.test.mjs`.
+// The language of what the owner reads reaches a prompt and the rules it shares: `bun test lib/owner-language.test.mjs`.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// The order of a program's runs by their keys (lib/program-keys.mjs), without T3: `node lib/program-keys.test.mjs`.
+// The order of a program's runs by their keys (lib/program-keys.mjs), without T3: `bun test lib/program-keys.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeAgent, fakeStep, validate } from "./test-runtime.mjs";

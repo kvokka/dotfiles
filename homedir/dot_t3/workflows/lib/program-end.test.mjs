@@ -21,7 +21,7 @@ let lost;
 commands.runs.abcd1234 = { steps: [] };
 commands.on = (file, args) => {
   if (file === "git" && args[0] === "push") pushes++;
-  return file === "node" ? "Usage" : undefined;
+  return file === "bun" ? "Usage" : undefined;
 };
 commands.gh = (args) => {
   github.push(...args);

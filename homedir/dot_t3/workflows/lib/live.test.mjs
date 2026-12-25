@@ -1,4 +1,4 @@
-// What a long script prints, shown while it runs (lib/live.mjs): `node lib/live.test.mjs`.
+// What a long script prints, shown while it runs (lib/live.mjs): `bun test lib/live.test.mjs`.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { join } from "node:path";

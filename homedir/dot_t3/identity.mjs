@@ -1,7 +1,7 @@
 // The identity by which the clients and T3 Connect know the T3 of this container, kept outside its `home` volume:
 //
-//   node ~/.t3/identity.mjs save      put it into fnox, by hand after each `t3 connect`
-//   node ~/.t3/identity.mjs restore   give it to a T3 that has none yet; the daemon `t3` does so before each start
+//   bun ~/.t3/identity.mjs save      put it into fnox, by hand after each `t3 connect`
+//   bun ~/.t3/identity.mjs restore   give it to a T3 that has none yet; the daemon `t3` does so before each start
 //
 // fnox holds one for each environment, under its name, which is the hostname. README.md, "Environments and new
 // volumes", says what an identity holds and why.
@@ -75,7 +75,7 @@ function restore() {
 
 const command = { save, restore }[process.argv[2]];
 try {
-  if (!command) throw new Error("usage: node ~/.t3/identity.mjs save | restore");
+  if (!command) throw new Error("usage: bun ~/.t3/identity.mjs save | restore");
   command();
 } catch (error) {
   console.error(`identity: ${error.message}`);

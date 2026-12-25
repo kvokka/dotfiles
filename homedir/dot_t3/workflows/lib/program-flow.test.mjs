@@ -11,7 +11,7 @@ import { GATE, sandbox } from "./test-repos.mjs";
 const url = "https://github.com/o/product";
 const issue = url + "/issues/1";
 let hub, offline;
-commands.on = (file, args) => file === "node" && args[0].endsWith("usage.mjs") ? refused("PRIVATE-usage") : undefined;
+commands.on = (file, args) => file === "bun" && args[0].endsWith("usage.mjs") ? refused("PRIVATE-usage") : undefined;
 
 const history = replay();
 const { HOME, TMPDIR, PATH } = process.env;

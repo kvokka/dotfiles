@@ -1,6 +1,6 @@
 // That program.mjs and its modules load and build the workflow, the keys a program reads its milestones from
 // and the branch each is built on (lib/program-keys.mjs), the quoting of a test's name for the shell (lib/program-stack.mjs)
-// and whom a cancelled run tells, without T3: `node lib/program.test.mjs`.
+// and whom a cancelled run tells, without T3: `bun test lib/program.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commands, records, refused } from "./test-runtime.mjs";

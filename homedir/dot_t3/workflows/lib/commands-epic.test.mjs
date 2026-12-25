@@ -1,5 +1,5 @@
 // The commands of the owner on the issue of an epic or of a review loop (github-comment.mjs), on the stage of
-// lib/test-commands.mjs: `node lib/commands-epic.test.mjs`.
+// lib/test-commands.mjs: `bun test lib/commands-epic.test.mjs`.
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

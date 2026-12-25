@@ -133,8 +133,8 @@ if [ -w /sys/fs/cgroup/cmd ]; then
 fi
 export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}
 export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
-node {{ joinPath .chezmoi.homeDir ".t3/identity.mjs" }} restore
-(fnox exec -- node {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
+bun {{ joinPath .chezmoi.homeDir ".t3/identity.mjs" }} restore
+(fnox exec -- bun {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan
 """
 dir = "~"

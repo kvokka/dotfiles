@@ -20,9 +20,10 @@
 import childProcess, { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { mock } from "node:test";
+import { promisify } from "node:util";
 import assert from "node:assert/strict";
 
 // The tests that run project CI use their own temporary HOME for the server's locks.
@@ -81,6 +82,10 @@ mock.method(childProcess, "execFile", (file, args, ...rest) => {
   assert.ok(real, `no answer for ${file} ${args.join(" ")}: see commands in lib/test-runtime.mjs`);
   return execFile(file, args, ...rest, done);
 });
+// The promise of `promisify(execFile)`, `{ stdout, stderr }`, is a property of the function that Bun's mock leaves out.
+childProcess.execFile[promisify.custom] = execFile[promisify.custom];
+// Bun reads HOME for it once, as the process starts, and a test sets its own HOME later.
+os.homedir = () => process.env.HOME;
 syncBuiltinESMExports();
 
 // An effect ends in a value, in a failure (Effect.fail, what a `try` caught) or in a defect (anything thrown, a

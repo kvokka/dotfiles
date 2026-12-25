@@ -1,5 +1,5 @@
 // A program gone on with in a new T3: no run, no store, and of its repository only what was pushed. GitHub alone says
-// where it stands (lib/program-told.mjs, `resumeOf` of lib/program-resume.mjs): `node lib/program-told.test.mjs`.
+// where it stands (lib/program-told.mjs, `resumeOf` of lib/program-resume.mjs): `bun test lib/program-told.test.mjs`.
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";

@@ -376,7 +376,7 @@ The report and PR show the latest pair per repository at its exact revisions. QA
   for the milestone's review loops, Tokens for what its sessions spent and Context for the size of each session's
   context. Tokens counts each provider turn once, including child threads and automatic retries.
   **Tokens · partial** means a turn, session or attempt lacks full counts. Run
-  `node ~/.t3/workflows/lib/usage.mjs <runId>` for the tables of any run. Add `--titles` only for local
+  `bun ~/.t3/workflows/lib/usage.mjs <runId>` for the tables of any run. Add `--titles` only for local
   diagnosis. The titles may contain private details.
 - **A merged milestone** is recorded in its closing comment: all accepted commits and the exact remaining
   task, with unfinished checks encrypted with the [resume identity](../README.md#settings-on-resume), which

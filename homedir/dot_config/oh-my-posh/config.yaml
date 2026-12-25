@@ -100,17 +100,6 @@ blocks:
           threshold: 10000
           style: austin
 
-      - type: node
-        style: diamond
-        leading_diamond: "\ue0b6"
-        trailing_diamond: "\ue0b4"
-        foreground: "#3C873A"
-        background: "#303030"
-        template: " \ue718 {{ .Full }} "
-        options:
-          display_mode: context
-          fetch_package_manager: false
-
       - type: bun
         style: diamond
         leading_diamond: "\ue0b6"

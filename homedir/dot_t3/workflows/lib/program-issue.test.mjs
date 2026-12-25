@@ -1,5 +1,5 @@
 // What a run writes on a program's issue: a milestone under it (lib/program-issue.mjs) and the 👀 on a comment it read
-// (`markRead` of lib/github.mjs), with a `gh` of the test's own, without T3 or GitHub: `node lib/program-issue.test.mjs`.
+// (`markRead` of lib/github.mjs), with a `gh` of the test's own, without T3 or GitHub: `bun test lib/program-issue.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commands, records, refused } from "./test-runtime.mjs";

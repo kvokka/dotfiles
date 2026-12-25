@@ -1,6 +1,9 @@
 #!/bin/sh
-# Zed's `node.npm_path` (the `npm` next to `node.path`): answers with bun the npm
+# Zed's `node.npm_path` in its settings: answers with bun the npm
 # calls Zed makes, `npm --prefix <dir> <subcommand> <npm options> <args>`.
+
+# An app opened from the macOS Dock has a bare PATH, and gets Bun from mise's shims.
+PATH=$PATH:$HOME/.local/share/mise/shims
 prefix=.
 cmd=
 n=$#

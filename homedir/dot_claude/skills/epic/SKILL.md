@@ -31,8 +31,8 @@ with its input: read them before you answer a question about how they work. You 
    `workspaceRoot`, `archivedAt` and `deletedAt`. Pipe it to the check for the requested workflow.
 
    ```sh
-   node ~/.t3/workflows/lib/project.mjs --launch epic --base feature --t3 < "$projects"
-   node ~/.t3/workflows/lib/project.mjs --launch program --base HEAD --goal PRD.md --t3 < "$projects"
+   bun ~/.t3/workflows/lib/project.mjs --launch epic --base feature --t3 < "$projects"
+   bun ~/.t3/workflows/lib/project.mjs --launch program --base HEAD --goal PRD.md --t3 < "$projects"
    ```
 
    Use the actual `base` (default `HEAD`) and the program's goal file when applicable. For a system
@@ -61,7 +61,7 @@ with its input: read them before you answer a question about how they work. You 
 
 ## Start
 
-For each new start, including a manual continuation, run `node -p 'crypto.randomUUID()'` once and save the UUID
+For each new start, including a manual continuation, run `bun -p 'crypto.randomUUID()'` once and save the UUID
 in this thread before sending the request. Use it again only to resend that same request with identical input
 ("Start and follow a run" in `~/.t3/workflows/README.md`). Choose the command for the requested workflow.
 
@@ -109,7 +109,7 @@ the saved notice. Keep local paths out of GitHub.
 What the user writes in a comment on a program's issue reaches the architect of its next milestone, except a
 command. "Commands on an issue" in `~/.t3/workflows/README.md` lists the commands and who may give them,
 "Connecting a repository" there how a repository comes to take them. When a command gets no 👀, or a repository is to take commands, run
-`node ~/.t3/workflows/lib/connect-hooks.mjs`: it says what is missing.
+`bun ~/.t3/workflows/lib/connect-hooks.mjs`: it says what is missing.
 
 On a connected issue, use `/t3 resume` for a stopped or retired program or standalone epic. Change only
 settings the user asks to change, for example `/t3 resume {"epic":{"approvePlan":true}}` on a program. Keep

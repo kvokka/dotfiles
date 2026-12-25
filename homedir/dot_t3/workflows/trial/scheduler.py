@@ -51,7 +51,7 @@ def isolate(port):
     os.close(rules)
     os.chdir(home)
     bin_dir.mkdir()
-    for name in ["node", "jq", "t3", "age"]:
+    for name in ["bun", "jq", "t3", "age"]:
         (bin_dir / ("server" if name == "t3" else name)).symlink_to(Path(shutil.which(name)).resolve())
     os.environ.clear()
     os.environ.update(
@@ -71,7 +71,7 @@ def isolate(port):
         file.write_text("#!/bin/sh\nset -eu\n" + body + "\n")
         file.chmod(0o700)
 
-    tool("gh", 'exec flock "$HOME/github.json" node "$T3CODE_WORKFLOWS/trial/gh.mjs" "$@"')
+    tool("gh", 'exec flock "$HOME/github.json" bun "$T3CODE_WORKFLOWS/trial/gh.mjs" "$@"')
     tool("mise", """test "$*" = "env --json"
 echo '{}'""")
     tool("t3", """if test "$1" = thread; then

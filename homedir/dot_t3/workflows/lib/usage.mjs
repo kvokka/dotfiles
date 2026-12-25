@@ -1,8 +1,8 @@
 // The hint counts, tokens and context of a run and the runs it started, as Markdown tables.
 //
-//   node ~/.t3/workflows/lib/usage.mjs <runId> [--titles]
+//   bun ~/.t3/workflows/lib/usage.mjs <runId> [--titles]
 //
-// A plain node script, not imported by T3: a workflow runs it with `exec`, and a change needs no restart. It reads
+// A plain script, not imported by T3: a workflow runs it with `exec`, and a change needs no restart. It reads
 // T3's own database, not an API: the footer names the T3 version it ran on, for when an update moves the tables.
 // A run's children are those whose input names it, `waited` (`child` in lib/runs.mjs); a session's
 // tokens are T3's count of each of its turns, with the size of its context at the turn's last call. Its context is

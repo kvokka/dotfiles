@@ -65,7 +65,7 @@ Record release and migration policy with its decisions. Link to the stable map o
 and writer responsibilities from the project's instructions. Scouts report how the current request affects
 these areas. Keep `.writer-guard` opt-in.
 
-Run `node ~/.t3/workflows/lib/project.mjs` in the root or its linked worktree. Follow
+Run `bun ~/.t3/workflows/lib/project.mjs` in the root or its linked worktree. Follow
 `~/.agents/skills/project-bootstrap/gates.md` for working copies, handoff, continuation and registration.
 Bootstrap compares working inputs, including ignored files, with the selected commits and warns about
 missing `sharedChecks` paths. `--launch epic` and `--launch program` check committed inputs directly.
@@ -135,7 +135,7 @@ skills as Claude, including on hosts that skip Claude settings. To start by hand
 the workflow's README. Generate and record a fresh key per request, including a manual continuation.
 
 ```sh
-key=$(node -p 'crypto.randomUUID()') && echo "$key"
+key=$(bun -p 'crypto.randomUUID()') && echo "$key"
 ```
 
 If a reply is lost, resend only the start command with the saved key and identical input.
@@ -228,7 +228,7 @@ from T3 with the full input. The workflow still publishes plans, questions and r
 Add the repository's registered root checkout to `ROOTS` in `lib/connected.mjs`, apply the dotfiles and run
 
 ```sh
-node ~/.t3/workflows/lib/connect-hooks.mjs
+bun ~/.t3/workflows/lib/connect-hooks.mjs
 ```
 
 The script makes this T3 server the one that answers: it calls the hook's public address to see that it gets here, then
@@ -239,7 +239,7 @@ servers, the one that ran it last answers.
 
 A webhook takes an admin of the repository. `kvokka-agent` is one in `umum-ai`; in a repository of a user only the owner
 is: they run it with a token of their own ([admin:repo_hook](https://github.com/settings/tokens/new?scopes=admin:repo_hook)),
-`GH_TOKEN=<token> node ~/.t3/workflows/lib/connect-hooks.mjs`.
+`GH_TOKEN=<token> bun ~/.t3/workflows/lib/connect-hooks.mjs`.
 
 A command sent while the server is off is lost, unless Settings → Sharing & access → "Hold webhooks while offline" is
 on: T3 Connect then keeps it for a day. "Redeliver" in the webhook's Recent Deliveries on GitHub sends a lost one again:
@@ -445,11 +445,11 @@ Before adding a call, check whether an existing step, a function or a field in t
 already doing the work will do. Keep bookkeeping, routing, counting, deduplication, expiry and metrics in code.
 
 Keep [navigation](../../../tools/t3-context.py) and its [index](../../../tools/t3_context_index.py) in sync with paths, module syntax and review evidence.
-CI checks the checkout with Node and ast-grep, then exercises the CLI in disposable projects. Workflow tests use Node, Git, jq, `flock`, `timeout` and `tail` with GNU coreutils or uutils.
+CI checks the checkout with Bun and ast-grep, then exercises the CLI in disposable projects. Workflow tests use Bun, Git, jq, `flock`, `timeout` and `tail` with GNU coreutils or uutils.
 
 ```sh
 python3 tools/t3-context.py --check && python3 tests/test_t3_context.py
-node --test homedir/dot_t3/workflows/lib/*.test.mjs
+bun test --parallel ./homedir/dot_t3/workflows/lib/
 ```
 
 CI repeats the whole suite with `T3_TEST_EFFECT` pointing to a temporary installation of Effect,
@@ -457,12 +457,13 @@ then runs the hooks test and the scheduler trial below.
 See [t3-workflows.yaml](../../../.github/workflows/t3-workflows.yaml) for the commands.
 Real codecs check agent replies, child inputs, step results and store reads and writes across pauses.
 Both modes simulate T3 and GitHub. The replay helper checks step names within each pass and reuses
-saved results across passes. Neither mode runs T3’s scheduler.
+saved results across passes. Neither mode runs T3’s scheduler or its runtime:
+T3 runs the workflows on the Node inside its own binary, which only the trial exercises.
 
 To exercise QA delivery with the managed Git hooks and secret scanner, run from the repository root
 
 ```sh
-T3_TEST_HOOKS=1 PREK_HOME="$HOME/.cache/prek" node --test homedir/dot_t3/workflows/lib/program-qa.test.mjs
+T3_TEST_HOOKS=1 PREK_HOME="$HOME/.cache/prek" bun test ./homedir/dot_t3/workflows/lib/program-qa.test.mjs
 ```
 
 A step is made by `step` and `step.try` of `lib/step.mjs`, never by those of `T3`, or its result shows as one line of

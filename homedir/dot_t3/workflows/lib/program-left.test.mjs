@@ -1,5 +1,5 @@
 // What a stopped milestone leaves for the run that goes on (lib/program-left.mjs, `home` of lib/program-places.mjs), on
-// a git repository, without T3: `node lib/program-left.test.mjs`.
+// a git repository, without T3: `bun test lib/program-left.test.mjs`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

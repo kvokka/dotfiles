@@ -49,7 +49,7 @@ class Identity(unittest.TestCase):
         return subprocess.run(command, cwd=self.home, env=env, capture_output=True, text=True, timeout=20, **options)
 
     def run_script(self, command):
-        return self.run_tool("node", SCRIPT, command)
+        return self.run_tool("bun", SCRIPT, command)
 
     def apply(self):
         target = self.home / ".config/fnox/config.toml"
