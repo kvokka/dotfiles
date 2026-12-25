@@ -14,9 +14,6 @@
   those files from fnox (secrets/), so the mask is pinned when fnox has the
   key. Without it the field is left to the UI, where the key is entered once.
 
-  mergeOverwrite never overwrites with a false value, so the pinned
-  "enabled" false only holds while the UI leaves it off.
-
   The coder profiles, which the workflows run on, pin "usageAccess": with it
   unset T3 asks in its UI before it reads their usage and sign-in. The other
   instances leave the answer to that question.
@@ -29,6 +26,8 @@
 {{- if and (hasKey .chezmoi "stdin") .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
+{{- /* The merge keeps an instance that is no longer pinned, so the retired one is dropped here. */ -}}
+{{- $_ := unset (dig "providerInstances" (dict) $current) "loop-manager" -}}
 {{- $mask := "••••••" -}}
 {{- $apiKey := includeTemplate "fnox-get" "MY_CLI_LLM_PROXY_API_KEY" -}}
 {{- $managementKey := includeTemplate "fnox-get" "MY_CLI_PROXY_MANAGEMENT_PASSWORD" -}}
@@ -60,14 +59,6 @@
       "addProjectBaseDirectory" "~/proj/work"
       "providerInstances" (dict
         "codex" (dict "driver" "codex" "config" (dict "binaryPath" $codex))
-        "loop-manager" (dict
-          "driver" "acpRegistry"
-          "displayName" "Loop Manager"
-          "enabled" false
-          "config" (dict
-            "source" "local"
-            "commandPath" (joinPath .chezmoi.homeDir ".local/bin/loop-manager")
-            "commandArgs" (list "acp" "--socket" (joinPath .chezmoi.homeDir ".config/loop-manager/sockets/devloop"))))
         "claude-coder" (dict
           "driver" "claudeAgent"
           "displayName" "Claude coder"
