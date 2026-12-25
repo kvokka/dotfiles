@@ -30,9 +30,9 @@ This file holds the rules an agent must not miss and points to where the details
 - Do not run install/bootstrap/`chezmoi apply` casually: they install tools, apply dotfiles, and mutate home state.
 - CI lives in `.github/workflows/ci.yaml`. Push CI runs only on `master` and the `full` tag and is path-filtered (feature branches run through `pull_request`); PR CI is not path-filtered.
 - `run_once_after_100_mise-bootstrap.sh` installs the mise binary (or self-updates one older than the `min_version` of `config.fw.toml`) and runs `mise bootstrap` after apply, once chezmoi has written `~/.config/mise/config.toml`. Post-tools setup (atuin, openspec stores) lives in the mise `bootstrap` task, not in extra chezmoi scripts: chezmoi scripts run with chezmoi's own `PATH`, which has no `~/.local/bin`, and `mise run` installs the whole toolset before a task.
-- CI light mode passes `DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task` and `DOTFILES_BOOTSTRAP_TOOLS="chezmoi oh-my-posh fnox"` to that script.
+- CI light mode passes `DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task` and `DOTFILES_BOOTSTRAP_TOOLS="chezmoi oh-my-posh fnox python"` to that script.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
-- CI smoke checks are `mise --version`, `mise bootstrap status`, `~/.local/share/mise/shims/chezmoi --version`, and `~/.local/share/mise/shims/chezmoi data`.
+- CI checks the mise bootstrap and chezmoi data, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
 ## Steering Agents
 

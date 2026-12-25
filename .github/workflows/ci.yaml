@@ -46,7 +46,7 @@ jobs:
             # `mise run`, which first installs every tool the config lists.
             {
               echo "DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task"
-              echo "DOTFILES_BOOTSTRAP_TOOLS=chezmoi oh-my-posh fnox"
+              echo "DOTFILES_BOOTSTRAP_TOOLS=chezmoi oh-my-posh fnox python"
             } >> "$GITHUB_ENV"
             echo "::notice::Running LIGHT installation (push the 'full' tag for the complete run)"
           fi
@@ -76,4 +76,4 @@ jobs:
           source_dir="$(~/.local/share/mise/shims/chezmoi source-path)"
           test -x "$HOME/.local/bin/codex-trusted"
           cmp "$source_dir/dot_local/bin/executable_codex-trusted" "$HOME/.local/bin/codex-trusted"
-          python3 -B "$source_dir/../tests/test_codex_trusted.py"
+          ~/.local/share/mise/shims/python3 -B "$source_dir/../tests/test_codex_trusted.py"
