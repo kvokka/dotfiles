@@ -13,7 +13,7 @@ have their own, [`workflows/README.md`](workflows/README.md).
 - `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
   `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
-  and [the launcher](#codex-plugin-hooks) shared with the main profile.
+  and the [plugin policy](#codex-plugin-hooks) for this profile.
 - `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
   `.mjs`. `lib/` holds what they share, and a folder named as a workflow holds its prompts and its README.
   When removing or renaming a file, compare the installed tree with the source. Local workflows can share these
@@ -308,27 +308,15 @@ needs installation even if the trust wrapper starts successfully.
 ```sh
 (
   export CODEX_HOME="$HOME/.t3/codex-coder"
-  "$CODEX_HOME/bin/codex-trusted" debug prompt-input
-  "$CODEX_HOME/bin/codex-trusted"
+  "$HOME/.local/bin/codex-trusted" debug prompt-input
+  "$HOME/.local/bin/codex-trusted"
 )
 ```
 
 ## Codex plugin hooks
 
-Both T3 Codex instances and the interactive zsh commands `codex` and `cod` use
-[`codex-trusted`](https://github.com/kvokka/kvokka-harness-plugins/blob/993789dab8a7650ef02bd1674e3c0816982645ae/README.md#verified-hook-updates).
-Chezmoi pins its commit and checksum. The owner chose verified updates so routine changes can run
-without approving each hook again. Revisit the launcher when Codex can enforce this policy itself.
+Both Codex providers use `~/.local/bin/codex-trusted`. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
+for verification and recovery. Each provider uses the policy from its own Codex home.
 
-Each Codex home has a private `trusted-marketplaces.toml`. An entry authorizes all enabled hooks of one
-`plugin@marketplace` from one GitHub repository. Review who can publish to its main branch. Check its
-numeric ID with `gh api repos/OWNER/REPO --jq .id` and update the pin when moving a marketplace.
-GitHub CLI needs read access in the environment that launches Codex.
-
-The launcher checks new and changed hooks at CLI startup and after installs and marketplace upgrades.
-In T3 it checks before starting, resuming or forking a thread and before each turn. A running process
-started without the launcher picks it up on the next launch. An update during a turn can require a retry.
-
-For a refusal, check the repository, GitHub verification of the latest main commit and the installed files.
-Reinstall a clean copy if the cache contains unexpected files. For manual review in zsh, run `command codex`
-with the appropriate `CODEX_HOME` and open `/hooks`. Removing a pin leaves existing approvals intact.
+Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish
+and apply the settings from a separate terminal. The launcher takes effect on the next provider start.

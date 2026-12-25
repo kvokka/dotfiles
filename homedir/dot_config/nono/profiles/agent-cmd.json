@@ -31,7 +31,7 @@
       "$HOME/.dotfiles",
       "$HOME/.local/bin", "$HOME/.local/share/kvokka-harness-plugins", "$HOME/.local/share/mise", "$HOME/.local/share/pnpm", "$HOME/.local/share/uv", "$HOME/.local/share/vale",
       "$HOME/.oh-my-zsh", "$HOME/.rustup", "$HOME/go",
-      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/bin", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
+      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
       "$HOME/.t3/runtime", "$HOME/.t3/tools", "$HOME/.t3/workflows", "$HOME/.t3/zsh",
       "$HOME/.t3/userdata/attachments", "$HOME/.t3/userdata/bin", "$HOME/.t3/userdata/browser-artifacts"
     ],

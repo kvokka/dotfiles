@@ -44,7 +44,13 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(AGENTS\.md|homedir/\.chezmoiexternal\.yaml\.tmpl|homedir/dot_config/(zshrc\.d/executable_500-commands\.zsh|nono/profiles/agent-cmd\.json|mise/config\.devcontainer\.toml\.tmpl)|engineering/reading\.toml|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml|private_trusted-marketplaces\.toml)|dot_t3/((claude|codex)-coder/.*|private_userdata/modify_settings\.json|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
+        files: ^(AGENTS\.md|homedir/\.chezmoiremove|homedir/dot_local/bin/executable_codex-trusted|homedir/dot_config/(zshrc\.d/executable_500-commands\.zsh|nono/profiles/agent-cmd\.json|mise/config\.devcontainer\.toml\.tmpl)|engineering/reading\.toml|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml|private_trusted-marketplaces\.toml)|dot_t3/((claude|codex)-coder/.*|private_userdata/modify_settings\.json|workflows/reviews\.md))|tests/test_coder_profiles\.py)$
+        pass_filenames: false
+      - id: codex-trusted
+        name: verify Codex plugin provenance and hook approvals
+        language: system
+        entry: python3 -B tests/test_codex_trusted.py
+        files: ^(homedir/dot_local/bin/executable_codex-trusted|tests/test_codex_trusted\.py)$
         pass_filenames: false
       - id: cg-cmd
         name: check that cg-cmd confines a command with nono (Linux)

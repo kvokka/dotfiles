@@ -8,6 +8,8 @@ on:
     # The smoke test is testing only chezmoi config, this elliminates waste of resources
     paths:
     - .github/workflows/**
+    - homedir/dot_local/bin/executable_codex-trusted
+    - tests/test_codex_trusted.py
     - homedir/.chezmoiscripts/**
     - homedir/.chezmoi*
     - homedir/dot_config/mise/**
@@ -22,6 +24,7 @@ on:
 
 jobs:
   clone-and-install:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04
@@ -43,21 +46,22 @@ jobs:
             # `mise run`, which first installs every tool the config lists.
             {
               echo "DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task"
-              echo "DOTFILES_BOOTSTRAP_TOOLS=chezmoi oh-my-posh fnox"
+              echo "DOTFILES_BOOTSTRAP_TOOLS=chezmoi oh-my-posh fnox python"
             } >> "$GITHUB_ENV"
             echo "::notice::Running LIGHT installation (push the 'full' tag for the complete run)"
           fi
 
       - name: Install
         env:
+          DOTFILES_BRANCH: ${{ github.head_ref || github.ref_name }}
+          DOTFILES_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           DOTFILES_BOOTSTRAP_SKIP: ${{ env.DOTFILES_BOOTSTRAP_SKIP }}
           DOTFILES_BOOTSTRAP_TOOLS: ${{ env.DOTFILES_BOOTSTRAP_TOOLS }}
         run: |
           sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply --force --purge-binary \
-            --branch "${{ github.head_ref || github.ref_name }}" \
-            "${{ github.event.pull_request.head.repo.full_name || github.repository }}"
+            --branch "$DOTFILES_BRANCH" "$DOTFILES_REPOSITORY"
 
-      - run: "tree -a -L 2 $HOME"
+      - run: tree -a -L 2 "$HOME"
 
       - name: smoke test
         run: |
@@ -66,3 +70,10 @@ jobs:
           mise bootstrap status
           ~/.local/share/mise/shims/chezmoi --version
           ~/.local/share/mise/shims/chezmoi data
+
+      - name: Check the installed Codex launcher and its trust policy
+        run: |
+          source_dir="$(~/.local/share/mise/shims/chezmoi source-path)"
+          test -x "$HOME/.local/bin/codex-trusted"
+          cmp "$source_dir/dot_local/bin/executable_codex-trusted" "$HOME/.local/bin/codex-trusted"
+          ~/.local/share/mise/shims/python3 -B "$source_dir/../tests/test_codex_trusted.py"

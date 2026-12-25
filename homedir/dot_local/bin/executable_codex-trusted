@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Verify selected GitHub plugin updates before Codex starts or accepts a turn."""
+
+import fcntl
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+import uuid
+from pathlib import Path
+
+TIMEOUT = 30
+CATALOG = ".agents/plugins/marketplace.json"
+METADATA = ".codex-marketplace-install.json"
+HOOKS = "hooks/hooks.json"
+NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+HASH = r"sha256:[0-9a-f]{64}"
+BOUNDARIES = {"thread/start", "thread/resume", "thread/fork", "turn/start"}
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def policy(home):
+    file = home / "trusted-marketplaces.toml"
+    try:
+        info = file.lstat()
+    except FileNotFoundError:
+        return {}
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o022,
+            f"unsafe policy file: {file}")
+    doc = tomllib.loads(file.read_text())
+    require(set(doc) == {"marketplaces"} and isinstance(doc["marketplaces"], dict), f"invalid policy: {file}")
+    for plugin, pin in doc["marketplaces"].items():
+        require(re.fullmatch(f"{NAME}@{NAME}", plugin) and isinstance(pin, str)
+                and re.fullmatch(f"{NAME}/{NAME}#[1-9][0-9]*", pin), f"invalid pin for {plugin}")
+    return doc["marketplaces"]
+
+
+def github(endpoint):
+    # Use gh's existing GitHub login, outside any project. Never echo its response on failure.
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "GH_CONFIG_DIR", "XDG_CONFIG_HOME",
+                                      "GH_TOKEN", "GITHUB_TOKEN", "DBUS_SESSION_BUS_ADDRESS") if k in os.environ}
+    for attempt, delay in enumerate((0, 0.3, 1), 1):
+        time.sleep(delay)
+        result = subprocess.run(["gh", "api", "--hostname", "github.com", endpoint],
+                                cwd=Path.home(), env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=8, check=False)
+        if not result.returncode:
+            return json.loads(result.stdout)
+        status = re.search(rb"HTTP (\d{3})", result.stderr)
+        if status and not re.fullmatch(rb"408|429|5\d\d", status[1]):
+            break
+    reason = status[0].decode() if status else f"gh exited {result.returncode}"
+    raise RuntimeError(f"GitHub request {endpoint} failed after {attempt} attempt(s): {reason}. Check gh access.")
+
+
+def verified_tree(pin, revision, previous):
+    repo, number = pin.split("#")
+    base = f"repositories/{number}"
+    identity = github(base)
+    require(str(identity["id"]) == number and identity["full_name"] == repo, f"repository changed: {pin}")
+    head = github(f"{base}/commits/refs/heads/main")
+    require(head["sha"] == revision, f"{repo}: installed revision is not current main")
+    require(head["commit"]["verification"]["verified"] is True, f"{repo}: unverified commit")
+    if previous is not None and previous != revision:
+        require(re.fullmatch("[0-9a-f]{40}", previous), "invalid previous revision")
+        comparison = github(f"{base}/compare/{previous}...{revision}?per_page=1")
+        require(comparison["status"] == "ahead", f"{repo}: rollback or diverged history")
+    tree_id = head["commit"]["tree"]["sha"]
+    result = github(f"{base}/git/trees/{tree_id}?recursive=1")
+    require(result["truncated"] is False and result["sha"] == tree_id, f"{repo}: incomplete Git tree")
+    return {row["path"]: (row["mode"], row["sha"]) for row in result["tree"] if row["type"] != "tree"}
+
+
+def blob(data):
+    # GitHub's Git Trees API identifies blobs by Git object ID.
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def source(home, market, pin, config, previous):
+    repo = pin.split("#")[0]
+    url = f"https://github.com/{repo}.git"
+    entry = config["marketplaces"][market]
+    require(entry.get("source_type") == "git" and entry.get("source") == url
+            and entry.get("ref") in (None, "main") and not entry.get("sparse_paths"),
+            f"{market}: unexpected configured source")
+    root = home / ".tmp/marketplaces" / market
+    require(root.resolve(strict=True) == root, f"{market}: linked marketplace")
+    metadata = (root / METADATA).read_bytes()
+    info = json.loads(metadata)
+    revision = info["revision"]
+    require(info == {"source_type": "git", "source": url, "ref_name": entry.get("ref"),
+                         "sparse_paths": [], "revision": revision} and re.fullmatch("[a-f0-9]{40}", revision),
+            f"{market}: unexpected installation metadata")
+    tree = verified_tree(pin, revision, previous)
+    data = (root / CATALOG).read_bytes()
+    require(tree[CATALOG] == ("100644", blob(data)), f"{market}: marketplace manifest changed")
+    catalog = json.loads(data)
+    require(catalog["name"] == market, f"{market}: wrong marketplace name")
+    return root, catalog["plugins"], tree, revision, metadata
+
+
+def check_git(name, data, root, revision, metadata):
+    # A root plugin also contains Codex's clone. Never run Git in that checkout.
+    rel = name[len(".git/"):]
+    require(re.fullmatch(r"HEAD|config|description|index|packed-refs|hooks/[\w-]+\.sample|"
+                         r"info/(exclude|refs)|objects/info/packs|objects/pack/pack-[a-f0-9]{40}\.(pack|idx|rev)|"
+                         r"(logs/)?(HEAD|refs/(heads/main|remotes/origin/HEAD))", rel),
+            f"unexpected Git file {name}")
+    if rel != "index":  # A status refresh changes only local stat data.
+        require((root / name).read_bytes() == data, f"changed Git file {name}")
+    if rel == "config":
+        url = json.loads(metadata)["source"]
+        require(data.decode().splitlines() == [
+            "[core]", "\trepositoryformatversion = 0", "\tfilemode = true", "\tbare = false",
+            "\tlogallrefupdates = true", '[remote "origin"]', f"\turl = {url}",
+            "\tfetch = +refs/heads/*:refs/remotes/origin/*", '[branch "main"]',
+            "\tremote = origin", "\tmerge = refs/heads/main"], "unexpected Git configuration")
+    if rel == "refs/heads/main":
+        require(data.strip() == revision.encode(), "wrong Git revision")
+
+
+def verify_bundle(directory, plugin, origin):
+    root, entries, tree, revision, metadata = origin
+    entries = [row for row in entries if row["name"] == plugin]
+    require(len(entries) == 1, f"{plugin}: missing or duplicate catalog entry")
+    entry = entries[0]
+    path = entry["source"]["path"]
+    require(entry["source"] == {"source": "local", "path": path} and path.startswith("./")
+            and ".." not in Path(path).parts, f"{plugin}: expected a local plugin")
+    prefix = path[2:].rstrip("/")
+    prefix = prefix + "/" if prefix else ""
+    expected = {name[len(prefix):]: value for name, value in tree.items() if name.startswith(prefix)}
+    require(HOOKS in expected and ".codex-plugin/plugin.json" in expected, f"{plugin}: missing manifests")
+    # Bind the exact bytes checked against GitHub to the hash from hooks/list.
+    # openai/codex rust-v0.180.0 codex-rs/hooks/src/engine/plugin_fingerprint.rs
+    digest = hashlib.sha256(b"codex-plugin-bundle-v1")
+
+    def visit(item):
+        name = item.relative_to(directory).as_posix() if item != directory else ""
+        raw = os.fsencode(name)
+        digest.update(len(raw).to_bytes(8, "little") + raw)
+        mode = item.lstat().st_mode
+        require(item.name not in ("__pycache__", ".venv") and not item.name.endswith((".pyc", ".egg-info")),
+                f"unverified runtime files: {item}")
+        if stat.S_ISDIR(mode):
+            digest.update(b"directory")
+            for child in sorted(item.iterdir(), key=lambda f: os.fsencode(f.name)):
+                visit(child)
+            return
+        require(stat.S_ISREG(mode), f"unsupported file: {item}")
+        data = item.read_bytes()
+        digest.update(b"file" + len(data).to_bytes(8, "little") + data)
+        if not prefix and name == METADATA:
+            require(data == metadata, "changed install metadata")
+        elif not prefix and name.startswith(".git/"):
+            check_git(name, data, root, revision, metadata)
+        else:
+            require(expected.pop(name, None) == ("100755" if mode & 0o111 else "100644", blob(data)),
+                    f"{plugin}: unverified file {name}")
+
+    visit(directory)
+    require(not expected, f"{plugin}: missing signed files")
+    return "sha256:" + digest.hexdigest()
+
+
+def inventory(call, home, pins):
+    [group] = call("hooks/list", {"cwds": [str(home)]})["data"]
+    require(not group.get("errors"), "hook discovery failed")
+    for warning in group.get("warnings", []):
+        require(not any(pid in warning or pid.split("@")[0] in warning for pid in pins),
+                "cannot load configured plugin hooks")
+    selected = {}
+    for h in group["hooks"]:
+        pid = h.get("pluginId")
+        if pid not in pins or h["source"] != "plugin" or h["isManaged"] or not h["enabled"]:
+            continue
+        require(h["trustStatus"] in ("untrusted", "modified", "trusted"), f"{pid}: unknown trust status")
+        require(h["key"] not in selected and h["key"].startswith(f"{pid}:{HOOKS}:")
+                and re.fullmatch(f"{HASH}/{HASH}", h["currentHash"]), f"{pid}: unexpected hook identity")
+        selected[h["key"]] = h
+    return selected
+
+
+def checked_edits(home, config, pins, hooks, history):
+    origins, bundles, edits = {}, {}, []
+    for key, h in hooks.items():
+        if h["trustStatus"] == "trusted":
+            continue
+        pid = h["pluginId"]
+        plugin, market = pid.split("@")
+        pin = pins[pid]
+        require(config["plugins"][pid]["enabled"] is True, f"{pid}: not enabled in user config")
+        file = Path(h["sourcePath"])
+        directory = file.parent.parent
+        require(file == directory / HOOKS and directory.parent == home / "plugins/cache" / market / plugin
+                and file.resolve(strict=True) == file, f"{pid}: unexpected hook path")
+        if (market, pin) not in origins:
+            origins[market, pin] = source(home, market, pin, config, history.get(pin))
+            history[pin] = origins[market, pin][3]
+        if directory not in bundles:
+            bundles[directory] = verify_bundle(directory, plugin, origins[market, pin])
+        require(h["currentHash"].split("/")[1] == bundles[directory], f"{pid}: stale bundle hash")
+        edits.append({"keyPath": f"hooks.state.{json.dumps(key)}.trusted_hash",
+                      "value": h["currentHash"], "mergeStrategy": "upsert"})
+    return edits
+
+
+def sync(call, home, last_version=None):
+    pins = policy(home)
+    if not pins:
+        return None
+    config = home / "config.toml"
+    ledger = home / ".verified-plugin-revisions.json"
+    with (home / ".verified-plugin.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        layers = call("config/read", {"includeLayers": True})["layers"]
+        [version] = [row["version"] for row in layers if row["name"]["type"] == "user"
+                     and row["name"].get("profile") is None and row["name"]["file"] == str(config)]
+        def write(edits, reload):
+            reply = call("config/batchWrite", {"expectedVersion": version, "filePath": str(config),
+                         "edits": edits, "reloadUserConfig": reload})
+            require(reply["status"] == "ok", "config write overridden")
+            return reply["version"]
+
+        # Invalidate a cached plugin path after upgrades. Refresh loaded threads after external approvals.
+        if last_version is not None:
+            write([], last_version != version)
+        current = tomllib.loads(config.read_text())
+        hooks = inventory(call, home, pins)
+        history = json.loads(ledger.read_bytes()) if ledger.exists() else {}
+        edits = checked_edits(home, current, pins, hooks, history)
+        if not edits:
+            return version
+        write([], False)  # Re-read declarations as well as the bytes checked by Codex.
+        require(pins == policy(home) and hooks == inventory(call, home, pins), "hooks changed during verification")
+        with tempfile.NamedTemporaryFile(dir=home, mode="w", delete=False) as out:
+            json.dump(history, out)
+        os.replace(out.name, ledger)
+        new_version = write(edits, True)
+        updated = inventory(call, home, pins)
+        require(updated.keys() == hooks.keys() and all(
+            h["trustStatus"] == "trusted" and h["currentHash"] == hooks[key]["currentHash"]
+            for key, h in updated.items()), "plugin hooks still untrusted")
+        print(f"codex-trusted: verified {len(edits)} hook(s)", file=sys.stderr)
+        return new_version
+
+
+class Server:
+    """One reader per pipe. Route internal replies privately and relay other output immediately."""
+
+    def __init__(self, command, proxy):
+        self.proxy = proxy
+        self.incoming = queue.Queue(maxsize=128)
+        self.replies = queue.SimpleQueue()
+        self.pending = None
+        self.output_lock = threading.Lock()
+        self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=None if proxy else subprocess.DEVNULL)
+        threading.Thread(target=self.read_server, daemon=True).start()
+
+    def output(self, line):
+        with self.output_lock:
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+
+    def read_server(self):
+        try:
+            for line in self.proc.stdout:
+                if self.pending is not None:
+                    msg = json.loads(line)
+                    if msg.get("id") == self.pending and "method" not in msg:
+                        self.replies.put(msg)
+                        continue
+                if self.proxy:
+                    self.output(line)
+        finally:
+            self.replies.put(None)
+            self.incoming.put(None)
+
+    def send(self, data):
+        self.proc.stdin.write(data)
+        self.proc.stdin.flush()
+
+    def call(self, method, params):
+        self.pending = f"verify-{uuid.uuid4()}"
+        self.send(json.dumps({"id": self.pending, "method": method, "params": params}).encode() + b"\n")
+        answer = self.replies.get(timeout=TIMEOUT)
+        self.pending = None
+        require(answer and "result" in answer, f"{method} failed")
+        return answer["result"]
+
+    def check(self, home, version=None):
+        def expired(*_):
+            raise TimeoutError("hook verification timed out")
+        signal.signal(signal.SIGALRM, expired)
+        signal.alarm(TIMEOUT)
+        try:
+            if not self.proxy:
+                self.call("initialize", {"clientInfo": {"name": "codex-trusted", "version": "1"},
+                                         "capabilities": {"experimentalApi": True}})
+                self.send(b'{"method":"initialized"}\n')
+            return sync(self.call, home, version)
+        finally:
+            signal.alarm(0)
+
+    def relay(self, home):
+        def read_client():
+            with os.fdopen(os.dup(0), "rb") as stream:
+                for line in stream:
+                    self.incoming.put(line)
+            self.incoming.put(None)
+
+        threading.Thread(target=read_client, daemon=True).start()
+        version = None
+        while (line := self.incoming.get()) is not None:
+            request = json.loads(line)
+            if request.get("method") in BOUNDARIES:
+                try:
+                    version = self.check(home, version)
+                except (ValueError, RuntimeError, KeyError, OSError, subprocess.SubprocessError) as exc:
+                    if self.pending is not None or "id" not in request:
+                        raise
+                    error = {"code": -32000, "message": f"codex-trusted: {exc}"}
+                    self.output(json.dumps({"id": request["id"], "error": error}).encode() + b"\n")
+                    continue
+            self.send(line)
+
+    def close(self):
+        self.proc.stdin.close()
+        try:
+            return self.proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.proc.terminate()
+            try:
+                return self.proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                return self.proc.wait()
+
+
+def preflight(codex, home):
+    child = Server([codex, "app-server", "--listen", "stdio://"], False)
+    try:
+        child.check(home)
+    finally:
+        child.close()
+    return 0
+
+
+def main():
+    codex = shutil.which(os.environ.get("CODEX_TRUSTED_REAL", "codex"))
+    require(codex and not os.path.samefile(codex, __file__), "set CODEX_TRUSTED_REAL to the real codex")
+    args = sys.argv[1:]
+    home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).resolve()
+    # Run after manual installs and upgrades so the next launch already has the verified hashes.
+    if args[:2] == ["plugin", "add"] or args[:3] == ["plugin", "marketplace", "upgrade"]:
+        status = subprocess.run([codex, *args], check=False).returncode
+        if status or not policy(home):
+            return status
+        return preflight(codex, home)
+    # Discovery, maintenance and recovery must remain usable after a failed verification.
+    server = args[:1] == ["app-server"]
+    proxy = server and (len(args) == 1 or args[1].startswith("-")) and not any(
+        a.startswith(("unix://", "ws://", "--listen=unix", "--listen=ws")) for a in args)
+    if (server and not proxy or args[:1] in (["-V"], ["--version"], ["--help"], ["-h"], ["features"],
+            ["plugin"], ["login"], ["logout"], ["completion"], ["mcp"]) or not policy(home)):
+        os.execv(codex, [codex, *args])
+    if proxy:
+        child = Server([codex, *args], True)
+        try:
+            child.relay(home)
+        finally:
+            status = child.close()
+        return status
+    preflight(codex, home)
+    os.execv(codex, [codex, *args])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, TypeError, RuntimeError, OSError, subprocess.SubprocessError, queue.Empty) as exc:
+        print(f"codex-trusted: verification stopped: {exc}", file=sys.stderr)
+        sys.exit(1)

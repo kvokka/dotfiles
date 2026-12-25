@@ -1,5 +1,6 @@
 """Render the workflow profiles with an isolated home."""
 
+import hashlib
 import json
 import os
 import re
@@ -56,8 +57,33 @@ class CoderProfile(unittest.TestCase):
         self.assertEqual(settings["language"], "")
         self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
 
+    def test_codex_launcher_installs_without_t3_and_keeps_local_replacements(self):
+        self.source = self.home / "o/standalone"
+        launcher = Path("dot_local/bin/executable_codex-trusted")
+        target = self.source / launcher
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(self.templates / launcher, target)
+        self.chezmoi("apply")
+        self.assertFalse((self.home / ".t3").exists())
+        installed = self.home / ".local/bin/codex-trusted"
+        self.assertTrue(os.access(installed, os.X_OK))
+        self.assertEqual(installed.read_bytes(), target.read_bytes())
+        # Simulate a previously shipped launcher independently of changes to today's executable.
+        old = self.home / ".t3/codex-coder/bin/codex-trusted"
+        old.parent.mkdir(parents=True)
+        old.write_text("previous executable")
+        removal = (self.templates / ".chezmoiremove").read_text()
+        legacy = "33bed6d353d13a0232ece7abcfd9bf0c3c555b55d0199687d76c9a1915e3a801"
+        (self.source / ".chezmoiremove").write_text(removal.replace(legacy, hashlib.sha256(old.read_bytes()).hexdigest()))
+        self.chezmoi("apply")
+        self.assertFalse(old.exists())
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text("local change")
+        self.chezmoi("apply", "--force")
+        self.assertEqual(old.read_text(), "local change")
+
     def test_codex_command_forwards_the_home_and_arguments(self):
-        wrapper = self.home / ".t3/codex-coder/bin/codex-trusted"
+        wrapper = self.home / ".local/bin/codex-trusted"
         wrapper.parent.mkdir(parents=True)
         wrapper.write_text('#!/bin/sh\nprintf "%s\\n" "$CODEX_HOME" "$@"\n')
         wrapper.chmod(0o700)
@@ -264,7 +290,7 @@ command = "exit 2"
         self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
         self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
         for name in ("codex", "codex-coder"):
-            self.assertEqual(instances[name]["config"]["binaryPath"], "~/.t3/codex-coder/bin/codex-trusted")
+            self.assertEqual(instances[name]["config"]["binaryPath"], "~/.local/bin/codex-trusted")
         # A Codex snapshot can restore the environment after nono filters it.
         profile = (self.templates / "dot_config/nono/profiles/agent-cmd.json").read_text()
         profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))

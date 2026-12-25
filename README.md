@@ -23,6 +23,45 @@ name: # GitHub username, default: kvokka
 email: # GitHub email, default: kvokka@yahoo.com
 ```
 
+## Codex plugin hooks
+
+Chezmoi installs [codex-trusted](homedir/dot_local/bin/executable_codex-trusted) at
+`~/.local/bin/codex-trusted`. The owner keeps it here because the same command
+serves standalone Codex and other clients. It works without T3 or a plugin
+marketplace checkout. Revisit it when Codex supports equivalent trust rules.
+
+Interactive zsh routes `codex` and `cod` through the launcher. In other shells,
+run `~/.local/bin/codex-trusted` with your usual Codex arguments. It needs Python
+3.11 or newer on Unix, the native `codex` on PATH or in `CODEX_TRUSTED_REAL`, and
+GitHub CLI with read access to the pinned repositories.
+
+Each Codex home has a private `trusted-marketplaces.toml`. The [main profile](homedir/dot_codex/private_trusted-marketplaces.toml)
+and [coder profile](homedir/dot_t3/codex-coder/private_trusted-marketplaces.toml)
+have separate lists. Each entry authorizes all enabled hooks of one
+`plugin@marketplace`, including new commands. Review who can publish to
+`main` and check the repository ID with `gh api repos/OWNER/REPO --jq .id`.
+Update both the source URL and the pin when a repository moves.
+
+The launcher checks for new and changed hooks at startup and after successful
+`plugin add` and `plugin marketplace upgrade` commands. For stdio app-server
+clients it also checks before starting, resuming or forking a thread and before
+each turn. A running CLI may need reopening after an external update.
+
+* Use a full HTTPS GitHub checkout of `main`, local plugin entries in the
+  marketplace and `hooks/hooks.json`. The launcher checks the repository ID,
+  the GitHub-verified tip of `main`, the catalog, the installed files and the
+  Codex fingerprint. A root plugin can include the clone's Git metadata.
+* The launcher records verified revisions in `.verified-plugin-revisions.json`
+  in the active Codex home to reject rollbacks and divergent history. Protect
+  the launcher, configuration, account and runtime from other writers.
+* On refusal, check GitHub access, the commit signature and the installed files.
+  Reinstall a clean copy for unexpected files, links or generated runtime files.
+  In zsh, use `command codex` and `/hooks` for manual review. Removing a pin
+  leaves past approvals intact.
+
+Tested with Codex 0.180.0. Run `python3 -B tests/test_codex_trusted.py` to
+check the launcher with a synthetic publisher and app-server.
+
 ## SSH with passphrase
 
 ```bash
