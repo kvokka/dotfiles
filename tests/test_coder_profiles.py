@@ -117,10 +117,7 @@ trusted_content_hash = "content"
             self.assertNotIn(retired, rendered)
             profile = tomllib.loads(rendered)
             self.assertIs(profile["features"]["plugins"], True)
-            if scope == "dot_codex":
-                self.assertIs(profile["features"].get("remote_plugin"), False)
-            else:
-                self.assertNotIn("remote_plugin", profile["features"])
+            self.assertIs(profile["features"].get("remote_plugin"), False)
             self.assertEqual(profile["hooks"]["state"][keep], {
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
