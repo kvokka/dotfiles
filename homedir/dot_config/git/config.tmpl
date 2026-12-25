@@ -148,11 +148,3 @@ useRelativePaths = true
     helper = !gh auth git-credential
 [credential "https://gist.github.com"]
     helper = !gh auth git-credential
-
-{{ if eq .github_login "kvokka" }}
-[includeIf "gitdir:**/cat/"]
-    path = ~/.config/git/config-checkeatrade
-
-[includeIf "gitdir:**/*checkatrade*/"]
-    path = ~/.config/git/config-checkeatrade
-{{ end }}

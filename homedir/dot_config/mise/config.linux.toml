@@ -4,22 +4,23 @@ min_version = "2026.12.2"
 [tools]
 
 "npm:agent-browser" = { version = "latest", postinstall = "agent-browser install" } # with the Chrome it drives
-btop = '1.4'                   # upstream releases linux binaries only, macOS pours the bottle
-opencode = "2.1"
+btop = '1.4'                                                                        # upstream releases linux binaries only, macOS pours the bottle
+opencode = "2"
 codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-"github:nolabs-ai/nono" = "0.84" # the sandbox of an agent's command (docker-compose/local-dev/README.md)
-agy = "1.5"                    # aqua:google-antigravity/antigravity-cli
-pi = "1.5.0"
+nono = "0.84"                                                                       # the sandbox of an agent's command (docker-compose/local-dev/README.md)
+agy = "1"                                                                           # aqua:google-antigravity/antigravity-cli
 
 "npm:tokscale" = "latest"
 
+rust = "1"
+
 "github:Dicklesworthstone/repo_updater" = { version = "1.7.1", asset_pattern = "ru" }
-"github:Dicklesworthstone/storage_ballast_helper" = "0.9.6"
-"github:Dicklesworthstone/beads_rust" = "0.7.6"
-"github:Dicklesworthstone/beads_viewer" = "0.28.0"
+"github:Dicklesworthstone/storage_ballast_helper" = "0.9.7"
+
+"github:pingdotgg/t3code" = "0.1"
 
 [env]
 DO_NOT_TRACK = "1"
@@ -28,14 +29,14 @@ NONO_NO_UPDATE_CHECK = "1" # it sends an id of the machine; mise updates nono
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"
 
-# Daily at 13:00: upload the whole usage history to tokscale.ai. Not `tokscale
+# upload the whole usage history to tokscale.ai. Not `tokscale
 # autosubmit enable`: its scheduler is a systemd user timer or a crontab, both
 # absent in the container. `submit` takes TOKSCALE_API_TOKEN (fnox) before
 # ~/.config/tokscale/credentials.json, so no `tokscale login` is needed.
 [daemons.tokscale-submit]
 run = "exec fnox exec -- tokscale submit"
 dir = "~"
-cron = { schedule = "0 0 13 * * *", retrigger = "finish" }
+cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
 # sbh deletes a candidate only after a sweep of /proc shows that no process
 # holds a file open in it or works in it; one process it cannot read holds the
@@ -93,7 +94,24 @@ cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 "apt:keychain" = "latest"
 "apt:socat" = "latest"                 # claude code
 
+"apt:openssh-server" = "latest"
+# The shared libraries T3's headless browser (`~/.t3/tools/chrome-headless-shell`)
+# and the Chrome of agent-browser link to and the image lacks: without them
+# neither starts, and neither a preview nor a program's QA takes a picture.
+"apt:libnss3" = "latest"
+"apt:libnspr4" = "latest"
+"apt:libatk1.0-0t64" = "latest"
+"apt:libatk-bridge2.0-0t64" = "latest"
+"apt:libatspi2.0-0t64" = "latest"
+"apt:libgbm1" = "latest"
+"apt:libxkbcommon0" = "latest"
+"apt:libxcomposite1" = "latest"
+"apt:libxdamage1" = "latest"
+"apt:libxfixes3" = "latest"
+"apt:libxrandr2" = "latest"
+"apt:bpftrace" = "latest"              # nono-denials
+
 [settings]
 experimental = true # `mise daemons`
-
+auto_update = true
 yes = true

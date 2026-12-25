@@ -21,15 +21,6 @@ Host github.com
 	UseKeychain yes
 	{{ end }}
 
-Host github-cat
-	UserKnownHostsFile ~/.secrets/ssh/known_hosts
-	IdentityFile ~/.secrets/ssh/cat
-	IdentitiesOnly yes
-	AddKeysToAgent yes
-	{{ if eq .chezmoi.os "darwin" }}
-	UseKeychain yes
-	{{ end }}
-
 # Every new container has new host keys. Its sshd answers on this machine's own
 # port, so they are not checked: T3 and ssh reach a new container at once.
 Host docker-container

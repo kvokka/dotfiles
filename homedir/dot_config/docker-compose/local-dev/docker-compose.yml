@@ -32,10 +32,6 @@ x-common-base: &common-base
       target: /home/ubuntu/.secrets/ssh/kvokka-agent
     - source: ssh_agent_public_key
       target: /home/ubuntu/.secrets/ssh/kvokka-agent.pub
-    - source: ssh_cat_private_key
-      target: /home/ubuntu/.secrets/ssh/cat
-    - source: ssh_cat_public_key
-      target: /home/ubuntu/.secrets/ssh/cat.pub
 
     - source: ssh_known_hosts
       target: /home/ubuntu/.secrets/ssh/known_hosts
@@ -77,14 +73,14 @@ services:
       - "${DEV_PORTS:-}7337:7337" # fw ntm web
       - "${DEV_PORTS:-}3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
       - "${DEV_PORTS:-}2222:22" # compatibility with ssh-agent forwarding
-    # # Use this block for mitmproxy, #mitmproxy
-    # environment:
-    #   - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
-    #   - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
-    #   - SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-    #   - PYTHONUNBUFFERED=1
-    #   - http_proxy=http://host.docker.internal:8888
-    #   - https_proxy=http://host.docker.internal:8888
+  # # Use this block for mitmproxy, #mitmproxy
+  # environment:
+  #   - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+  #   - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+  #   - SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+  #   - PYTHONUNBUFFERED=1
+  #   - http_proxy=http://host.docker.internal:8888
+  #   - https_proxy=http://host.docker.internal:8888
 
   wait-for-ready:
     image: busybox:stable # or alpine
@@ -97,104 +93,6 @@ services:
       timeout: 900s
       retries: 900
     stop_grace_period: 1s # short → forces quicker kill
-
-  opencode:
-    <<: [ *common-base ]
-    profiles: [ "agent" ]
-    depends_on:
-      wait-for-ready:
-        condition: service_healthy
-    command: opencode serve --port 4444 --hostname 0.0.0.0
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:4444/global/health" ]
-      interval: 10s
-      timeout: 1s
-      retries: 100
-      start_period: 10s # give the server time to start up
-    ports:
-      - "4444:4444"
-
-  openchamber-web:
-    <<: [ *common-base ]
-    profiles: [ "agent" ]
-    depends_on:
-      opencode:
-        condition: service_healthy
-    environment:
-      - OPENCODE_HOST=http://localhost:4444
-      - OPENCODE_SKIP_START="true"
-      - PORT=5555
-      # - OPENCHAMBER_UI_PASSWORD=123456789
-    command:
-      - zsh
-      - -c
-      - |
-        bun add -g @openchamber/web
-        openchamber --port $$PORT
-        openchamber logs
-    ports:
-      - "5555:5555"
-
-  codenomad:
-    # access via https://localhost:9898/
-    <<: [ *common-base ]
-    profiles: [ "agent" ]
-    depends_on:
-      wait-for-ready:
-        condition: service_healthy
-    command: npx @neuralnomads/codenomad
-    environment:
-      # CLI_WORKSPACE_ROOT: ~/proj/active/opencode_worktrees
-      CODENOMAD_SKIP_AUTH: "true"
-      CLI_HOST: 0.0.0.0
-    ports:
-      - "9898:9898"
-
-  oh-my-opencode-dashboard:
-    <<: [ *common-base ]
-    profiles: [ "agent" ]
-    depends_on:
-      wait-for-ready:
-        condition: service_healthy
-    working_dir: /home/ubuntu/proj/active/oh-my-opencode-dashboard
-    environment:
-      - OMO_DASHBOARD_HOST=0.0.0.0
-      - WORKDIR=/home/ubuntu/proj/active # remove after dockerfile rebuild
-      - PROJECTS_REFTESH_INTERVAL=60
-    command:
-      - zsh
-      - -c
-      - |
-        typeset -A synced_projects
-
-        add_project() {
-          local project_dir="$$1"
-
-          [[ -n "$${synced_projects[$$project_dir]}" ]] && return
-
-          bunx oh-my-opencode-dashboard@latest add \
-            --name "$${project_dir:t}" \
-            --project "$$project_dir" &&
-            synced_projects[$$project_dir]=1
-        }
-
-        sync_projects() {
-          local d
-
-          for d in $$WORKDIR/*(/N); do
-            add_project "$$d"
-          done
-        }
-
-        sync_projects
-        while true; do
-          sleep $$PROJECTS_REFTESH_INTERVAL
-          sync_projects
-        done &
-
-        bunx oh-my-opencode-dashboard@latest
-    ports:
-      - "51234:51234"
 
   db:
     profiles: [ "sa" ]
@@ -287,9 +185,3 @@ secrets:
 
   ssh_known_hosts:
     file: ${DEV_SSH_KNOWN_HOSTS:-${HOME}/.secrets/ssh/known_hosts}
-
-  ssh_cat_private_key:
-    file: ${DEV_SSH_CAT:-${HOME}/.secrets/ssh/cat}
-
-  ssh_cat_public_key:
-    file: ${DEV_SSH_CAT_PUB:-${HOME}/.secrets/ssh/cat.pub}
