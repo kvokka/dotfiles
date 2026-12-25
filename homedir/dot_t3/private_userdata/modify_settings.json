@@ -26,7 +26,8 @@
 {{- if and (hasKey .chezmoi "stdin") .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- /* The merge keeps an instance that is no longer pinned, so the retired one is dropped here. */ -}}
+{{- /* The merge keeps an instance that is no longer pinned, so the retired one is dropped here.
+       Temporary: engineering/laws/temporary.md says when to remove it. */ -}}
 {{- $_ := unset (dig "providerInstances" (dict) $current) "loop-manager" -}}
 {{- $mask := "••••••" -}}
 {{- $apiKey := includeTemplate "fnox-get" "MY_CLI_LLM_PROXY_API_KEY" -}}
