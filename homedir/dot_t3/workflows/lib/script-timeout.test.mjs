@@ -72,7 +72,7 @@ test("a folder that is missing is reported as it is, not as a timeout", async ()
 
 test("an output past the capture limit fails the script and says so", async () => {
   // A sparse output file crosses the capture limit without writing a large test fixture.
-  const noisy = await runScript(`node -e 'require("fs").ftruncateSync(2, 1 << 27)'`, cwd).run();
+  const noisy = await runScript(`bun -e 'require("fs").ftruncateSync(2, 1 << 27)'`, cwd).run();
   assert.notEqual(noisy.code, 0);
   assert.match(noisy.out.slice(-100), /output exceeded/);
 });

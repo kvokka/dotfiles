@@ -70,6 +70,12 @@ repos:
         entry: python3 tests/test_t3_identity.py
         files: ^(homedir/dot_t3/identity\.mjs|tests/test_t3_identity\.py)$
         pass_filenames: false
+      - id: node-shim
+        name: check that Bun answers what calls node by name
+        language: system
+        entry: python3 tests/test_node_shim.py
+        files: ^(homedir/dot_local/bin/(executable_node|node-heap-stats\.js)|homedir/dot_config/zed/executable_npm|tests/test_node_shim\.py)$
+        pass_filenames: false
       - id: local-dev
         name: check which environment the dc commands act on
         language: system

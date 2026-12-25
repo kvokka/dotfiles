@@ -48,7 +48,7 @@ signed in to the owner's T3 Connect account find it again by themselves. The des
   never changes a T3 that has run, one linked by hand included.
 - **Without an identity** (none saved under this name, no key to decrypt it, a broken one) T3 starts as a new
   environment, and `pitchfork logs t3` says why. Link it with `t3 connect`, then save it if it should come back.
-- **Saving.** `node ~/.t3/identity.mjs save` puts the present identity into fnox under the present name, in place of an
+- **Saving.** `bun ~/.t3/identity.mjs save` puts the present identity into fnox under the present name, in place of an
   older one. Commit the config it names. Run it after **each** `t3 connect`, which issues a new credential and revokes
   the saved one. It also removes T3's mark that `t3 connect` made the link: with that mark T3 links itself again
   after a restart, with the same effect. The link itself stays.
@@ -223,7 +223,7 @@ and nowhere else.
 1. **The text generator's API key and the management key of the usage limit source**: chezmoi writes them to
    `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). Where fnox
    cannot give them, the apply goes on without them: enter them in T3's Settings.
-2. **T3 Connect**, once for each environment: `t3 connect`, then `node ~/.t3/identity.mjs save`, and commit the fnox
+2. **T3 Connect**, once for each environment: `t3 connect`, then `bun ~/.t3/identity.mjs save`, and commit the fnox
    config it names ([Environments and new volumes](#environments-and-new-volumes)).
 3. **The plugins of `claude-coder`**: Claude loads the plugins its `settings.json` enables from `~/.claude/plugins`,
    shared with the main Claude profile. Add any missing marketplaces.

@@ -30,13 +30,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: jdx/mise-action@v5
         with:
-          node-version: lts/*
-      - name: Install the JavaScript parser
-        run: |
-          npm install --prefix "$RUNNER_TEMP/context" @ast-grep/cli@0.51.3
-          echo "$RUNNER_TEMP/context/node_modules/.bin" >> "$GITHUB_PATH"
+          # Bun and the JavaScript parser as homedir/dot_config/mise pins them.
+          mise_toml: |
+            [tools]
+            bun = "1.5"
+            ast-grep = "0.51"
+          cache: false
+          # The tests run the tools outside the checkout, where a shim finds no version.
+          add_shims_to_path: false
       - name: Check navigation against the checkout
         run: python3 tools/t3-context.py --check
       - name: Exercise navigation in disposable projects
@@ -46,36 +49,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: jdx/mise-action@v5
         with:
-          node-version: lts/*
-      - run: node --test homedir/dot_t3/workflows/lib/*.test.mjs
+          # Bun and prek as homedir/dot_config/mise pins them.
+          mise_toml: |
+            [tools]
+            bun = "1.5"
+            prek = "0.6"
+          cache: false
+          # The tests run the tools outside the checkout, where a shim finds no version.
+          add_shims_to_path: false
+      - run: bun test --parallel ./homedir/dot_t3/workflows/lib/
       - name: Check workflow contracts with T3's Effect codecs
         run: |
           export T3_TEST_EFFECT="$RUNNER_TEMP/codecs"
-          npm install --prefix "$T3_TEST_EFFECT" --ignore-scripts effect@4.2.0
-          node --test homedir/dot_t3/workflows/lib/*.test.mjs
+          mkdir "$T3_TEST_EFFECT"
+          bun add --cwd "$T3_TEST_EFFECT" effect@4.2.0
+          bun test --parallel ./homedir/dot_t3/workflows/lib/
       - name: Deliver QA evidence through the managed Git hooks and secret scanner
-        run: |
-          # prek as homedir/dot_config/mise/config.toml pins it
-          npm install --prefix "$RUNNER_TEMP/hooks" --ignore-scripts @j178/prek@0.6
-          PATH="$RUNNER_TEMP/hooks/node_modules/.bin:$PATH"
-          T3_TEST_HOOKS=1 PREK_HOME="$HOME/.cache/prek" node --test homedir/dot_t3/workflows/lib/program-qa.test.mjs
+        run: T3_TEST_HOOKS=1 PREK_HOME="$HOME/.cache/prek" bun test ./homedir/dot_t3/workflows/lib/program-qa.test.mjs
 
   trial:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
       - uses: jdx/mise-action@v5
         with:
-          # T3 and age as homedir/dot_config/mise pins them. T3 is the newest release of its pin, as on the machine: a cache would hold an older one.
+          # T3, age and Bun as homedir/dot_config/mise pins them. T3 is the newest release of its pin, as on the machine: a cache would hold an older one.
           mise_toml: |
             [tools]
             "github:pingdotgg/t3code" = "0.1"
             age = "1.4"
+            bun = "1.5"
           cache: false
           # The trial links the binaries themselves, and a shim is mise.
           add_shims_to_path: false

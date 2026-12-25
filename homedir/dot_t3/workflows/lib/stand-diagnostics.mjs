@@ -47,7 +47,7 @@ function logsOf(runId, id, evidence) {
 const statusOf = (run) => run ? `${run.status}${run.retired ? ", retired" : ""}` : "unknown";
 
 function report() {
-  if (process.argv.length !== 2) throw Error("Usage: node stand-diagnostics.mjs");
+  if (process.argv.length !== 2) throw Error("Usage: bun stand-diagnostics.mjs");
   const stands = list("store", "list", "stands/");
   if (!stands.length) return console.log("No stand records found.");
   const programs = [];

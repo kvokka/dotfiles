@@ -1,4 +1,4 @@
-// What a run reads of an issue's comments (lib/github.mjs), without T3 or GitHub: `node lib/github.test.mjs`.
+// What a run reads of an issue's comments (lib/github.mjs), without T3 or GitHub: `bun test lib/github.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commands, refused } from "./test-runtime.mjs";

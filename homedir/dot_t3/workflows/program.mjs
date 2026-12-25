@@ -317,7 +317,7 @@ export default workflow(
       const tokens = yield* step.try(
         usage,
         { returns: S.String },
-        Effect.flatMap(exec("node", [fileURLToPath(new URL("./lib/usage.mjs", import.meta.url)), run.id]), (r) =>
+        Effect.flatMap(exec("bun", [fileURLToPath(new URL("./lib/usage.mjs", import.meta.url)), run.id]), (r) =>
           r.code === 0 ? Effect.succeed(r.stdout.trim()) : Effect.fail(new Error(`lib/usage.mjs: ${r.out.trim()}`)),
         ),
       );

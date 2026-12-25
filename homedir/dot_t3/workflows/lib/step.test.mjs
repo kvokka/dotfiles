@@ -1,5 +1,5 @@
 // The text a step's result is stored and shown as, and that it is read back as it was (lib/step.mjs):
-// `node lib/step.test.mjs`.
+// `bun test lib/step.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeStart, records, replay } from "./test-runtime.mjs";

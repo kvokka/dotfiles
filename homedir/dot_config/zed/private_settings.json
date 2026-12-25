@@ -9,7 +9,8 @@
 {
   "agent_buffer_font_size": 16.0,
   "node": {
-    "path": "~/.config/zed/node"
+    "path": "~/.local/bin/node",
+    "npm_path": "~/.config/zed/npm"
   },
   "git_panel": {
     "group_by": "staging"

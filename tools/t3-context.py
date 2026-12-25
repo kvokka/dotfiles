@@ -64,8 +64,8 @@ def environment():
         run("t3", "--version"),
         "  mise",
         Path(run("mise", "which", "t3")).resolve(),
-        "  Node",
-        run("node", "--version"),
+        "  Bun",
+        run("bun", "--version"),
     )
     print("Files on disk only. The running server may have other definitions.")
     disk(WORKFLOWS, installed)
@@ -78,7 +78,7 @@ def environment():
         sorted(p.name for p in WORKFLOWS.iterdir() if p.suffix in (".js", ".mjs")),
     )
     print(
-        "Checks  .github/workflows/t3-workflows.yaml  |  node --test homedir/dot_t3/workflows/lib/*.test.mjs"
+        "Checks  .github/workflows/t3-workflows.yaml  |  bun test --parallel ./homedir/dot_t3/workflows/lib/"
     )
 
 

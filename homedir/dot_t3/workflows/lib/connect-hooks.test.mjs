@@ -1,5 +1,5 @@
 // The script that connects the repositories (lib/connect-hooks.mjs), whole, with `t3`, `gh` and the relay played by the
-// test: `node lib/connect-hooks.test.mjs`.
+// test: `bun test lib/connect-hooks.test.mjs`.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

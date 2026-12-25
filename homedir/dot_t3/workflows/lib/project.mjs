@@ -1,4 +1,4 @@
-// The checks of a project for bootstrap and launch: node project.mjs in the root.
+// The checks of a project for bootstrap and launch: bun project.mjs in the root.
 import { basesFrom, programId } from "./program-bases.mjs";
 import {
   TREE_STATUS, blob, checkRoadmap, commonDir, gateIn, goalPath, loopOnly, mapAt, mapSource, modesAt, projectMap,

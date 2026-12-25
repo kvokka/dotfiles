@@ -1,10 +1,10 @@
 // Makes this T3 server the one that answers the webhooks of every repository of lib/connected.mjs:
 //
-//   node ~/.t3/workflows/lib/connect-hooks.mjs
+//   bun ~/.t3/workflows/lib/connect-hooks.mjs
 //
 // The address of the hook of github-comment.mjs lives as long as T3's data and its link to T3 Connect. The script puts
 // the present one in place of an older one, or makes the webhook, so it may run at any time and any number of times; the T3
-// daemon runs it at each start. A plain node script, not imported by T3. It prints no address: whoever has it may call it.
+// daemon runs it at each start. A plain script, not imported by T3. It prints no address: whoever has it may call it.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -58,7 +58,7 @@ for (const repo of ROOTS.keys()) {
     console.error(
       `${repo}: not connected: ${error.stderr?.trim() || error.message}\n` +
         `  A webhook takes an admin of the repository. Its owner makes a token (https://github.com/settings/tokens/new?scopes=admin:repo_hook)\n` +
-        `  and runs: GH_TOKEN=<token> node ~/.t3/workflows/lib/connect-hooks.mjs`,
+        `  and runs: GH_TOKEN=<token> bun ~/.t3/workflows/lib/connect-hooks.mjs`,
     );
   }
 }

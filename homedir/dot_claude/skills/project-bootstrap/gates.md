@@ -146,12 +146,12 @@ merge. If any required value is still absent, keep the gate red and return to th
 
 ## Check the working copies
 
-Run `node ~/.t3/workflows/lib/project.mjs` in the root checkout or its linked worktree. It reads the local
+Run `bun ~/.t3/workflows/lib/project.mjs` in the root checkout or its linked worktree. It reads the local
 map, scripts and topic headers without running project commands. It resolves map paths from the main
 checkout listed first by Git. With concurrent edits, pass each member's worktree by its map key.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --worktree worker=/path/to/worker-feature
+bun ~/.t3/workflows/lib/project.mjs --worktree worker=/path/to/worker-feature
 ```
 
 Repeat `--worktree` for each additional member under development. Other members use their mapped paths.
@@ -167,7 +167,7 @@ The selected commit must contain the nonblank file without symlinks. Bootstrap c
 working copy. The launch check reads only the commit. A continuation can resume after retiring `PRD.md`.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --system root,worker --base feature --worktree worker=/path/to/worker-feature
+bun ~/.t3/workflows/lib/project.mjs --system root,worker --base feature --worktree worker=/path/to/worker-feature
 ```
 
 For a continuation add `--program <id>` and `--issue <program issue URL>` on the launch host:
@@ -178,7 +178,7 @@ known member uses its recorded starting commit. A new member uses the original `
 Leave branch creation and verification of accepted milestones to recovery.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --program p --issue "$issue" --base HEAD --system root,worker --goal PRD.md
+bun ~/.t3/workflows/lib/project.mjs --program p --issue "$issue" --base HEAD --system root,worker --goal PRD.md
 ```
 
 Check the reported program route (`review-loop` or `epic`) and each starting SHA. A different working
@@ -204,7 +204,7 @@ scripts where all checkouts are available. Keep machine paths and T3 access out 
 For a standalone review loop with shared checks, run this in the system root.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --member /path/to/worker-feature --base rules-v2
+bun ~/.t3/workflows/lib/project.mjs --member /path/to/worker-feature --base rules-v2
 ```
 
 Here `--base` selects only the root commit, by branch or SHA (default `HEAD` in the main checkout).
@@ -223,7 +223,7 @@ For a standalone loop check the member's `project` against the array directly.
 For epic or program repeat the selected base check with the same worktrees and pipe that array to `--t3`.
 
 ```sh
-node ~/.t3/workflows/lib/project.mjs --system root,worker --base feature --worktree worker=/path/to/worker-feature --t3 < "$projects"
+bun ~/.t3/workflows/lib/project.mjs --system root,worker --base feature --worktree worker=/path/to/worker-feature --t3 < "$projects"
 ```
 
 Each project needs an active registration at the mapped absolute path. A matching title, tracked folder

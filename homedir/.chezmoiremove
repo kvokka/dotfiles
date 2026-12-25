@@ -7,6 +7,9 @@
 .config/mise/tasks/fw/doctor
 .config/mise/tasks/fw/init
 .config/zshrc.d/250-fw.zsh
+# Zed starts language servers with ~/.local/bin/node.
+.config/zed/node
+.config/zed/heap-stats.js
 # A retired git identity.
 .config/git/config-checkeatrade
 # A former name of the skill project-bootstrap.

@@ -7,7 +7,6 @@ zshPlugins:
   - "git"
   - "golang"
   - "kubectl"
-  - "npm"
   - "sudo"
   - "uv"
   - "zsh-navigation-tools"

@@ -4,9 +4,8 @@ _.path = "./node_modules/.bin"
 
 [tools]
 
-nodejs = '26.15' # T3's daemon and workflows, the skills and the npm CLIs call `node`
 biome = '2.6'
-bun = '1.5'
+bun = '1.5' # in place of Node and pnpm, one runtime and one package cache; `node` is ~/.local/bin/node
 
 "npm:aicommit2" = "latest"
 "aqua:fallow-rs/fallow" = "4"

@@ -41,7 +41,7 @@ choice.
 | The [writer's pages](rules-docs.md#editing) | The loop's brief names the same paths | The coder and the project's rules disagree on who edits a page |
 | T3 registration | Each repository's main checkout is an active T3 project at its absolute path | A run cannot start there |
 
-Verify the whole with `node ~/.t3/workflows/lib/project.mjs`, as [the checks](gates.md#check-the-working-copies)
+Verify the whole with `bun ~/.t3/workflows/lib/project.mjs`, as [the checks](gates.md#check-the-working-copies)
 describe. It must pass before handoff.
 
 An existing project with another layout keeps it for everything else. Where the code offers a setting, use it:

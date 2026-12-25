@@ -1,4 +1,4 @@
-// The counting of lib/usage.mjs on a database of its own: `node lib/usage.test.mjs`.
+// The counting of lib/usage.mjs on a database of its own: `bun test lib/usage.test.mjs`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs, { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

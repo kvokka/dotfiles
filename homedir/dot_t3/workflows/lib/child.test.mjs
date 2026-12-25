@@ -1,5 +1,5 @@
 // A run started and waited for (`child` of lib/runs.mjs): what its step shows, how it ends, and what becomes of it when
-// the run that waits is cancelled. Without T3: `node lib/child.test.mjs`.
+// the run that waits is cancelled. Without T3: `bun test lib/child.test.mjs`.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fakeStart } from "./test-runtime.mjs";

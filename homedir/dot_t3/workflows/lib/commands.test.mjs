@@ -1,5 +1,5 @@
 // The commands of the owner on an issue (github-comment.mjs), whole, on the stage of lib/test-commands.mjs:
-// `node lib/commands.test.mjs`.
+// `bun test lib/commands.test.mjs`.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { commands, fakeStep, records } from "./test-runtime.mjs";

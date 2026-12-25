@@ -1,6 +1,6 @@
 # Stand diagnostics
 
-Run `node ~/.t3/workflows/lib/stand-diagnostics.mjs` on the T3 server as its user with its Docker context.
+Run `bun ~/.t3/workflows/lib/stand-diagnostics.mjs` on the T3 server as its user with its Docker context.
 
 The report follows every page of `t3 workflow list`. For each saved stand it shows its owning program run, the presence of that run's T3 result, and other program
 runs linked by the program tag or a direct `result.next` reference. A program can stop with an empty result. Read

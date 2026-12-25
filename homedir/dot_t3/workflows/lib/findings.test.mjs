@@ -1,6 +1,6 @@
 // How a review's findings weigh: when a plan goes back to its architect, when the owner is asked about it and what its
 // builders are left (lib/plan-review.mjs, lib/epic-plan.mjs, lib/program-architect.mjs), and what follows a review of a
-// review loop (lib/findings.mjs), without T3: `node lib/findings.test.mjs`.
+// review loop (lib/findings.mjs), without T3: `bun test lib/findings.test.mjs`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeAgent, fakeStart, fakeStep, validate } from "./test-runtime.mjs";

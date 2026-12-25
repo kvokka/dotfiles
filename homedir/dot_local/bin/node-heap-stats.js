@@ -1,4 +1,4 @@
-// Preloaded by the `node` shim. Pyright and basedpyright call v8.getHeapStatistics() for every
+// Preloaded by the `node` next to it. Pyright and basedpyright call v8.getHeapStatistics() for every
 // symbol of an auto-import completion; bun answers it by walking the whole heap, which stalls
 // a completion for tens of seconds. A second-old answer serves their cache check as well.
 const v8 = require("node:v8");

@@ -1,6 +1,7 @@
 // The folder of a test and its repositories: nothing of a test is made outside it.
+import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { git } from "./test-runtime.mjs";
 
@@ -13,6 +14,7 @@ export const GATE = '{"scripts":[{"name":"ci","command":"true"}]}';
 export const sandbox = (name) => {
   const dir = mkdtempSync(join(tmpdir(), `${name}-`));
   process.env.HOME = dir;
+  assert.equal(homedir(), dir, "the code under test would write to the live home");
   process.env.GIT_CONFIG_GLOBAL = join(dir, ".gitconfig");
   writeFileSync(process.env.GIT_CONFIG_GLOBAL, "[user]\n\tname = t\n\temail = t@example.org\n");
   const repo = (name, { branch = "main", files = {}, origin = false } = {}) => {

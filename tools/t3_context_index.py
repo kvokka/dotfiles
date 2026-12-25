@@ -125,7 +125,7 @@ def inventory():
 
 
 def check_map(paths, imports):
-    """Compare the index with the checkout and Node's parser without evaluating modules."""
+    """Compare the index with the checkout and Bun's parser without evaluating modules."""
     if not any(
         Path(rule["read"]) == WORKFLOWS / "reviews.md"
         and set(map(Path, rule["edit"])) == {WORKFLOWS, BOOTSTRAP}
@@ -163,10 +163,9 @@ def check_map(paths, imports):
             f"lib/versions.mjs and workflow entry points disagree: {sorted(entries ^ declared)}"
         )
 
-    # Node supplies an independent list of static imports and re-exports.
+    # Bun supplies an independent list of static imports and re-exports.
     requests = run(
-        "node",
-        "--experimental-vm-modules",
+        "bun",
         "-e",
         """
         const {readFileSync} = require("node:fs");
