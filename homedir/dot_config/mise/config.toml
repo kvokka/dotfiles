@@ -4,6 +4,7 @@ _.path = "./node_modules/.bin"
 
 [tools]
 
+nodejs = '26.15' # T3's daemon and workflows, the skills and the npm CLIs call `node`
 biome = '2.6'
 bun = '1.5'
 
