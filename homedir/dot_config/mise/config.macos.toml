@@ -26,7 +26,6 @@ adopt = true
 "brew-cask:font-meslo-lg-nerd-font" = "latest" # `MesloLGM NF` font
 "brew-cask:orbstack" = "latest"
 "brew-cask:vlc" = "latest"
-"brew-cask:visual-studio-code" = "latest"
 "brew-cask:firefox" = "latest"
 "brew-cask:google-chrome" = "latest"
 "brew-cask:transmission" = "latest"
