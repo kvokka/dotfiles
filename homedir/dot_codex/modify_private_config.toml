@@ -52,6 +52,8 @@ fast_mode = true
 terminal_resize_reflow = true
 prevent_idle_sleep = true
 plugins = true # required for claude plugins
+# Keep /plugins connected to the daemon. Revisit when the remote catalog fits in a single reply.
+remote_plugin = false
 default_mode_request_user_input = true # required for kvokka/codex-cli
 memories = false
 enable_mcp_apps = true # renders the form of decision-form
