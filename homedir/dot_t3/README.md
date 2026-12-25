@@ -13,7 +13,7 @@ have their own, [`workflows/README.md`](workflows/README.md).
 - `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
   `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
-  and `bin/codex-trusted`, which T3 runs instead of `codex`.
+  and [the launcher](#codex-plugin-hooks) shared with the main profile.
 - `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
   `.mjs`. `lib/` holds what they share, and a folder named as a workflow holds its prompts and its README.
   When removing or renaming a file, compare the installed tree with the source. Local workflows can share these
@@ -268,12 +268,9 @@ and nowhere else.
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override. After installation or an update,
-   let Codex finish refreshing the plugin before trusting the Engineering Principles hooks in `/hooks`.
-   Check trust again in a new session. Codex can add installation metadata that changes the plugin hash.
-   Add `decision-form`,
-   `grill-me-gently` and `user-report` there too. Trust the [user-report hooks](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/user-report#install-both-plugins)
-   in `/hooks`. Automatic reports work only in Codex inside T3.
+   For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
+   `grill-me-gently` and `user-report` there too. Check [hook trust](#codex-plugin-hooks) after installation.
+   Automatic reports work only in Codex inside T3.
 
 ## Check the coder profiles
 
@@ -310,27 +307,28 @@ needs installation even if the trust wrapper starts successfully.
 
 ```sh
 (
-  export CODEX_HOME="$HOME/.t3/codex-coder" CODEX_TRUSTED_MARKETPLACES="engineering-principles kvokka-harness-plugins"
+  export CODEX_HOME="$HOME/.t3/codex-coder"
   "$CODEX_HOME/bin/codex-trusted" debug prompt-input
   "$CODEX_HOME/bin/codex-trusted"
 )
 ```
 
-## codex-coder: plugin hooks
+## Codex plugin hooks
 
-Codex runs a plugin's hook only while it is trusted, and skips it without a word otherwise. Each change of the
-plugin, an update of the plugin included, makes its hooks untrusted again.
+Both T3 Codex instances and the interactive zsh commands `codex` and `cod` use
+[`codex-trusted`](https://github.com/kvokka/kvokka-harness-plugins/blob/993789dab8a7650ef02bd1674e3c0816982645ae/README.md#verified-hook-updates).
+Chezmoi pins its commit and checksum. The owner chose verified updates so routine changes can run
+without approving each hook again. Revisit the launcher when Codex can enforce this policy itself.
 
-So T3 starts Codex through `codex-coder/bin/codex-trusted` (the instance's `binaryPath`; chezmoi fetches it from
-kvokka-harness-plugins every day). At each start it trusts the hooks of the installed plugins of the marketplaces in
-`CODEX_TRUSTED_MARKETPLACES` (the instance's `environment` in T3's settings), so
-an update of those plugins needs no approval. A plugin that is not installed is left alone. When a hook stays
-untrusted all the same, Codex is not started: the session fails with `codex-trusted: codex is not started` and the
-cause on stderr. Fix the cause, or trust the hooks by hand with `CODEX_HOME=~/.t3/codex-coder codex`, then `/hooks`.
+Each Codex home has a private `trusted-marketplaces.toml`. An entry authorizes all enabled hooks of one
+`plugin@marketplace` from one GitHub repository. Review who can publish to its main branch. Check its
+numeric ID with `gh api repos/OWNER/REPO --jq .id` and update the pin when moving a marketplace.
+GitHub CLI needs read access in the environment that launches Codex.
 
-- The trust lives in `[hooks.state]` of `codex-coder/config.toml`, which `codex-trusted` writes. The config is a
-  chezmoi modify-template that pins no plugin's hash (it goes stale with the next plugin update) and keeps the entries
-  it finds, so a chezmoi apply leaves the trust in place. It pins the hash of its own hook alone, the one that
-  refuses `t3_mcp_server_update`: that hash changes only with the hook's declaration.
-- A plugin from another marketplace goes into `config.toml` (the marketplace and the plugin) and its marketplace into
-  `CODEX_TRUSTED_MARKETPLACES`; without the latter, its hooks wait for an approval in `/hooks`.
+The launcher checks new and changed hooks at CLI startup and after installs and marketplace upgrades.
+In T3 it checks before starting, resuming or forking a thread and before each turn. A running process
+started without the launcher picks it up on the next launch. An update during a turn can require a retry.
+
+For a refusal, check the repository, GitHub verification of the latest main commit and the installed files.
+Reinstall a clean copy if the cache contains unexpected files. For manual review in zsh, run `command codex`
+with the appropriate `CODEX_HOME` and open `/hooks`. Removing a pin leaves existing approvals intact.

@@ -56,6 +56,19 @@ class CoderProfile(unittest.TestCase):
         self.assertEqual(settings["language"], "")
         self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
 
+    def test_codex_command_forwards_the_home_and_arguments(self):
+        wrapper = self.home / ".t3/codex-coder/bin/codex-trusted"
+        wrapper.parent.mkdir(parents=True)
+        wrapper.write_text('#!/bin/sh\nprintf "%s\\n" "$CODEX_HOME" "$@"\n')
+        wrapper.chmod(0o700)
+        commands = self.templates / "dot_config/zshrc.d/executable_500-commands.zsh"
+        output = subprocess.check_output(
+            ["zsh", "-fc", 'mise_active() { return 0; }; source "$1"; CODEX_HOME="$HOME/custom" codex exec "two words"',
+             "test", commands], cwd=self.source, env={"HOME": str(self.home), "PATH": "/usr/bin:/bin"},
+            text=True, timeout=5,
+        )
+        self.assertEqual(output.splitlines(), [str(self.home / "custom"), "exec", "two words"])
+
     def test_shared_roles_and_writer_skill(self):
         shared = self.source / ".chezmoitemplates/coder"
         for role in ("helper", "writer"):
@@ -116,6 +129,19 @@ trusted_content_hash = "content"
             rendered = self.chezmoi("execute-template", "--with-stdin", "-f", config, previous=previous)
             self.assertNotIn(retired, rendered)
             profile = tomllib.loads(rendered)
+            trusted = tomllib.loads((config.parent / "private_trusted-marketplaces.toml").read_text())["marketplaces"]
+            wanted = {principles, report, "t3-run-card@loop-manager"} if scope == "dot_codex" else {
+                principles, *(f"{name}@kvokka-harness-plugins" for name in (
+                    "context-budget", "shell-tools", "gate-guard", "writer-guard",
+                )),
+            }
+            self.assertEqual(set(trusted), wanted)
+            for plugin_id, pin in trusted.items():
+                source, number = pin.split("#")
+                self.assertRegex(number, r"^[1-9][0-9]*$")
+                marketplace_id = plugin_id.split("@")[1]
+                self.assertTrue(profile["plugins"][plugin_id]["enabled"])
+                self.assertEqual(profile["marketplaces"][marketplace_id]["source"], f"https://github.com/{source}.git")
             self.assertIs(profile["features"]["plugins"], True)
             self.assertIs(profile["features"].get("remote_plugin"), False)
             self.assertEqual(profile["hooks"]["state"][keep], {
@@ -236,7 +262,9 @@ command = "exit 2"
         instance = instances["codex-coder"]
         env = {entry["name"]: entry["value"] for entry in instance["environment"]}
         self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
-        self.assertIn("engineering-principles", env["CODEX_TRUSTED_MARKETPLACES"].split())
+        self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
+        for name in ("codex", "codex-coder"):
+            self.assertEqual(instances[name]["config"]["binaryPath"], "~/.t3/codex-coder/bin/codex-trusted")
         # A Codex snapshot can restore the environment after nono filters it.
         profile = (self.templates / "dot_config/nono/profiles/agent-cmd.json").read_text()
         profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))

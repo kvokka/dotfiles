@@ -40,6 +40,7 @@
         "claude-opus-4-5" "claude-opus-4-6" "claude-opus-4-7" "claude-opus-4-8" "claude-opus-5" "claude-opus-5-5"
         "claude-fable-5" "claude-fable-5-1" "claude-fable-5-2")
       "modelOrder" (list "claude-opus-5-6" "claude-sonnet-5-6") -}}
+{{- $codex := "~/.t3/codex-coder/bin/codex-trusted" -}}
 {{- $pinned := dict
       "favorites" (list (dict "provider" "claudeAgent" "model" "claude-opus-5-6"))
       "providerModelPreferences" (dict
@@ -58,6 +59,7 @@
       "defaultThreadEnvMode" "worktree"
       "addProjectBaseDirectory" "~/proj/work"
       "providerInstances" (dict
+        "codex" (dict "driver" "codex" "config" (dict "binaryPath" $codex))
         "loop-manager" (dict
           "driver" "acpRegistry"
           "displayName" "Loop Manager"
@@ -78,10 +80,8 @@
           "usageAccess" "allowed"
           "config" (dict
             "homePath" "~/.t3/codex-coder"
-            "binaryPath" "~/.t3/codex-coder/bin/codex-trusted")
-          "environment" (list
-            (dict "name" "NONO_PROFILE" "value" "agent-cmd")
-            (dict "name" "CODEX_TRUSTED_MARKETPLACES" "value" "engineering-principles kvokka-harness-plugins"))))
+            "binaryPath" $codex)
+          "environment" (list (dict "name" "NONO_PROFILE" "value" "agent-cmd"))))
       "textGenerators" (dict
         "custom" (dict
           "kind" "openaiCompatible"

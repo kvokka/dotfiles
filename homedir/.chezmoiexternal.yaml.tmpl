@@ -38,9 +38,10 @@
     url: "https://raw.githubusercontent.com/1160054/claude-code-zsh-completion/main/completions/_claude"
     refreshPeriod: "168h"
 
-# The trust wrapper of the codex-coder T3 instance (its binaryPath): Codex skips plugin hooks it does not trust.
+# Both Codex profiles use this executable. Review the verifier before updating the pin.
 ".t3/codex-coder/bin/codex-trusted":
     type: "file"
-    url: "https://raw.githubusercontent.com/kvokka/kvokka-harness-plugins/main/bin/codex-trusted"
+    url: "https://raw.githubusercontent.com/kvokka/kvokka-harness-plugins/993789dab8a7650ef02bd1674e3c0816982645ae/bin/codex-trusted"
+    checksum:
+        sha256: "33bed6d353d13a0232ece7abcfd9bf0c3c555b55d0199687d76c9a1915e3a801"
     executable: true
-    refreshPeriod: "24h"
