@@ -23,6 +23,28 @@ name: # GitHub username, default: kvokka
 email: # GitHub email, default: kvokka@yahoo.com
 ```
 
+## Moving from chezmoi to mise
+
+The goal is to deploy the dotfiles with [`mise dotfiles`](https://mise.jdx.dev/dotfiles.html) and drop chezmoi.
+chezmoi stays until the move is comfortable. A trial showed that mise can deploy most of the files here as they are.
+These requests to mise block the rest:
+
+* [Symlinks in a `copy` group](https://github.com/jdx/mise/issues/17558): a link to a directory or to a missing path
+  fails the whole apply, and a link to a file becomes a regular file. Affects the skills shared with Codex, the cargo
+  cache links and the `commit-msg` hook.
+* [Keys removed from a merge source](https://github.com/jdx/mise/discussions/17559) stay in the target. A plugin
+  retired from the Codex config would stay enabled on every machine.
+* [Dotfiles that need a tool](https://github.com/jdx/mise/discussions/17560): `mise bootstrap` applies dotfiles before
+  it installs tools, so the T3 keys from fnox need a second pass.
+* [`exec()` in a template](https://github.com/jdx/mise/issues/17561) does not find mise's tools. `mise exec -- fnox`
+  gets around it.
+* [One path inside a group](https://github.com/jdx/mise/discussions/17562) cannot be applied or compared. The container
+  entrypoint and the coder profile tests rely on that.
+* [Shared template parts](https://github.com/jdx/mise/discussions/17563): `include` finds no files. `session.md` is
+  shared by the Claude and Codex instructions.
+
+Review the move when mise answers these requests. Remove an entry once a mise release covers it.
+
 ## Codex plugin hooks
 
 Chezmoi installs [codex-trusted](homedir/dot_local/bin/executable_codex-trusted) at
