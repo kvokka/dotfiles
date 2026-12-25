@@ -1,0 +1,4 @@
+[marketplaces]
+"engineering-principles@engineering-principles" = "kvokka-agent/engineering-principles#1508892715"
+"user-report@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
+"t3-run-card@loop-manager" = "kvokka/loop-manager#1455354431"

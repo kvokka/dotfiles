@@ -1,0 +1,6 @@
+[marketplaces]
+"engineering-principles@engineering-principles" = "kvokka-agent/engineering-principles#1508892715"
+"context-budget@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
+"shell-tools@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
+"gate-guard@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
+"writer-guard@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
