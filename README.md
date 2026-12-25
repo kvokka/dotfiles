@@ -66,7 +66,7 @@ check the launcher with a synthetic publisher and app-server.
 
 ```bash
 # run it once to save the key in keychain
-ssh-add --apple-use-keychain ~/.secrets/ssh/cat
+ssh-add --apple-use-keychain ~/.secrets/ssh/id_rsa
 ```
 
 ### Extras
@@ -102,47 +102,6 @@ repository ruleset refuses.
 
 `chezmoi apply` reflects the branch checked out in `~/.dotfiles` on both sides:
 keep `master` checked out there and put feature branches in `git worktree`s.
-
-## Agent stack (Linux devcontainer)
-
-### Loop-manager development daemon (Linux)
-
-In `~/proj/work/loop-manager` run `mise run devloop-install` to copy its prepared debug binary to
-`~/.local/opt/loop-manager-dev/bin/loop-manager`. When chezmoi's `github_login` is `kvokka`, the Linux mise configuration
-registers the `loop-manager-dev` Pitchfork daemon for manual start. From any directory:
-
-```sh
-mise -C ~ daemons start loop-manager-dev
-pitchfork logs loop-manager-dev
-mise -C ~ daemons stop loop-manager-dev
-```
-
-From the checkout, `devloop/lm status` talks to this daemon on its own socket. To update it between epics,
-run `mise run devloop-install` and then `devloop/lm restart`.
-
-### Flywheel stack (off)
-
-The agent-management stack ported from [acfs](https://github.com/Dicklesworthstone/agentic_coding_flywheel_setup)
-is declared in `homedir/dot_config/mise/config.fw.toml` and is off. Adding `fw`
-to the env list in `miserc.toml` turns it on again. Background services run as pitchfork
-daemons (`mise daemons`): services start with the first activated shell, cron
-jobs run on their schedules.
-
-```bash
-mise run fw:doctor          # smoke-check tools, hooks and daemons
-mise run fw:init [path]     # bootstrap a repository for agents (AGENTS.md, hooks, br init)
-mise run fw:cass-index      # first full cass index (slow)
-mise run fw:cass-nightly    # daily cass job by hand: full index + semantic backfill
-pitchfork list              # every daemon and its state; `pitchfork status <name>` for one
-```
-
-cass is kept fresh by two pitchfork cron jobs instead of the systemd timers of
-`cass schedule install`: `cass-index` runs an incremental `cass index` every 5
-minutes, and `cass-nightly` runs upstream's nightly job (full index plus
-semantic backfill) daily at 10:05 and fails loudly on any failed step.
-`fw:bootstrap` installs the multilingual semantic model; cass 0.8.0 cannot use
-it on ARM64 (upstream #467), so `cass-nightly` and the semantic check of
-`fw:doctor` fail until a cass release with the fix is pinned.
 
 ## CI
 

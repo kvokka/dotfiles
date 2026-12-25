@@ -152,8 +152,8 @@ Leave those pages to it until it returns. The coder reviews the diff, commits an
 Chezmoi renders `docs-writing.md` from the same directory into each client's skills. Claude preloads
 `docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/` even with a
 separate `CODEX_HOME` or when chezmoi skips Claude. Run `python3 tests/test_coder_profiles.py` from
-the source checkout to verify the rendered roles and skills. For a project's own checks, see
-`~/.config/docs-writing/README.md`.
+the source checkout to verify the rendered roles and skills. The skill
+`project-bootstrap` adds a project's own checks.
 
 ### Who edits product documentation
 

@@ -14,9 +14,7 @@
 {{ if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/darwin/**
 .docker/config.json
-Library/**
 .orbstack/**
-.config/local-compose
 {{ if not .personal }}
 .config/gh/hosts.yml
 {{ end }}
@@ -25,18 +23,8 @@ Library/**
 {{ if ne .chezmoi.os "linux" }}
 .chezmoiscripts/linux/**
 .config/lesskey
-# flywheel agent stack: Linux devcontainer only (mise config.fw.toml)
-.config/mise/config.fw.toml
-.config/mise/tasks/fw/**
-.config/fw/**
 .config/sbh/**
 .config/ru/**
-.config/jfp/**
-.config/ntm/**
-.config/bv/**
-.config/brenner/**
-.config/cass-memory/**
-.config/zshrc.d/250-fw.zsh
 .config/zshrc.d/260-t3.zsh
 # The limits of an agent's command and of a terminal: the console container only
 # (.config/docker-compose/local-dev/README.md)
@@ -58,7 +46,5 @@ Library/**
 {{ end }}
 
 {{ if ne .github_login "kvokka" }}
-.config/git/config-checkeatrade
 .config/engineering-principles/**
-.codex/siam.config.toml
 {{ end }}

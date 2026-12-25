@@ -79,7 +79,7 @@
 
 # URL shorthands. On Linux GitHub goes over HTTPS with the token of gh, an SSH remote too: a command of an agent
 # cannot read the SSH keys (~/.config/docker-compose/local-dev/README.md, "What a command may touch"), and the
-# checkout of the dotfiles shares its SSH remote with the Mac. The SSH host `github-cat` stays as it is.
+# checkout of the dotfiles shares its SSH remote with the Mac.
 {{ $https := eq .chezmoi.os "linux" -}}
 {{ $github := ternary "https://github.com/" "git@github.com:" $https -}}
 {{ $gist := ternary "https://gist.github.com/" "git@gist.github.com:" $https -}}
