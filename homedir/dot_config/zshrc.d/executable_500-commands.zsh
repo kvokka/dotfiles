@@ -20,9 +20,6 @@ extract() {
     fi
 }
 
-# Unattended launchers; plain `claude`/`codex` keep their defaults.
-mise_active claude && alias cc='NODE_OPTIONS="--max-old-space-size=${CLAUDE_HEAP_MB:-16384}" command claude --dangerously-skip-permissions'
 if mise_active codex; then
     codex() { "$HOME/.local/bin/codex-trusted" "$@"; }
-    alias cod='codex --dangerously-bypass-approvals-and-sandbox --search'
 fi
