@@ -1,0 +1,3 @@
+# Mr Boxington, the build cache of Cargo (docker-compose/local-dev/README.md, "Rust builds").
+[target]
+max_age = "7d" # a worktree left alone loses its build; the next one restores it from the cache

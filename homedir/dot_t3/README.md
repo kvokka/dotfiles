@@ -75,9 +75,8 @@ work alone; the workflows run on them.
   enable `decision-form` and `grill-me-gently` for questions to the owner and `user-report` for reports in the owner's chat.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
   or writing about a deletion. An unattended session has no one to ask.
-  `warm-worktrees` is Claude's alone (Codex has no worktree hooks): a
-  subagent's worktree goes to `~/.t3/worktrees/<repository>/`, with a copy-on-write clone of the cargo `target/` of
-  the session's checkout. A variable a plugin reads
+  `warm-worktrees` stays off: it copies `target` into a subagent's worktree, and under mbx that is a link, so the
+  subagent would build into the session's own `target`. mbx fills a new worktree from its cache. A variable a plugin reads
   goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for Codex.
 - **Shell commands of both run under nono** (`NONO_PROFILE` in the `env` of `claude-coder/settings.json` and in the
   `environment` of `codex-coder`): what is open to them, how to enable it for another instance and the owner's reasons

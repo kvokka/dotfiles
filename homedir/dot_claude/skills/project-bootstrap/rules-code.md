@@ -105,7 +105,7 @@ History is in git.
 - A version is stated once: a tool's in `mise.toml`, a package's in the manifest of its package manager. No
   document, script, test or check repeats it or checks the version of the tool it finds. A project starts with no
   `mise.lock`.
-- What a build writes stays small: every worktree keeps its own, and nothing removes it. The build configuration
+- What a build writes stays small: every worktree keeps its own. The build configuration
   keeps the debug info to what a backtrace needs and links the tests into as few binaries as the runner allows:
   <for Rust, `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and the
   integration tests of a crate as one binary, `tests/it/main.rs` with a module per file>. Every build is one the
