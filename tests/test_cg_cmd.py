@@ -87,6 +87,7 @@ class CgCmd(unittest.TestCase):
     def test_only_the_paths_of_the_profile_are_open(self):
         hook = self.home / ".dotfiles/.git/hooks/pre-commit"
         hook.parent.mkdir(parents=True)
+        (self.home / ".dotfiles/.claude/worktrees/a").mkdir(parents=True)
         for name, script in self.scripts.items():
             with self.subTest(name):
                 self.assertEqual(self.run_in(script, "echo kept > file && cat file").stdout, "kept\n")
@@ -95,6 +96,7 @@ class CgCmd(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0, command)
                     self.assertIn("Permission denied", result.stderr)
                     self.assertNotIn("synthetic", result.stdout)
+                self.assertEqual(self.run_in(script, "cd ~/.dotfiles/.claude/worktrees/a && echo x > f").returncode, 0)
                 # The working folder of a command opens nothing by itself.
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 
