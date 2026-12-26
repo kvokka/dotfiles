@@ -15,6 +15,7 @@
 .chezmoiscripts/darwin/**
 .docker/config.json
 .orbstack/**
+Library/Application\ Support/com.pais.handy/**
 {{ if not .personal }}
 .config/gh/hosts.yml
 {{ end }}

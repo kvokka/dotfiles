@@ -35,6 +35,7 @@ adopt = true
 "brew-cask:harper-desktop" = "latest"
 "brew-cask:wordcraft" = "latest"
 "brew-cask:gridcraft" = "latest"
+"brew-cask:handy" = "latest"
 
 "mas:747648890" = "latest" # telegram
 "mas:310633997" = "latest" # whatsapp
