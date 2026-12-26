@@ -16,9 +16,9 @@ agy = "1"                                                                       
 "npm:tokscale" = "latest"
 
 rust = "1"
+mr-boxington = "2" # `mbx`, the build cache of Cargo
 
 "github:Dicklesworthstone/repo_updater" = { version = "1.7.1", asset_pattern = "ru" }
-"github:Dicklesworthstone/storage_ballast_helper" = "0.9.7"
 
 "github:pingdotgg/t3code" = "0.1"
 
@@ -38,38 +38,17 @@ run = "exec fnox exec -- tokscale submit"
 dir = "~"
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
-# sbh deletes a candidate only after a sweep of /proc shows that no process
-# holds a file open in it or works in it; one process it cannot read holds the
-# whole batch. Reading /proc/<pid>/cwd and fd of another uid needs
-# CAP_SYS_PTRACE: the daemon runs as root (as the unit of upstream's
-# `sbh install` does), and the console service of the local-dev compose adds
-# SYS_PTRACE, which Docker drops by default. `--config` points root at this
-# user's config instead of /root/.config. The CLI runs the same sweep, so the
-# zsh alias `sbh` runs it the same way: as ubuntu it cannot read root's
-# processes, nor ssh-agent, which marks itself non-dumpable.
-[daemons.sbh]
-run = "exec sudo env PATH=$PATH sbh daemon --config $HOME/.config/sbh/config.toml"
-retry = true
-auto = ["start"]
-
-# sbh quarantines the tag with the cache. Mark regenerated downloads as the user,
-# leaving installed tools and the virtual store links that pnpm projects use alone.
-[daemons.sbh-cache-tags]
+# mbx collects old builds only after a build of its own. This does it on a day without one too.
+[daemons.mbx-gc]
+run = "exec mbx gc"
 dir = "~"
-run = '''
-exec sh -eC -c '
-for cache in "$HOME/.cache/agent-mise/downloads" "$HOME/.cache/agent-rustup/downloads" \
-  "$HOME/.bun/install/cache" "$HOME/.local/share/pnpm/store/v11/files"; do
-  tag="$cache/CACHEDIR.TAG"
-  [ -d "$cache" ] && [ ! -e "$tag" ] && [ ! -L "$tag" ] || continue
-  [ "$(realpath "$cache")" = "$cache" ] || continue
-  # https://bford.info/cachedir/ requires this 43-byte header. The hex part is
-  # the fixed MD5 of ".IsCacheDirectory". sbh ignores a tag with another header.
-  echo "Signature: 8a477f597d28d172789f06886806bc55" > "$tag"
-done
-'
-'''
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
+
+# Every `cargo` that goes through mise runs in mbx. Not the option `mr_boxington` of `rust`: a project that sets its
+# own Rust version drops it.
+[wrappers.cargo]
+command = "mbx"
+env = { MBX_CARGO_SHIM_MODE = "1" }
 
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"

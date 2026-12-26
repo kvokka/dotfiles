@@ -7,7 +7,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 import unittest
 from pathlib import Path
 
@@ -88,6 +87,7 @@ class CgCmd(unittest.TestCase):
     def test_only_the_paths_of_the_profile_are_open(self):
         hook = self.home / ".dotfiles/.git/hooks/pre-commit"
         hook.parent.mkdir(parents=True)
+        (self.home / ".dotfiles/.claude/worktrees/a").mkdir(parents=True)
         for name, script in self.scripts.items():
             with self.subTest(name):
                 self.assertEqual(self.run_in(script, "echo kept > file && cat file").stdout, "kept\n")
@@ -96,6 +96,7 @@ class CgCmd(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0, command)
                     self.assertIn("Permission denied", result.stderr)
                     self.assertNotIn("synthetic", result.stdout)
+                self.assertEqual(self.run_in(script, "cd ~/.dotfiles/.claude/worktrees/a && echo x > f").returncode, 0)
                 # The working folder of a command opens nothing by itself.
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 
@@ -166,27 +167,14 @@ class CgCmd(unittest.TestCase):
             result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
             self.assertIn("Permission denied", result.stderr, directory)
 
-    def test_sbh_tags_regenerated_downloads_without_following_links(self):
-        config = REPO / "homedir/dot_config/mise/config.linux.toml"
-        command = tomllib.loads(config.read_text())["daemons"]["sbh-cache-tags"]["run"]
-        cache = self.home / ".cache"
-        links = self.home / ".local/share/pnpm/store/v11/links"
-        links.mkdir(parents=True)
-        files = links.with_name("files")
-        (cache / "agent-mise").mkdir(parents=True)
-        bun = self.home / ".bun/install/cache"
-        bun.mkdir(parents=True)
-        (cache / "agent-mise/downloads").symlink_to(self.project)
-        (cache / "agent-rustup/downloads").mkdir(parents=True)
-        (cache / "agent-rustup/downloads/CACHEDIR.TAG").symlink_to(self.project / "CACHEDIR.TAG")
-        for attempt in range(2):
-            files.mkdir()
-            subprocess.run(["sh", "-c", command], cwd=self.home, env=self.env, check=True)
-            self.assertTrue((files / "CACHEDIR.TAG").is_file())
-            self.assertTrue((bun / "CACHEDIR.TAG").is_file())
-            files.rename(cache / f"quarantine-{attempt}")
-        self.assertFalse((links / "CACHEDIR.TAG").exists())
-        self.assertFalse((self.project / "CACHEDIR.TAG").exists())
+    def test_mbx_config_is_open_to_a_build_and_cannot_be_changed(self):
+        # mbx stops the build when it cannot read this file.
+        config = self.home / ".config/mbx/config.toml"
+        config.parent.mkdir(parents=True)
+        shutil.copyfile(REPO / "homedir/dot_config/mbx/config.toml", config)
+        script = self.scripts["no tree"]
+        self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
+        self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"

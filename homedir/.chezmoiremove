@@ -53,6 +53,8 @@
 {{ end }}
 {{ end }}
 {{ end }}
+# The retired disk cleaner sbh.
+.config/sbh
 # Gas City; .gc is only the link, its target stays.
 .config/bd
 .config/mise/config.gc.toml

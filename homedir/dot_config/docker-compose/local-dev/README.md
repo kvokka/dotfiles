@@ -205,8 +205,24 @@ The owner's decisions:
 
 Commands share the container's npm, Bun, pnpm, Go, uv and Cargo caches.
 `cg-cmd` creates missing directories before nono resolves its grants.
-The sbh scanner (`~/.config/sbh/config.toml`) can reclaim downloaded
-packages while leaving installed tools and pnpm's virtual store links alone.
+Nothing cleans them on a schedule.
+
+**Rust builds** go through [mbx](https://mr-boxington.jdx.dev)
+(`[wrappers.cargo]` in `~/.config/mise/config.linux.toml`), for the owner and
+for agents alike. A build reuses what another worktree compiled. `target` is a
+link into `~/.cache/mbx`, which agents may write too, so a build outside nono
+can restore what an agent compiled.
+
+- `mbx` removes the build of a deleted worktree, one unused for 7 days
+  (`~/.config/mbx/config.toml`), and the oldest above a share of the disk. It
+  does so after a build and every hour (`[daemons.mbx-gc]`).
+- A `target` from before mbx joins on the next build in its checkout. Until
+  then nothing collects it. `mbx adopt <checkout>` moves it without a build.
+- `mbx gc --dry-run` shows what would go and `mbx cache stats` what is there.
+
+The owner chose mbx over a disk scanner that ran as root: only Rust builds
+were worth cleaning, and mbx also makes them faster. Reopen when something
+other than Rust builds needs regular cleaning.
 
 The agent's `CARGO_HOME` is `~/.cargo/agent`. Its `registry`, `git` and both
 package locks link to the owner's. Cargo keeps separate binaries and usage

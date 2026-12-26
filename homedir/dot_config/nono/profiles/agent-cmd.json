@@ -25,7 +25,7 @@
       // Not ~/.codex/shell_snapshots: the main Codex saves its variables there, API keys included, and loads them
       // before each command, which would undo deny_vars. Those of codex-coder hold none.
       "$HOME/.codex/plugins", "$HOME/.codex/skills",
-      "$HOME/.config/docker-compose", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
+      "$HOME/.config/docker-compose", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/mbx", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/pre-commit", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
       // For a cg-cmd inside a sandboxed command.
       "$HOME/.config/nono",
       "$HOME/.dotfiles",
@@ -44,6 +44,8 @@
       // What a commit, a rebase, a fetch and a push of a worktree need. `config` and `hooks` stay closed: a hook
       // planted there would run on the owner's Mac, which shares this checkout.
       "$HOME/.dotfiles/.git/logs", "$HOME/.dotfiles/.git/objects", "$HOME/.dotfiles/.git/refs", "$HOME/.dotfiles/.git/worktrees",
+      // The worktrees Claude makes for its subagents.
+      "$HOME/.dotfiles/.claude/worktrees",
       // Use the same dependency caches as builds outside nono. cg-cmd creates missing roots before wrapping.
       "$HOME/.cache", "$HOME/.npm", "$HOME/.bun/install/cache", "$HOME/go/pkg",
       "$HOME/.local/share/pnpm/store", "$HOME/.local/share/pnpm/package-manager-store",
