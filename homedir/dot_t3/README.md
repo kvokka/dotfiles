@@ -237,13 +237,14 @@ and nowhere else.
 
    Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
    catalog and install missing plugins listed in `enabledPlugins`.
-   Install `before-after` once at user scope. Both the main client and
-   `claude-coder` enable it. T3's `--settings` selects a profile within that installation.
+   Install `before-after` and `session-hold` once at user scope. Both the main client and
+   `claude-coder` enable them. T3's `--settings` selects a profile within that installation.
 
    ```sh
    claude plugin install --scope user engineering-principles@engineering-principles
    claude plugin marketplace update kvokka-harness-plugins
    claude plugin install --scope user before-after@kvokka-harness-plugins
+   claude plugin install --scope user session-hold@kvokka-harness-plugins
    ```
 
    Only the main client enables `grill-me-gently` and `user-report`. Claude installs `decision-form` with `grill-me-gently`.
@@ -268,6 +269,7 @@ and nowhere else.
    CODEX_HOME=~/.t3/codex-coder codex plugin add engineering-principles@engineering-principles
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade kvokka-harness-plugins
    CODEX_HOME=~/.t3/codex-coder codex plugin add before-after@kvokka-harness-plugins
+   CODEX_HOME=~/.t3/codex-coder codex plugin add session-hold@kvokka-harness-plugins
    ```
 
    For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
@@ -286,7 +288,7 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Check both Claude profiles. Expect `engineering-principles` and `before-after` enabled in each and
+Check both Claude profiles. Expect `engineering-principles`, `before-after` and `session-hold` enabled in each and
 `writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
 `coder:writer` and the capture skill in the component inventories.
 

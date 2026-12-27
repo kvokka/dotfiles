@@ -32,6 +32,7 @@ Library/Application\ Support/com.pais.handy/**
 .cargo
 .config/nono/**
 .config/docker-compose/local-dev/cg-cmd
+.config/docker-compose/local-dev/disk-guard
 .config/docker-compose/local-dev/nono-denials
 .config/zshrc.d/950-cg-cmd.zsh
 .t3/zsh

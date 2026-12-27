@@ -78,6 +78,7 @@
     // Keep them in step with shell_environment_policy of ~/.t3/codex-coder/config.toml: its snapshots bring variables back.
     "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK", "CARGO_REGISTRY_TOKEN", "CARGO_REGISTRIES_*_TOKEN"],
     "set_vars": {
+      // Where cg-cmd knows the session, it gives the command a folder of that session in /tmp instead.
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
       "TMPDIR": "/tmp",
       // Agents share their own installs and shims. Docker exposes the owner's versions read-only.

@@ -14,6 +14,7 @@ REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "homedir/dot_config/docker-compose/local-dev/executable_cg-cmd"
 PROFILE = REPO / "homedir/dot_config/nono/profiles/agent-cmd.json"
 TREE = "root=/sys/fs/cgroup/cmd\n"
+SESSION = "11111111-1111-4111-8111-111111111111"
 
 
 @unittest.skipUnless(sys.platform == "linux", "cg-cmd and Landlock are Linux only")
@@ -38,6 +39,11 @@ class CgCmd(unittest.TestCase):
         }
         code = SCRIPT.read_text()
         self.assertEqual(code.count(TREE), 1)
+        # The profile opens /tmp alone, so the folders of the sessions stay there, in one of this test.
+        agents = tempfile.TemporaryDirectory()
+        self.addCleanup(agents.cleanup)
+        self.agents = Path(agents.name)
+        code = code.replace("/tmp/agents/", f"{self.agents}/")
         self.scripts = {}
         # Plain folders take the writes of the tree. The kernel's files are missing, so its report on stderr is void.
         (self.home / "tree").mkdir()
@@ -188,6 +194,34 @@ class CgCmd(unittest.TestCase):
                 claude, codex = (line.split("\t") for line in commands.read_text().splitlines())
                 self.assertEqual(claude, [pid, "claude", "thread", str(self.project)])
                 self.assertEqual(codex[1:3], ["codex", "codex-thread"])
+
+    def test_session_has_a_temporary_folder_of_its_own(self):
+        own = str(self.agents / SESSION)
+        for name, script in self.scripts.items():
+            for profile in ("agent-cmd", ""):
+                with self.subTest(name, profile=profile):
+                    def tmpdir(**env):
+                        return self.run_in(script, 'echo "$TMPDIR"', NONO_PROFILE=profile, **env).stdout.strip()
+                    self.assertEqual(tmpdir(CLAUDE_CODE_SESSION_ID=SESSION), own)
+                    self.assertEqual(tmpdir(CODEX_THREAD_ID=SESSION), own)
+                    made = self.run_in(script, "mktemp -d", NONO_PROFILE=profile, CLAUDE_CODE_SESSION_ID=SESSION)
+                    self.assertEqual(Path(made.stdout.strip()).parent, Path(own), made.stderr)
+                    for env in ({}, {"CLAUDE_CODE_SESSION_ID": "../escape"},
+                                {"CLAUDE_CODE_SESSION_ID": SESSION, "CLAUDE_PLUGIN_ROOT": "/plugin"}):
+                        self.assertNotIn(str(self.agents), tmpdir(**env))
+        self.assertEqual([path.name for path in self.agents.iterdir()], [SESSION])
+
+    def test_disk_guard_finds_the_session_and_its_reason_is_reported(self):
+        script = self.scripts["tree"]
+        killed = self.home / ".local/state/disk-guard/killed"
+        killed.mkdir(parents=True)
+        # The command plays disk-guard: it leaves the reason under the name of its own cgroup.
+        play = f"cd '{self.home}/tree' && echo * && echo 'the disk is full' > ~/.local/state/disk-guard/killed/$(echo *); exit 137"
+        result = self.run_in(script, play, NONO_PROFILE="", CLAUDE_CODE_SESSION_ID=SESSION)
+        self.assertRegex(result.stdout, rf"^\d+-\d+-{SESSION}\n$")
+        self.assertIn("cg-cmd: this command was killed: the disk is full\n", result.stderr)
+        self.assertEqual(result.returncode, 137)
+        self.assertEqual(list(killed.iterdir()), [])
 
     def test_plugin_hooks_and_other_instances_run_without_nono(self):
         for name, script in self.scripts.items():

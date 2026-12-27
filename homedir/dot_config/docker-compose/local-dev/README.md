@@ -105,6 +105,57 @@ shell stays.
 - What goes on in a group: `cat /sys/fs/cgroup/cmd/*/memory.events`, and
   `memory.peak`, `pids.peak`, `cgroup.procs` next to it.
 
+## A disk that fills up
+
+The container's `/tmp` and the `home` volume share one disk, and agents can fill
+it within hours. The daemon `disk-guard` (`mise/config.devcontainer.toml`) looks
+at it every few seconds:
+
+| Disk in use | What happens |
+| --- | --- |
+| any | A folder of `/tmp` goes once nobody touched it for 24 hours and no process uses it. |
+| 80% | The same after 3 hours. |
+| 85% | The session that takes the most reads how much it holds, and where. |
+| 90% | That session can only list and delete. The command that writes the most is killed and its agent reads why. |
+| 95% | Every agent's command that writes much is killed. |
+
+A held session goes on once the disk is below 85%, once it has cleaned up, or
+once another one takes more. Its message says so.
+
+**What goes from `/tmp` cannot be restored**, uncommitted work in a checkout
+there included. A folder goes or stays as a whole: one recently changed or read
+file keeps it. Between two commands no process uses an agent's folder, so one
+that waits for the owner longer than that loses it. The kernel renews the time
+a file was read about once a day, so a folder that is only read, with nothing
+that keeps it open, can go hours after the last read. Everything outside `/tmp`
+stays, apart from the caches below.
+
+- `~/.config/docker-compose/local-dev/disk-guard --dry-run` lists what a cleaning
+  would remove now, `--dry-run 3` what lies unused for 3 hours. `pitchfork logs disk-guard` has what went and
+  whom it told, held or killed. The limits are at the top of the script.
+- `cg-cmd` puts the session into the name of a command's cgroup and gives each
+  session its own `TMPDIR`, `/tmp/agents/<session>`. By both the guard tells who
+  takes the space. What a session writes elsewhere counts for 10 minutes. A
+  session without a command in that time is not blamed: nobody would answer.
+- A terminal is never killed, and an agent started in one is neither told, held
+  nor killed.
+- The guard leaves its word in `~/.local/state/disk-guard/sessions`. The plugin
+  [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold)
+  passes it to the agent. Without the plugin a session is neither told nor held.
+  The rest works.
+- Once a week `uv` and `bun` prune their caches, after 30 minutes in which no
+  agent started a command and none was at work, and with no install running. A
+  busy week goes without.
+- Without the cgroup tree nothing is killed and no cache is pruned.
+
+The owner chose this on 2026-12-27, after agents had put 70 GB into `/tmp` in half
+a day, and allowed the removal by age there. Ready tools fell short. Those that
+clean by age look at single files and take apart a checkout in use, or wait for
+days. `fullstop`, a disk guard for agents, holds every agent alike. The owner
+wanted the one that fills the disk to answer for it, and no systemd. Killing was
+chosen over freezing because a frozen command tells its agent nothing. Reopen
+when an established tool can tell the sessions apart.
+
 ## What a command may touch
 
 `cg-cmd` runs a command of an agent under [nono](https://nono.sh/docs/llms.txt),
@@ -220,9 +271,9 @@ can restore what an agent compiled.
   then nothing collects it. `mbx adopt <checkout>` moves it without a build.
 - `mbx gc --dry-run` shows what would go and `mbx cache stats` what is there.
 
-The owner chose mbx over a disk scanner that ran as root: only Rust builds
-were worth cleaning, and mbx also makes them faster. Reopen when something
-other than Rust builds needs regular cleaning.
+The owner chose mbx over a disk scanner that ran as root, because mbx also makes
+the builds faster. What else fills the disk is the work of
+[disk-guard](#a-disk-that-fills-up).
 
 The agent's `CARGO_HOME` is `~/.cargo/agent`. Its `registry`, `git` and both
 package locks link to the owner's. Cargo keeps separate binaries and usage
