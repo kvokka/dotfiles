@@ -88,6 +88,13 @@ dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
+# Keeps the agents from filling the disk (docker-compose/local-dev/README.md, "A disk that fills up").
+[daemons.disk-guard]
+run = "exec {{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/disk-guard" }}"
+dir = "~"
+retry = true
+auto = ["start"]
+
 # T3 Code server, for the desktop and web clients and for T3 Connect (remote
 # access through the T3 account; its link and token live in
 # ~/.t3/userdata/secrets). Not `t3 up` or `t3 service install`: they need a
@@ -119,7 +126,8 @@ auto = ["start"]
 # have been started by a command of an agent or in a terminal, inside the
 # limits of that one's cgroup. With the tree or without it, the agents it starts
 # run their commands through cg-cmd: Claude Code by its CLAUDE_CODE_SHELL_PREFIX,
-# Codex by the ZDOTDIR of ~/.t3/zsh.
+# Codex by the ZDOTDIR of ~/.t3/zsh. SESSION_HOLD_DIR is where disk-guard leaves word for a session, and the plugin
+# session-hold reads it.
 # identity.mjs gives a T3 on a new volume the identity its clients know
 # (~/.t3/README.md, "Environments and new volumes"). Without a saved one, or
 # without the key to it, the server starts all the same, as a new environment.
@@ -133,6 +141,7 @@ if [ -w /sys/fs/cgroup/cmd ]; then
 fi
 export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-compose/local-dev/cg-cmd" }}
 export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
+export SESSION_HOLD_DIR={{ joinPath .chezmoi.homeDir ".local/state/disk-guard/sessions" }}
 bun {{ joinPath .chezmoi.homeDir ".t3/identity.mjs" }} restore
 (fnox exec -- bun {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan

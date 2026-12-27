@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""Keep the disk of the container from filling up (README.md next to this, "A disk that fills up"). The daemon
+`disk-guard` of mise/config.devcontainer.toml runs it without arguments.
+
+It removes what lies unused in /tmp and prunes package caches while nobody works. When space runs out it finds the
+session that takes it, by the name cg-cmd gives a command's cgroup and by the session's own temporary folder. That
+session is told, then held, and its command is killed; the others go on.
+"""
+
+import argparse
+import math
+import os
+import re
+import shutil
+import stat
+import subprocess
+import time
+from collections import Counter, deque, namedtuple
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+TMP = Path("/tmp")
+AGENTS = TMP / "agents"  # cg-cmd makes a folder per session here
+CGROUP = Path("/sys/fs/cgroup")
+STATE = Path.home() / ".local/state/disk-guard"
+SESSIONS = STATE / "sessions"  # <session>.note and <session>.hold, for the plugin session-hold
+KILLED = STATE / "killed"  # why a command was killed, by its cgroup, for cg-cmd to print
+PRUNED = STATE / "pruned"  # its time is that of the last pruning
+
+# Percent of the disk in use, as df counts it, from which on ...
+PRESSED = 80  # unused files go sooner
+TOLD = 85  # the session that takes the most is told
+HELD = 90  # it may only list and delete, and its command that writes the most is killed
+FULL = 95  # every command that writes is killed
+
+MINUTE, HOUR, DAY = 60, 3600, 86400
+UNUSED = 24 * HOUR  # what nobody touched for so long goes from /tmp
+UNUSED_PRESSED = 3 * HOUR
+QUIET = 30 * MINUTE  # without a command of an agent
+PRUNE_EVERY = 7 * DAY
+PRUNE = (("uv", "cache", "prune"), ("bun", "pm", "cache", "prune"))
+# bun does not say whether its cache may be pruned while it installs.
+INSTALLS = re.compile(r"(?:^|/)(?:bun|npm|pnpm|uv)\0(?:install|i|ci|add|x|create|update|sync)\0|(?:^|/)(?:bunx|npx|uvx)\0")
+
+GB, MB = 10**9, 10**6
+TICK = 10  # seconds between two looks at the disk
+RECENT = 10 * MINUTE  # the writes a session answers for
+NOTABLE = GB  # held or written by a session before it is blamed
+AT_WORK = 0.05  # of a processor: a command below it, such as an idle server, does not disturb the quiet
+WRITES_HELD, WRITES_FULL = 100 * MB, 10 * MB  # of a command in one tick before it is killed
+
+Command = namedtuple("Command", "group session wrote cpu")
+SESSION = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+
+
+def log(severity, event, **fields):
+    print(f"severity={severity} event={event}", *(f"{k}={str(v)!r}" for k, v in fields.items()), flush=True)
+
+
+def used():
+    disk = os.statvfs(TMP)
+    taken = disk.f_blocks - disk.f_bfree
+    return 100 * taken / (taken + disk.f_bavail)
+
+
+def entries(folder):
+    try:
+        return sorted(folder.iterdir())
+    except (FileNotFoundError, NotADirectoryError, PermissionError):
+        return []
+
+
+def session_folders():
+    """The temporary folders of each session: its TMPDIR and the scratchpad Claude gives it."""
+    for folder in entries(AGENTS):
+        yield folder.name, folder
+    for claude in TMP.glob("claude-*"):
+        for folder in (f for project in entries(claude) for f in entries(project)):
+            if re.fullmatch(SESSION, folder.name):
+                yield folder.name, folder
+
+
+def trees():
+    """What is removed as a whole or stays as a whole."""
+    running = {command.session for command in commands()}
+    for entry in entries(TMP):
+        if entry != AGENTS and not re.fullmatch(r"claude-\d+", entry.name):
+            yield entry
+    for session, folder in session_folders():
+        if folder.parent != AGENTS:
+            yield folder
+        elif inner := entries(folder):
+            yield from inner  # a session at work leaves folders behind
+        elif session not in running:  # to a running command it is TMPDIR
+            yield folder
+
+
+def unused_size(tree, since):
+    """The bytes of a tree nobody touched after `since`, or None. The time a folder was read says only that someone
+    listed it. A tree with a file of another user, a closed folder or another file system stays."""
+    size, device, left = 0, os.lstat(TMP).st_dev, [tree]
+    while left:
+        path = left.pop()
+        try:
+            info = os.lstat(path)
+            folder = stat.S_ISDIR(info.st_mode)
+            if max(info.st_mtime, info.st_ctime, 0 if folder else info.st_atime) > since:
+                return None
+            if info.st_uid != os.getuid():
+                return None
+            if folder:
+                if info.st_dev != device:
+                    return None
+                left.extend(entry.path for entry in os.scandir(path))
+        except OSError:
+            return None  # closed, or it just went away and someone is at work beside it
+        size += info.st_blocks * 512
+    return size
+
+
+def in_use():
+    """Every path in /tmp, with the folders above it, that a process works in, has open, maps, listens on or was
+    started with. What a process of another user has open is unknown here."""
+    seen = set()
+    for process in Path("/proc").glob("[0-9]*"):
+        for link in (process / "cwd", process / "root", process / "exe", *entries(process / "fd")):
+            try:
+                seen.add(os.readlink(link))
+            except OSError:
+                continue
+        try:
+            seen.update(re.findall(r"(/\S.*)", (process / "maps").read_text(errors="surrogateescape")))
+            words = (process / "cmdline").read_text(errors="surrogateescape")
+        except OSError:
+            continue
+        seen.update(re.findall(r"/[^\0\s'\"=:]+", words))
+        seen.update(re.findall(rf"{re.escape(str(TMP))}/[^\0]+", words))  # a name with spaces
+    seen.update(re.findall(r"(/\S.*)", Path("/proc/net/unix").read_text(errors="surrogateescape")))
+    paths = {Path(path.removesuffix(" (deleted)")) for path in seen if path.startswith(f"{TMP}/")}
+    return paths.union(*(path.parents for path in paths))
+
+
+def remove(tree):
+    def unlock(function, path, _):
+        # A cache may have made its folders read-only.
+        os.chmod(os.path.dirname(path), 0o700)
+        function(path)
+
+    # Whoever comes back to it now finds nothing instead of a half of it.
+    aside = tree.with_name(f".disk-guard-{os.getpid()}-{time.monotonic_ns()}")
+    tree.rename(aside)
+    if aside.is_dir() and not aside.is_symlink():
+        shutil.rmtree(aside, onexc=unlock)
+    else:
+        aside.unlink()
+
+
+def clean(unused, dry_run=False):
+    """Remove from /tmp what nobody touched for `unused` seconds and no process uses."""
+    since = time.time() - unused
+    found = [tree for tree in trees() if unused_size(tree, since) is not None]
+    looked = total = count = 0
+    for tree in found:
+        # Removing the ones before took its time: look again.
+        if time.monotonic() - looked > 1:
+            busy, looked = in_use(), time.monotonic()
+        size = unused_size(tree, since)
+        if tree in busy or size is None:
+            continue
+        if not dry_run:
+            try:
+                remove(tree)
+            except OSError as error:
+                log("error", "not-removed", path=tree, error=error)
+                continue
+        log("info", "unused" if dry_run else "removed", path=tree, mb=round(size / MB, 1))
+        total, count = total + size, count + 1
+    log("info", "would-clean" if dry_run else "cleaned", trees=count, gb=round(total / GB, 1), unused_hours=unused / HOUR)
+
+
+def installing():
+    for process in Path("/proc").glob("[0-9]*"):
+        try:
+            if INSTALLS.search((process / "cmdline").read_text(errors="replace")):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def prune():
+    PRUNED.touch()  # a failure waits for the next time too
+    for command in PRUNE:
+        # uv waits for its other processes by itself, for 5 minutes.
+        try:
+            ended = subprocess.run(command, cwd=STATE, capture_output=True, text=True, timeout=10 * MINUTE, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            log("error", "not-pruned", command=" ".join(command), error=error, output=getattr(error, "stderr", ""))
+        else:
+            log("info", "pruned", command=" ".join(command), output=(ended.stdout + ended.stderr).strip()[-500:])
+
+
+def measure():
+    """The bytes each session holds in its temporary folders, and what is largest in them."""
+    folders = {}
+    for session, folder in session_folders():
+        folders.setdefault(session, []).append(folder)
+    held = {}
+    for session, tops in folders.items():
+        ended = subprocess.run(["du", "-0xak", "-d2", "--", *tops], capture_output=True, text=True, errors="replace")
+        rows = (row.split("\t", 1) for row in ended.stdout.split("\0") if row)
+        sizes = {Path(path): int(kb) * 1024 for kb, path in rows}
+        inner = sorted(((size, path) for path, size in sizes.items() if path not in tops), reverse=True)
+        held[session] = sum(sizes.get(top, 0) for top in tops), inner[:8]
+    return held
+
+
+def commands():
+    """Each running command of an agent, with the bytes its processes wrote and the seconds of processor it took."""
+    for group in entries(CGROUP / "cmd"):
+        if name := re.fullmatch(rf"\d+-\d+-({SESSION})", group.name):
+            try:
+                pids = (group / "cgroup.procs").read_text().split()
+                cpu = int(re.search(r"^usage_usec (\d+)", (group / "cpu.stat").read_text(), re.M)[1]) / 10**6
+            except OSError:
+                continue
+            asked = taken = 0
+            for pid in pids:
+                try:
+                    io = dict(row.split(": ") for row in Path(f"/proc/{pid}/io").read_text().splitlines())
+                except OSError:
+                    continue
+                asked, taken = asked + int(io["wchar"]), taken + int(io["write_bytes"])
+            if pids:
+                # A pipe takes no disk, and a deletion takes some but asks for none.
+                # shortcut: a write through mmap is not seen, until a program is found that fills the disk by it.
+                yield Command(group, name[1], min(asked, taken), cpu)
+
+
+def finish(job):
+    """What the job returned. A failed one is logged and comes again in its turn: the guard has to go on."""
+    try:
+        return job.result()
+    except Exception as error:
+        log("error", "failed", error=repr(error))
+
+
+def leave(file, text):
+    """A reader finds the whole text or no file. On a full disk there is none, and the guard goes on without."""
+    draft = file.with_name(f".{file.name}")
+    try:
+        draft.write_text(text)
+        draft.replace(file)
+    except OSError as error:
+        log("error", "not-written", path=file, error=error)
+
+
+class Guard:
+    def __init__(self):
+        for folder in (SESSIONS, KILLED):
+            folder.mkdir(parents=True, exist_ok=True)
+            for file in folder.iterdir():
+                file.unlink()
+        self.level = 100  # when last looked at, as the commands below
+        self.before = None
+        self.recent = deque(maxlen=RECENT // TICK)  # what each session wrote, by tick
+        self.seen = {}  # when each session last had a command
+        self.worked = 0  # when a command last did
+        self.held = None  # what each session holds, once measured
+        self.told = {}
+        self.cleaned = self.measured = 0
+        self.pool = ThreadPoolExecutor(2)  # the slow work, so that a tick stays quick
+        self.cleaning = self.measuring = None
+
+    def tick(self):
+        level, now = used(), time.time()
+        grows, self.level = level > self.level, level
+        writers = self.writers(now)
+        self.housekeeping(level, now)
+        if level < TOLD:
+            for file in entries(SESSIONS):
+                file.unlink(missing_ok=True)
+            self.told.clear()
+            self.held = None
+            return
+        if level >= HELD and grows:
+            enough = WRITES_FULL if level >= FULL else WRITES_HELD
+            loud = [writer for writer in writers if writer[0] >= enough]
+            for wrote, command in loud if level >= FULL else loud[:1]:
+                self.kill(command, wrote, level)
+        if self.measuring and self.measuring.done():
+            if (held := finish(self.measuring)) is not None:
+                self.held = held
+            self.measuring = None
+        if not self.measuring and now - self.measured >= MINUTE:
+            self.measured, self.measuring = now, self.pool.submit(measure)
+        if self.held is not None:
+            self.blame(level, now)
+
+    def housekeeping(self, level, now):
+        if self.cleaning:
+            if not self.cleaning.done():
+                return
+            finish(self.cleaning)
+            self.cleaning = None
+        pressed, quiet = level >= PRESSED, self.quiet(now)
+        if now - self.cleaned >= (5 * MINUTE if pressed else 6 * HOUR if quiet else DAY):
+            self.cleaned = now
+            self.cleaning = self.pool.submit(clean, UNUSED_PRESSED if pressed else UNUSED)
+        elif quiet and (not PRUNED.exists() or now - PRUNED.stat().st_mtime >= PRUNE_EVERY) and not installing():
+            self.cleaning = self.pool.submit(prune)
+
+    def quiet(self, now):
+        """No agent started a command for a while, and none is at work. The kernel dates the folder of the cgroups at
+        each one that comes or goes."""
+        folder = CGROUP / "cmd"
+        return folder.is_dir() and now - max(folder.stat().st_mtime, self.worked) > QUIET
+
+    def writers(self, now):
+        """The commands by what they wrote since the last tick, the most first."""
+        running = {command.group: command for command in commands()}
+        before = running if self.before is None else self.before
+        self.before, new, tick = running, [], Counter()
+        for group, command in running.items():
+            last = before.get(group, Command(group, command.session, 0, 0))
+            # A process that ends unseen takes its count with it.
+            wrote = max(0, command.wrote - last.wrote)
+            new.append((wrote, command))
+            tick[command.session] += wrote
+            self.seen[command.session] = now
+            if command.cpu - last.cpu > AT_WORK * TICK:
+                self.worked = now
+        self.recent.append(tick)
+        self.seen = {session: when for session, when in self.seen.items() if now - when < RECENT}
+        return sorted(new, reverse=True)
+
+    def kill(self, command, wrote, level):
+        leave(KILLED / command.group.name, (
+            f"the disk is {math.floor(level)}% full and it wrote {wrote / MB:.0f} MB in the last {TICK} seconds. "
+            "Delete what this session no longer needs before you run it again."
+        ))
+        try:
+            (command.group / "cgroup.kill").write_text("1")
+        except OSError:
+            (KILLED / command.group.name).unlink(missing_ok=True)  # it ended by itself
+            return
+        log("warning", "killed", session=command.session, group=command.group.name, wrote_mb=round(wrote / MB),
+            used=round(level, 1))
+
+    def blame(self, level, now):
+        recent = sum(self.recent, Counter())
+        # Who has left cannot answer. What it leaves goes by age.
+        holders = Counter({session: size for session, (size, _) in self.held.items() if session in self.seen})
+        blamed = {session for most in (recent, holders) for session, size in most.most_common(1) if size >= NOTABLE}
+        for file in entries(SESSIONS):
+            if file.suffix == ".hold" and file.stem not in blamed:
+                file.unlink(missing_ok=True)
+                log("info", "released", session=file.stem)
+        for session in blamed:
+            size, largest = self.held.get(session, (0, []))
+            hold = SESSIONS / f"{session}.hold"
+            holding = level >= HELD or hold.exists()
+            text = [
+                f"The disk is {math.floor(level)}% full. This session holds {size / GB:.1f} GB in temporary folders and "
+                f"wrote {recent[session] / GB:.1f} GB in the last {RECENT // MINUTE} minutes.",
+                "Only commands that list or delete files run now. This ends by itself once the disk is below "
+                f"{TOLD}%, or the session holds less than {NOTABLE / GB:.0f} GB there and wrote less than that in those "
+                "minutes, or another session has more. Look again every minute with `sleep 60`." if holding else
+                f"Delete what you no longer need. At {HELD}% its commands stop.",
+                "The largest in them:" if largest else "Look where your commands write.",
+                *(f"{part / GB:6.1f} GB  {str(path)!r}" for part, path in largest),
+            ]
+            if holding:
+                if not hold.exists():
+                    log("warning", "held", session=session, gb=round(size / GB, 1), used=round(level, 1))
+                leave(hold, "\n".join(text))
+            elif now - self.told.get(session, 0) >= RECENT:
+                self.told[session] = now
+                leave(SESSIONS / f"{session}.note", "\n".join(text))
+                log("warning", "told", session=session, gb=round(size / GB, 1), used=round(level, 1))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Keep the disk of the container from filling up.")
+    parser.add_argument("--dry-run", nargs="?", type=float, const=UNUSED / HOUR, metavar="HOURS",
+                        help="list what a cleaning would remove from /tmp, unused for this long, and exit")
+    dry_run = parser.parse_args().dry_run
+    if dry_run is not None:
+        return clean(dry_run * HOUR, dry_run=True)
+    if os.access(CGROUP / "cmd", os.W_OK):
+        # The supervisor that started this may run inside the cgroup of an agent's command.
+        (CGROUP / "main/cgroup.procs").write_text(str(os.getpid()))
+    guard = Guard()
+    while True:
+        guard.tick()
+        time.sleep(TICK)
+
+
+if __name__ == "__main__":
+    main()

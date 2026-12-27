@@ -20,16 +20,18 @@ read -r _ ram _ < /proc/meminfo # MemTotal, in kB
 memory=$((ram * 512))
 swap=$((ram * 256))
 
-# A group is named by the pid that answers for it. One whose pid is gone goes
-# once the processes left behind in it are gone too.
+# A group is named by the pid that answers for it, the time and, for a command
+# of an agent, its session: disk-guard reads that name and leaves a terminal
+# alone. One whose pid is gone goes once the processes left behind in it are
+# gone too.
 make() {
   local old name
   for old in "$root"/*/; do
     name=${old%/}
     name=${name##*/}
-    [[ -d /proc/${name%-*} ]] || rmdir "$old" 2> /dev/null
+    [[ -d /proc/${name%%-*} ]] || rmdir "$old" 2> /dev/null
   done
-  group=$root/$1-$EPOCHSECONDS
+  group=$root/$1-$EPOCHSECONDS${session:+-$session}
   mkdir "$group" 2> /dev/null || return
   echo "$memory" > "$group/memory.max"
   echo "$swap" > "$group/memory.swap.max"
@@ -39,9 +41,15 @@ make() {
 # A terminal: nothing waits outside of it to tell what happened, so the kernel
 # kills its largest process and the shell stays to show it.
 if (($# == 0)); then
+  session=
   make "$PPID" && echo "$PPID" > "$group/cgroup.procs"
   exit
 fi
+
+# The id its hooks get too. A subagent of Codex is a thread, and so a session,
+# of its own.
+session=${CODEX_THREAD_ID:-$CLAUDE_CODE_SESSION_ID}
+[[ $session =~ ^[0-9a-f-]{36}$ ]] || session=
 
 # Claude runs a hook through sh, which stays the parent, and a Bash command
 # through the login shell, which replaces itself with this script, as the
@@ -59,6 +67,12 @@ esac
 # hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
 # places closed to a command, so they run without nono.
 run=("$shell" -c "$1")
+
+# Each session has its own temporary folder, by which disk-guard tells whose
+# files fill the disk. `env` runs inside nono, whose profile sets TMPDIR itself.
+if [[ $session && ! $CLAUDE_PLUGIN_ROOT ]] && mkdir -p "/tmp/agents/$session"; then
+  run=(env "TMPDIR=/tmp/agents/$session" "${run[@]}")
+fi
 if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
   # nono skips absent paths. A first build or a cache purge can leave these missing.
   if [[ $NONO_PROFILE == agent-cmd ]]; then
@@ -76,10 +90,10 @@ fi
 # Becomes the command. Under nono it first leaves its pid and session for the log
 # of refusals (nono-denials, next to this), whose daemon makes the file.
 start() {
-  local commands=~/.local/state/nono-denials/commands agent=claude session=$T3CODE_THREAD_ID
-  [[ $CODEX_THREAD_ID ]] && agent=codex session=$CODEX_THREAD_ID
+  local commands=~/.local/state/nono-denials/commands agent=claude thread=$T3CODE_THREAD_ID
+  [[ $CODEX_THREAD_ID ]] && agent=codex thread=$CODEX_THREAD_ID
   if [[ ${run[0]} == nono && -w $commands ]]; then
-    printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${session:--}" "${PWD//[$'\t\n']/ }" >> "$commands"
+    printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${thread:--}" "${PWD//[$'\t\n']/ }" >> "$commands"
   fi 2> /dev/null # a sandbox around this one may forbid it
   exec "${run[@]}"
 }
@@ -135,8 +149,12 @@ do :; done
 kill "$watcher" 2> /dev/null
 
 why=
+disk=~/.local/state/disk-guard/killed/${group##*/}
 memory_events=$(< "$group/memory.events")
-if [[ $(< "$group/pids.events") != "max 0"* ]]; then
+if [[ -f $disk ]]; then
+  why=$(< "$disk")
+  rm -f "$disk" "$seen"
+elif [[ $(< "$group/pids.events") != "max 0"* ]]; then
   why="its process tree reached $tasks processes and threads, the limit of one command. A tree that large is a program that keeps starting itself or its children, as a tool behind a shim does under a changed HOME or PATH. Find it before running this again."
 elif [[ $memory_events != *$'\noom_kill 0\n'* && $memory_events != *$'\noom 0\n'* ]]; then
   why="its process tree took more than $((memory >> 20)) MB of memory, the limit of one command. Find what grows before running this again. A command that needs this much by right waits for the owner: the limits are at the top of $0."

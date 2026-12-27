@@ -58,6 +58,12 @@ repos:
         entry: python3 tests/test_cg_cmd.py
         files: ^(homedir/dot_cargo/.*|homedir/dot_config/(docker-compose/local-dev/executable_cg-cmd|nono/profiles/agent-cmd\.json|mbx/config\.toml)|tests/test_cg_cmd\.py)$
         pass_filenames: false
+      - id: disk-guard
+        name: check what disk-guard removes, whom it holds and which command it kills (Linux)
+        language: system
+        entry: python3 tests/test_disk_guard.py
+        files: ^(homedir/dot_config/docker-compose/local-dev/executable_disk-guard|tests/test_disk_guard\.py)$
+        pass_filenames: false
       - id: nono-denials
         name: check the log of what nono refused
         language: system

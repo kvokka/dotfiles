@@ -68,6 +68,9 @@ enabled = true
 [plugins."shell-tools@kvokka-harness-plugins"]
 enabled = true
 
+[plugins."session-hold@kvokka-harness-plugins"]
+enabled = true
+
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = true
 

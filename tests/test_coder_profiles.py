@@ -121,12 +121,14 @@ class CoderProfile(unittest.TestCase):
         owner_skills = ("engineering-principles:project-bootstrap", "engineering-principles:laws-review")
         repositories = set()
         report = "user-report@kvokka-harness-plugins"
+        hold = "session-hold@kvokka-harness-plugins"
         retired = "read-guard@kvokka-harness-plugins"
         capture = "before-after:before-after"
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):
             settings = json.loads(self.chezmoi("execute-template", "-f", self.templates / path))
             self.assertTrue(settings["enabledPlugins"][plugin])
             self.assertTrue(settings["enabledPlugins"][principles])
+            self.assertTrue(settings["enabledPlugins"][hold])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
             self.assertEqual(source["source"], "github")
             repositories.add(source["repo"])
@@ -156,8 +158,8 @@ trusted_content_hash = "content"
             self.assertNotIn(retired, rendered)
             profile = tomllib.loads(rendered)
             trusted = tomllib.loads((config.parent / "private_trusted-marketplaces.toml").read_text())["marketplaces"]
-            wanted = {principles, report, "t3-run-card@loop-manager"} if scope == "dot_codex" else {
-                principles, *(f"{name}@kvokka-harness-plugins" for name in (
+            wanted = {principles, report, hold, "t3-run-card@loop-manager"} if scope == "dot_codex" else {
+                principles, hold, *(f"{name}@kvokka-harness-plugins" for name in (
                     "context-budget", "shell-tools", "gate-guard", "writer-guard",
                 )),
             }
@@ -273,6 +275,7 @@ command = "exit 2"
         launch = tomllib.loads(self.chezmoi("execute-template", "-f", daemon))["daemons"]["t3"]["run"].splitlines()
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
+        self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")
