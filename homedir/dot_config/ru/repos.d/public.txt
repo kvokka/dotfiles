@@ -1,2 +1,5 @@
 # Repositories for `ru sync`, one per line: owner/repo [dirname], optional @branch.
 kvokka/pp_sql
+kvokka/kvokka-harness-plugins
+kvokka/neo-grep
+kvokka/t3-workflows

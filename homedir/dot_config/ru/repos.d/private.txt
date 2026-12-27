@@ -1,4 +1,5 @@
 kvokka/sa-web
 kvokka/wise-generator
-kvokka/my-cli-proxy-config
+kvokka-agent/engineering-principles
 umum-ai/siam-platform
+umum-ai/siam-infra
