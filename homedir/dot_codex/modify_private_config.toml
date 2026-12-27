@@ -83,10 +83,31 @@ enabled = true
 [plugins."grill-me-gently@kvokka-harness-plugins"]
 enabled = true
 
+[plugins."project-video@kvokka-harness-plugins"]
+enabled = true
+
 [plugins."session-hold@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."user-report@kvokka-harness-plugins"]
+enabled = true
+
+{{- /* project-video needs the skills of HyperFrames at the release it is tested with, and Codex installs no
+       dependencies. Its catalog names that release for Claude: an apply takes it from Codex's copy of the catalog, and
+       Codex reinstalls the skills when `ref` changes. The value here serves until Codex has that copy. */ -}}
+{{- $release := "v0.10.79" -}}
+{{- $catalog := joinPath .chezmoi.homeDir ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json" -}}
+{{- if stat $catalog -}}
+{{- range (include $catalog | fromJson).plugins }}{{ if eq .name "hyperframes" }}{{ $release = .source.ref }}{{ end }}{{ end -}}
+{{- end }}
+
+[marketplaces.hyperframes]
+source_type = "git"
+source = "https://github.com/heygen-com/hyperframes.git"
+ref = {{ $release | quote }}
+sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
+
+[plugins."hyperframes@hyperframes"]
 enabled = true
 
 [marketplaces."loop-manager"]
