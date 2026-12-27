@@ -38,17 +38,17 @@ class DiskGuard(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         loader = importlib.machinery.SourceFileLoader("disk_guard", str(SCRIPT))
         self.guard = importlib.util.module_from_spec(importlib.util.spec_from_loader("disk_guard", loader))
-        with mock.patch.object(sys, "dont_write_bytecode", True):
+        # Whatever the guard finds from the home is this test's own: a path it gains later too.
+        self.home = self.root / "home"
+        with mock.patch.object(sys, "dont_write_bytecode", True), mock.patch.dict(os.environ, HOME=str(self.home)):
             loader.exec_module(self.guard)
-        state = self.root / "state"
         self.tmp, self.cgroup = self.root / "tmp", self.root / "cgroup"
-        for folder in (self.tmp / "agents", self.cgroup / "cmd", state):
+        self.guard.TMP, self.guard.AGENTS, self.guard.CGROUP = self.tmp, self.tmp / "agents", self.cgroup
+        for name, value in vars(self.guard).items():
+            if name.isupper() and isinstance(value, Path):
+                self.assertTrue(value.is_relative_to(self.root), f"{name} is not of this test: {value}")
+        for folder in (self.tmp / "agents", self.cgroup / "cmd", self.guard.STATE):
             folder.mkdir(parents=True)
-        for name, value in {
-            "TMP": self.tmp, "AGENTS": self.tmp / "agents", "CGROUP": self.cgroup, "STATE": state,
-            "SESSIONS": state / "sessions", "KILLED": state / "killed", "PRUNED": state / "pruned",
-        }.items():
-            setattr(self.guard, name, value)
         self.log = StringIO()
 
     def tree(self, name):
@@ -383,17 +383,50 @@ class DiskGuard(unittest.TestCase):
         guard.writers(clock)
         self.assertFalse(guard.quiet(clock))
 
-    def test_pruning_runs_both_managers_and_notes_the_time(self):
-        for name, code in (("uv", 1), ("bun", 0)):
+    def prune(self):
+        """Prune with stand-ins for the managers and return what they were called with."""
+        for name, ending in (("uv", "exit 1"), ("bun", ""), ("mise", '[ "$*" != "latest --installed pnpm" ] || echo 12.0.1')):
             stub = self.root / name
-            stub.write_text(f'#!/bin/sh\necho "$0 $*" >> "{self.root}/calls"\nexit {code}\n')
+            stub.write_text(f'#!/bin/sh\necho "$0 $*" >> "{self.root}/calls"\n{ending}\n')
             stub.chmod(0o755)
         with mock.patch.dict(os.environ, PATH=f"{self.root}:/usr/bin:/bin"), redirect_stdout(self.log):
             self.guard.prune()
-        calls = (self.root / "calls").read_text().replace(f"{self.root}/", "").splitlines()
-        self.assertEqual(calls, ["uv cache prune", "bun pm cache prune"])
+        return (self.root / "calls").read_text().replace(f"{self.root}/", "").splitlines()
+
+    def test_pruning_runs_the_managers_of_the_dotfiles_and_notes_the_time(self):
+        with mock.patch.object(self.guard, "clean_npm") as clean_npm:
+            self.assertEqual(self.prune(), ["uv cache prune", "bun pm cache prune"])
+        clean_npm.assert_called_once_with()
         self.assertTrue(self.guard.PRUNED.exists())
         self.assertIn("event=not-pruned", self.log.getvalue())
+
+    def test_stores_left_by_other_managers_are_pruned_by_these(self):
+        for tool in ("pnpm", "aube"):
+            (self.home / ".local/share" / tool).mkdir(parents=True)
+        self.assertEqual(self.prune()[2:], [
+            "mise latest --installed pnpm", "mise exec pnpm@12.0.1 -- pnpm store prune",
+            "mise latest --installed aube", "mise exec aube@latest -- aube store prune", "mise exec aube@latest -- aube cache prune",
+        ])
+
+    def test_old_downloads_and_programs_of_npm_go(self):
+        def make(path):
+            file = self.home / ".npm" / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("x" * 5000)
+            return file
+        old = [make("_cacache/content-v2/sha512/aa/old"), make("_npx/old/node_modules/a/index.js")]
+        kept = [make(path) for path in ("_cacache/content-v2/sha512/aa/new", "_npx/new/package.json", "_npx/runs/package.json", "other")]
+        self.start(sys.executable, "-c", "import sys; sys.stdin.read()", cwd=kept[2].parent)
+        day = 86400
+        for later, gone in ((6.9 * day, False), (7.1 * day, True)):
+            now = time.time() + later
+            for file in kept[:2]:
+                os.utime(file, (now, now))
+            with mock.patch.object(self.guard.time, "time", lambda: now), redirect_stdout(self.log):
+                self.guard.clean_npm()
+            self.assertEqual([file.exists() for file in old], [not gone] * 2)
+            self.assertTrue(all(file.exists() for file in kept))
+        self.assertFalse((self.home / ".npm/_npx/old").exists())
 
     def test_the_daemon_leaves_the_cgroup_of_a_command(self):
         (self.cgroup / "main").mkdir()
@@ -404,8 +437,10 @@ class DiskGuard(unittest.TestCase):
 
     def test_a_running_install_is_seen(self):
         self.assertRegex("/opt/bin/bun\0install\0--frozen-lockfile\0", self.guard.INSTALLS)
-        self.assertRegex("npx\0sample\0", self.guard.INSTALLS)
-        self.assertNotRegex("bun\0server.js\0", self.guard.INSTALLS)
+        for running in ("npx\0sample\0", "npm exec sample 4\0\0\0", "npm ci\0\0", "node\0/opt/bin/npm\0install\0", "aube\0add\0a\0"):
+            self.assertRegex(running, self.guard.INSTALLS)
+        for other in ("bun\0server.js\0", "npm run dev\0\0", "/opt/npm/install.txt\0", "vim\0about npm install\0"):
+            self.assertNotRegex(other, self.guard.INSTALLS)
 
     def test_dry_run_from_the_command_line(self):
         script = self.root / "disk-guard"

@@ -143,9 +143,17 @@ stays, apart from the caches below.
   [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold)
   passes it to the agent. Without the plugin a session is neither told nor held.
   The rest works.
-- Once a week `uv` and `bun` prune their caches, after 30 minutes in which no
-  agent started a command and none was at work, and with no install running. A
-  busy week goes without.
+- Once a week the package caches are pruned, after 30 minutes in which no agent
+  started a command and none was at work, and with no install running. A busy
+  week goes without.
+  - `uv` and `bun` prune their own.
+  - `~/.npm` loses downloads and programs of `npx` that are 7 days old. npm
+    downloads again what it misses.
+  - `pnpm` and `aube` prune their stores themselves: a project's `node_modules`
+    may be links into them, and only they know the projects.
+
+  The dotfiles install neither npm, pnpm nor aube. The owner wants what they
+  leave cleaned all the same, since side projects and passing tools bring them.
 - Without the cgroup tree nothing is killed and no cache is pruned.
 
 The owner chose this on 2026-12-27, after agents had put 70 GB into `/tmp` in half
