@@ -51,6 +51,8 @@
     "before-after@kvokka-harness-plugins": true,
     "decision-form@kvokka-harness-plugins": true,
     "grill-me-gently@kvokka-harness-plugins": true,
+    "hyperframes@kvokka-harness-plugins": true,
+    "project-video@kvokka-harness-plugins": true,
     "session-hold@kvokka-harness-plugins": true,
     "user-report@kvokka-harness-plugins": true,
     "frontend-design@claude-plugins-official": false,

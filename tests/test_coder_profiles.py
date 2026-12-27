@@ -187,6 +187,38 @@ trusted_content_hash = "content"
                 self.assertEqual(skill in disabled, scope == "dot_t3/codex-coder")
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
+    def test_video_plugins_stay_in_the_chat(self):
+        chat, coder = (
+            json.loads(self.chezmoi("execute-template", "-f", self.templates / path))["enabledPlugins"]
+            for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl")
+        )
+        for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@kvokka-harness-plugins"):
+            self.assertIs(chat[plugin], True)
+        # Claude lays the profile over the user's settings: a plugin the profile does not name comes from there.
+        self.assertEqual({p for p, on in (chat | coder).items() if on}, {p for p, on in coder.items() if on})
+
+        def codex(scope):
+            config = self.templates / scope / "modify_private_config.toml"
+            return tomllib.loads(self.chezmoi("execute-template", "--with-stdin", "-f", config))
+
+        workflow = codex("dot_t3/codex-coder")
+        self.assertFalse([name for name in workflow["plugins"] if name.startswith(("project-video@", "hyperframes@"))])
+        self.assertNotIn("hyperframes", workflow["marketplaces"])
+        profile = codex("dot_codex")
+        for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@hyperframes"):
+            self.assertIs(profile["plugins"][plugin]["enabled"], True)
+        market = profile["marketplaces"]["hyperframes"]
+        self.assertRegex(market["ref"], r"^v\d")
+        self.assertEqual(market["sparse_paths"], [".agents", ".codex-plugin", "skills"])
+        # Codex gets the release that the installed catalog of project-video names for Claude.
+        catalog = self.home / ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json"
+        catalog.parent.mkdir(parents=True)
+        entries = [{"name": "sample", "source": "./sample"}, {"name": "hyperframes", "source": {"ref": "v0.0.1-sample"}}]
+        catalog.write_text(json.dumps({"plugins": entries}))
+        self.assertEqual(codex("dot_codex")["marketplaces"]["hyperframes"], market | {"ref": "v0.0.1-sample"})
+        catalog.write_text(json.dumps({"plugins": entries[:1]}))
+        self.assertEqual(codex("dot_codex")["marketplaces"]["hyperframes"], market)
+
     def test_claude_refuses_the_mcp_update_by_a_hook(self):
         # T3 takes an MCP rule as covering every MCP tool and blocks the calls of MCP Apps.
         for path in ("dot_claude/settings.json", "dot_t3/claude-coder/settings.json.tmpl"):

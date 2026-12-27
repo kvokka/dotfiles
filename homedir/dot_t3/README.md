@@ -72,7 +72,10 @@ work alone; the workflows run on them.
 
 - **Plugins:** both enable [Engineering Principles](#read-before-an-edit) and selected plugins from
   `kvokka/kvokka-harness-plugins`. Only the main clients
-  enable `decision-form` and `grill-me-gently` for questions to the owner and `user-report` for reports in the owner's chat.
+  enable `decision-form` and `grill-me-gently` for questions to the owner, `user-report` for reports in the owner's chat
+  and, by the owner's choice, `project-video` with the skills of `hyperframes` for films about a project.
+  `claude-coder` runs on top of the user's settings, so it names each plugin enabled there and turns off the ones it
+  must not get.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
   or writing about a deletion. An unattended session has no one to ask.
   A variable a plugin reads goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for
@@ -247,11 +250,13 @@ and nowhere else.
    claude plugin install --scope user session-hold@kvokka-harness-plugins
    ```
 
-   Only the main client enables `grill-me-gently` and `user-report`. Claude installs `decision-form` with `grill-me-gently`.
+   Only the main client enables `grill-me-gently`, `user-report` and `project-video`. Claude installs `decision-form` with
+   `grill-me-gently` and `hyperframes` with `project-video`.
 
    ```sh
    claude plugin install --scope user grill-me-gently@kvokka-harness-plugins
    claude plugin install --scope user user-report@kvokka-harness-plugins
+   claude plugin install --scope user project-video@kvokka-harness-plugins
    ```
 
    Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
@@ -273,7 +278,9 @@ and nowhere else.
    ```
 
    For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
-   `grill-me-gently` and `user-report` there too. Check [hook trust](#codex-plugin-hooks) after installation.
+   `grill-me-gently`, `user-report` and `project-video` there too. Codex installs no dependencies: add
+   `hyperframes@hyperframes` for `project-video`. An apply keeps it at the release `project-video` is tested with.
+   Check [hook trust](#codex-plugin-hooks) after installation.
    Automatic reports work only in Codex inside T3.
 
 ## Check the coder profiles
