@@ -26,6 +26,8 @@ STATE = Path.home() / ".local/state/disk-guard"
 SESSIONS = STATE / "sessions"  # <session>.note and <session>.hold, for the plugin session-hold
 KILLED = STATE / "killed"  # why a command was killed, by its cgroup, for cg-cmd to print
 PRUNED = STATE / "pruned"  # its time is that of the last pruning
+NPM = Path.home() / ".npm"
+SHARE = Path.home() / ".local/share"
 
 # Percent of the disk in use, as df counts it, from which on ...
 PRESSED = 80  # unused files go sooner
@@ -39,8 +41,14 @@ UNUSED_PRESSED = 3 * HOUR
 QUIET = 30 * MINUTE  # without a command of an agent
 PRUNE_EVERY = 7 * DAY
 PRUNE = (("uv", "cache", "prune"), ("bun", "pm", "cache", "prune"))
-# bun does not say whether its cache may be pruned while it installs.
-INSTALLS = re.compile(r"(?:^|/)(?:bun|npm|pnpm|uv)\0(?:install|i|ci|add|x|create|update|sync)\0|(?:^|/)(?:bunx|npx|uvx)\0")
+# Projects and passing tools bring these managers, the dotfiles do not. node_modules may be links into their stores, and
+# only they know the projects, so age says nothing there.
+PRUNE_STORES = {"pnpm": (("store", "prune"),), "aube": (("store", "prune"), ("cache", "prune"))}
+NPM_UNUSED = 7 * DAY  # npm never drops anything itself, and downloads what is gone
+# bun does not say whether its cache may be pruned while it installs. npm shows its arguments with spaces between them.
+INSTALLS = re.compile(
+    r"(?:^|[/\0])(?:(?:bun|npm|pnpm|aube|uv)[\0 ](?:install|i|ci|add|x|exec|dlx|create|update|sync)|bunx|npx|uvx)(?:[\0 ]|$)"
+)
 
 GB, MB = 10**9, 10**6
 TICK = 10  # seconds between two looks at the disk
@@ -98,7 +106,7 @@ def trees():
 def unused_size(tree, since):
     """The bytes of a tree nobody touched after `since`, or None. The time a folder was read says only that someone
     listed it. A tree with a file of another user, a closed folder or another file system stays."""
-    size, device, left = 0, os.lstat(TMP).st_dev, [tree]
+    size, device, left = 0, os.lstat(tree.parent).st_dev, [tree]
     while left:
         path = left.pop()
         try:
@@ -118,8 +126,8 @@ def unused_size(tree, since):
     return size
 
 
-def in_use():
-    """Every path in /tmp, with the folders above it, that a process works in, has open, maps, listens on or was
+def in_use(root):
+    """Every path below `root`, with the folders above it, that a process works in, has open, maps, listens on or was
     started with. What a process of another user has open is unknown here."""
     seen = set()
     for process in Path("/proc").glob("[0-9]*"):
@@ -134,9 +142,9 @@ def in_use():
         except OSError:
             continue
         seen.update(re.findall(r"/[^\0\s'\"=:]+", words))
-        seen.update(re.findall(rf"{re.escape(str(TMP))}/[^\0]+", words))  # a name with spaces
+        seen.update(re.findall(rf"{re.escape(str(root))}/[^\0]+", words))  # a name with spaces
     seen.update(re.findall(r"(/\S.*)", Path("/proc/net/unix").read_text(errors="surrogateescape")))
-    paths = {Path(path.removesuffix(" (deleted)")) for path in seen if path.startswith(f"{TMP}/")}
+    paths = {Path(path.removesuffix(" (deleted)")) for path in seen if path.startswith(f"{root}/")}
     return paths.union(*(path.parents for path in paths))
 
 
@@ -156,14 +164,24 @@ def remove(tree):
 
 
 def clean(unused, dry_run=False):
-    """Remove from /tmp what nobody touched for `unused` seconds and no process uses."""
+    sweep("/tmp", TMP, trees(), unused, dry_run)
+
+
+def clean_npm():
+    # Each package that `npx` ran has a folder. The cache of downloads is a file for each, and npm checks what it finds.
+    downloads = (file for file in (NPM / "_cacache").rglob("*") if file.is_file())
+    sweep("npm", NPM, [*entries(NPM / "_npx"), *downloads], NPM_UNUSED, each=False)
+
+
+def sweep(name, root, candidates, unused, dry_run=False, each=True):
+    """Remove those of the candidates below `root` that nobody touched for `unused` seconds and no process uses."""
     since = time.time() - unused
-    found = [tree for tree in trees() if unused_size(tree, since) is not None]
+    found = [tree for tree in candidates if unused_size(tree, since) is not None]
     looked = total = count = 0
     for tree in found:
         # Removing the ones before took its time: look again.
         if time.monotonic() - looked > 1:
-            busy, looked = in_use(), time.monotonic()
+            busy, looked = in_use(root), time.monotonic()
         size = unused_size(tree, since)
         if tree in busy or size is None:
             continue
@@ -173,9 +191,11 @@ def clean(unused, dry_run=False):
             except OSError as error:
                 log("error", "not-removed", path=tree, error=error)
                 continue
-        log("info", "unused" if dry_run else "removed", path=tree, mb=round(size / MB, 1))
+        if each:
+            log("info", "unused" if dry_run else "removed", path=tree, mb=round(size / MB, 1))
         total, count = total + size, count + 1
-    log("info", "would-clean" if dry_run else "cleaned", trees=count, gb=round(total / GB, 1), unused_hours=unused / HOUR)
+    log("info", "would-clean" if dry_run else "cleaned", what=name, trees=count, gb=round(total / GB, 1),
+        unused_hours=unused / HOUR)
 
 
 def installing():
@@ -188,9 +208,21 @@ def installing():
     return False
 
 
+def pruners():
+    yield from PRUNE
+    for tool, tasks in PRUNE_STORES.items():
+        if (SHARE / tool).is_dir():
+            # Without a version mise would install the newest each time.
+            asked = subprocess.run(("mise", "latest", "--installed", tool), cwd=STATE, capture_output=True, text=True,
+                                   timeout=MINUTE)
+            for task in tasks:
+                yield "mise", "exec", f"{tool}@{asked.stdout.strip() or 'latest'}", "--", tool, *task
+
+
 def prune():
     PRUNED.touch()  # a failure waits for the next time too
-    for command in PRUNE:
+    clean_npm()
+    for command in pruners():
         # uv waits for its other processes by itself, for 5 minutes.
         try:
             ended = subprocess.run(command, cwd=STATE, capture_output=True, text=True, timeout=10 * MINUTE, check=True)
