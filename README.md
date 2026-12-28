@@ -5,38 +5,35 @@ The dotfiles of one owner, deployed with [mise](https://mise.jdx.dev/dotfiles.ht
 ## Installation
 
 ```bash
+git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles
+mkdir -p ~/.config && cp -R ~/.dotfiles/home/dot-config/mise ~/.config/
 curl -fsSL https://mise.run | sh
-~/.local/bin/mise bootstrap --yes --from https://github.com/kvokka/dotfiles.git --from-dir ~/.dotfiles --config-dir home/dot-config/mise
-```
-
-mise clones the repository, links `~/.config/mise` into it and does the rest: packages, files, tools and system settings.
-`~/.config/mise` must not exist before. With a checkout in `~/.dotfiles`, make the link yourself: `--from` accepts only
-the very address of its `origin`.
-
-```bash
-ln -s ~/.dotfiles/home/dot-config/mise ~/.config/mise
 ~/.local/bin/mise bootstrap --yes
 ```
+
+`mise bootstrap` does the rest: packages, files, tools and system settings.
 
 ## Daily use
 
 | Task | Command |
 | --- | --- |
-| Get the newest commits and apply everything | `mise bootstrap --update` |
 | Deploy a change, with the diff of each file and a question | `dotfiles-apply` |
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
+| Install what the configs added, after `dotfiles-apply` | `mise bootstrap` |
 | See what would change | `mise dot diff` |
-| Install what the configs added | `mise bootstrap` |
 | Remove deployed files whose source is gone | `mise dot apply --prune` |
 
-`mise bootstrap` overwrites a file edited on the machine, with a warning. Run `dotfiles-apply` first to decide, or to take
-the edit back into the repository. It also hides the files that hold keys, which `mise dot diff` prints. Never use
-`mise dot add --changed`: it also copies old files over newer sources.
+Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it. With a mistake in the mise files it
+stops and changes nothing. `mise bootstrap` and `mise dot apply` have no such check, and they overwrite a file edited on
+the machine with a warning alone, so run `dotfiles-apply` before them.
+
+`dotfiles-apply` can also take an edit made on the machine back into the repository. It hides the files that hold keys,
+which `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
 
 ## One set of mise files
 
-`home/dot-config/mise` holds everything mise knows: tools, packages, daemons, and which file goes where. `~/.config/mise`
-is a link to it. So an edit or a `git pull` there counts at once, while every other file waits for an apply.
+`home/dot-config/mise` holds everything mise knows: tools, packages, daemons, and which file goes where. It is deployed
+to `~/.config/mise` like any other folder.
 
 | File | Counts on | Files it deploys |
 | --- | --- | --- |
@@ -50,7 +47,7 @@ is a link to it. So an edit or a `git pull` there counts at once, while every ot
 - `dot-` at the start of a name becomes a dot. So no source can have a name that starts with `dot-` itself.
 - A name that ends in `.tera` is a [template](https://mise.jdx.dev/dotfiles/content.html#templates) and needs an entry
   with `mode = "template"` beside its folder. `{% if os() == "macos" %}` covers a file that differs in a few lines.
-  `parts/` holds the text that several templates include.
+  `home/dot-config/mise/parts` holds the text that several templates include.
 - `merge/` holds the keys for files that an application writes too, such as the config of Codex. mise sets these keys and
   leaves the rest. A key that leaves the source leaves the file.
 - A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the

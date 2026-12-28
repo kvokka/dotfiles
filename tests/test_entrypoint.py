@@ -44,8 +44,13 @@ class Entrypoint(unittest.TestCase):
     def test_each_new_console_bootstraps_once(self):
         self.assertEqual(self.start(), ["bootstrap --yes"])
         self.assertEqual(self.start(), ["bootstrap --yes"])
-        self.marker.unlink()  # a new container on the old volume
-        self.assertEqual(self.start(), ["bootstrap --yes"] * 2)
+
+    def test_a_new_container_keeps_the_dotfiles_of_an_old_volume(self):
+        self.start()
+        (self.home / ".dotfiles/home/dot-config/mise/config.toml").write_text("mistake = [\n")
+        self.marker.unlink()
+        self.assertEqual(self.start()[1:], ["bootstrap --yes --skip dotfiles"])
+        self.assertEqual((self.home / ".config/mise/config.toml").read_text(), "")
 
     def test_a_failed_bootstrap_is_tried_again(self):
         self.start(MISE_FAILS="1")

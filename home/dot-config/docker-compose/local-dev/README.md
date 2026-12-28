@@ -10,9 +10,9 @@ root, which would break mise writing to `~/.local/bin` and `~/.local/share`.
 
 The `home` volume outlives the container, the root filesystem does not. So the
 `console` runs `mise bootstrap` once in each new container (`dcupb`,
-`up --force-recreate`), on a new volume and on an old one: it installs the apt
-packages, accounts and `/etc` files again and deploys the dotfiles, over edits
-made in the container. The marker `/var/lib/dotfiles-bootstrapped` lives in the
+`up --force-recreate`): it installs the apt packages, accounts and `/etc` files
+again. It deploys the dotfiles on a new volume alone, since a checkout in the
+middle of an edit must not reach a home that works. The marker `/var/lib/dotfiles-bootstrapped` lives in the
 container, so a restart does not repeat it. The services of the profiles wait for
 it. Only `console` sets `DOTFILES_BOOTSTRAP_CONTAINER`, since they share its
 volume and must not bootstrap beside it; `dcr` turns it off for its throwaway

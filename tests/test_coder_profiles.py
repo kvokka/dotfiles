@@ -63,7 +63,7 @@ class CoderProfile(unittest.TestCase):
         self.assertEqual(output.splitlines(), [str(self.home / "custom"), "exec", "two words"])
 
     def test_shared_roles_and_writer_skill(self):
-        shared = REPOSITORY / "parts"
+        shared = REPOSITORY / "home/dot-config/mise/parts"
         for role in ("helper", "writer"):
             instructions = (shared / f"{role}.md").read_text()
             claude = self.dotfiles.deploy(f".t3/claude-coder/plugin/agents/{role}.md")

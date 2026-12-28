@@ -6,4 +6,4 @@ effort: high
 background: true
 ---
 
-{% include "../../../parts/helper.md" -%}
+{% include "parts/helper.md" -%}

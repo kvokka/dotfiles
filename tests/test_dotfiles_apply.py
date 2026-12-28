@@ -14,7 +14,6 @@ SCRIPT = Path(__file__).resolve().parents[1] / "home/dot-local/bin/dotfiles-appl
 CONFIG = """[dotfile_groups.home]
 mode = "copy"
 dot_prefix = true
-exclude = ["/dot-config/mise"]
 [dotfile_groups.home.entries]
 "~/.rendered" = { mode = "template" }
 "~/.t3/userdata/secrets/key" = { mode = "copy", permissions = "0600" }
@@ -34,8 +33,7 @@ class DotApply(unittest.TestCase):
         (tools / "python3").symlink_to(shutil.which("python3"))
         self.env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "dumb"}
         self.source("home/dot-config/mise/config.toml", CONFIG)
-        (self.home / ".config").mkdir()
-        (self.home / ".config/mise").symlink_to(self.checkout / "home/dot-config/mise")
+        shutil.copytree(self.checkout / "home/dot-config/mise", self.home / ".config/mise")
         self.source("app.toml", 'model = "ours"\n')
         self.source("home/dot-one", "one\n")
         self.source("home/dot-two", "two\n")
@@ -143,6 +141,14 @@ class DotApply(unittest.TestCase):
         self.assertIn("link differs", self.answer("y", "n"))
         self.assertEqual(self.asked, 2)
         self.assertEqual((os.readlink(self.home / ".link"), self.read(".two")), ("two", "mine too\n"))
+
+    def test_a_mistake_in_the_mise_files_deploys_nothing(self):
+        self.source("home/dot-config/mise/config.toml", CONFIG + "mistake = [\n")
+        self.source("home/dot-config/new", "new\n")
+        self.answer()
+        self.assertEqual(self.status, 1)
+        self.assertEqual(self.read(".config/mise/config.toml"), CONFIG)
+        self.assertFalse((self.home / ".config/new").exists())
 
     def test_a_worktree_deploys_its_own_files(self):
         worktree = self.home / "worktree"

@@ -82,11 +82,6 @@ owner_language = "Русский"
 proxy_host = "https://p01--cpa--vyz4vtzxq2zw.code.run"
 proxy_url = "https://p01--cpa--vyz4vtzxq2zw.code.run/v1"
 
-# A shell opened during a bootstrap starts the daemons of this folder. So all files are in place before the packages,
-# which take minutes. The bootstrap itself deploys what needs a tool it installs.
-[bootstrap.hooks.pre-packages]
-run = "{{ mise_bin }} dot apply --yes"
-
 # Private folders are made before the files. An entry with `permissions` alone does not do it: mise skips the folder
 # when the same run creates it, and inside a group such an entry would take the whole folder out of the group.
 [bootstrap.hooks.pre-dotfiles]
@@ -102,7 +97,6 @@ run = "install -d -m 700 ~/.ssh ~/.t3/userdata ~/.t3/userdata/secrets"
 [dotfile_groups.home]
 mode = "copy"
 dot_prefix = true
-exclude = ["/dot-config/mise"] # ~/.config/mise is a link to it
 
 [dotfile_groups.home.entries]
 # Files an application writes too: mise sets the keys of the source and leaves the rest.

@@ -107,11 +107,10 @@ def add_modes(changes, checkout, targets=()):
 class Mise:
     command = ["mise", "dot"]
 
-    def __init__(self, worktree):
-        self.env = os.environ.copy()
-        if worktree:  # the configs and the files of that worktree, in place of ~/.dotfiles
-            self.env |= {"MISE_CONFIG_DIR": f"{worktree}/home/dot-config/mise", "MISE_DOTFILES_ROOT": worktree,
-                         "MISE_TRUSTED_CONFIG_PATHS": worktree}
+    def __init__(self, checkout):
+        # mise reads its configs from the checkout: with a mistake in them it stops here, before it deploys them.
+        self.env = os.environ | {"MISE_CONFIG_DIR": f"{checkout}/home/dot-config/mise", "MISE_DOTFILES_ROOT": checkout,
+                                 "MISE_TRUSTED_CONFIG_PATHS": checkout}
 
     def read(self, *arguments):
         result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=subprocess.PIPE)
@@ -148,15 +147,16 @@ def take(change, mise):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-C", dest="worktree", type=os.path.abspath, help="deploy this worktree of ~/.dotfiles")
+    parser.add_argument("-C", dest="checkout", type=os.path.abspath, default=f"{HOME}/.dotfiles",
+                        help="a worktree to deploy in place of ~/.dotfiles")
     parser.add_argument("target", nargs="*", help="only these files or folders")
     options = parser.parse_args()
     if not sys.stdin.isatty():
         print("dotfiles-apply asks questions and needs a terminal; a script calls `mise dot apply --yes`", file=sys.stderr)
         return 2
-    mise = Mise(options.worktree)
+    mise = Mise(options.checkout)
     changes = parse(mise.read("diff", *options.target))
-    add_modes(changes, options.worktree or f"{HOME}/.dotfiles", options.target)
+    add_modes(changes, options.checkout, options.target)
     chosen, skipped, everything = [], 0, False
     for change in changes:
         bit_alone = change.executable is not None and len(change.lines) == 1

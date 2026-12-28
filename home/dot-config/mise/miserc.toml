@@ -1,8 +1,8 @@
 auto_env = true
 
-# ~/.config/mise is a link to this folder. With the cwd under home/dot-config of
-# the checkout or a worktree, mise also matches it as a project's
-# `mise/config.toml`, and the shell hook registers a second copy of every daemon.
+# The source of these files, in the checkout and in any worktree: with the cwd
+# under home/dot-config, mise matches it as a project's `mise/config.toml`, and
+# the shell hook registers a second copy of every daemon.
 ignored_config_paths = ["/**/home/dot-config/mise/**"]
 
 {% if get_env(name="RUNNER_VERSION", default="__UNSET__") == "__UNSET__" and os() == "linux" %}

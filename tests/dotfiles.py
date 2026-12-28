@@ -19,12 +19,11 @@ proxy_url = "https://example.invalid/v1"
 class Dotfiles:
     def __init__(self, home):
         self.home, checkout = home, home / ".dotfiles"
-        for folder in ("home", "linux", "macos", "merge", "parts"):
+        for folder in ("home", "linux", "macos", "merge"):
             shutil.copytree(REPOSITORY / folder, checkout / folder, symlinks=True)
-        config = checkout / "home/dot-config/mise"
+        config = home / ".config/mise"
+        shutil.copytree(checkout / "home/dot-config/mise", config)
         (config / "config.local.toml").write_text(MACHINE)
-        (home / ".config").mkdir(exist_ok=True)
-        (home / ".config/mise").symlink_to(config)
         # As in CI: without the daemons of the container.
         self.env = {"HOME": str(home), "PATH": os.environ["PATH"], "RUNNER_VERSION": "1"}
 

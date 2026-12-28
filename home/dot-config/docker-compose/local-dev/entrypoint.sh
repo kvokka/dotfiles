@@ -2,10 +2,11 @@
 
 # $HOME is the `home` volume and outlives the container; the root filesystem is
 # new in every container and has none of what a bootstrap puts outside $HOME (apt
-# packages, accounts, /etc files). So the console bootstraps once per container,
-# on a new volume and on an old one alike, and marks it outside the volume. The
-# other services share the volume and need no system packages: they wait for the
-# console (docker-compose.yml) and leave DOTFILES_BOOTSTRAP_CONTAINER unset.
+# packages, accounts, /etc files). So the console bootstraps once per container and
+# marks it outside the volume. On an old volume it leaves the dotfiles alone: the
+# checkout may be in the middle of an edit, and that must not reach a home that
+# works. The other services share the volume and need no system packages: they wait
+# for the console (docker-compose.yml) and leave DOTFILES_BOOTSTRAP_CONTAINER unset.
 bootstrapped=/var/lib/dotfiles-bootstrapped
 
 # A command of an agent and a terminal each run in a cgroup of their own under
@@ -33,10 +34,16 @@ if grep -q '^cgroup /sys/fs/cgroup cgroup2 rw' /proc/mounts; then
 fi
 
 if [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
-  mkdir -p "$HOME/.config"
-  [ -e "$HOME/.config/mise" ] || ln -s "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
+  keep=
+  if [ -e "$HOME/.config/mise" ]; then
+    keep="--skip dotfiles"
+  else
+    mkdir -p "$HOME/.config"
+    cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
+  fi
+  # shellcheck disable=SC2086 # an option and its value, or nothing
   curl -fsSL https://mise.run | sh &&
-    "$HOME/.local/bin/mise" bootstrap --yes &&
+    "$HOME/.local/bin/mise" bootstrap --yes $keep &&
     sudo touch "$bootstrapped"
 fi
 

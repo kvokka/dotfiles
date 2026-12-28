@@ -146,7 +146,7 @@ work alone; the workflows run on them.
 
 ### Subagents
 
-Edit each role's instructions once in `parts/` of the dotfiles. The templates in
+Edit each role's instructions once in `home/dot-config/mise/parts/` of the dotfiles. The templates in
 `claude-coder/plugin/agents/` and `codex-coder/agents/` select the model and provider settings.
 Keep the `opus` and `sonnet` aliases in Claude Code profiles and subagents so Claude Code
 chooses the release. Pin a version there only if the alias stops selecting the intended release.
