@@ -12,7 +12,9 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "home/dot-local/bin/dotfiles-apply"
-CONFIG = """[dotfile_groups.home]
+CONFIG = """[bootstrap.hooks.pre-dotfiles]
+run = "test ! -e ~/broken"
+[dotfile_groups.home]
 mode = "copy"
 dot_prefix = true
 [dotfile_groups.home.entries]
@@ -102,6 +104,12 @@ class DotApply(unittest.TestCase):
         self.assertIn("now on", self.read(".rendered"))
         self.assertEqual(self.read(".app.toml"), 'model = "newer"\nown = 1\n')
         self.assertEqual(json.loads(self.read(".app.json")), {"list": []})
+
+    def test_a_failed_hook_is_shown_with_its_command(self):
+        (self.home / "broken").touch()
+        self.source("home/dot-one", "newer\n")
+        self.assertIn("$ test ! -e ~/broken", self.answer())
+        self.assertEqual((self.read(".one"), self.status), ("one\n", 1))
 
     def test_a_skipped_edit_is_asked_about_again(self):
         (self.home / ".one").write_text("mine\n")
