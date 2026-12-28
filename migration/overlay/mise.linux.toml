@@ -1,0 +1,12 @@
+# What only Linux gets, on top of mise.toml.
+
+[bootstrap.hooks.pre-dotfiles]
+run = "install -d -m 700 ~/.gemini"
+
+[dotfile_groups.linux]
+mode = "copy"
+dot_prefix = true
+
+[dotfile_groups.linux.entries]
+"~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
+"~/.config/lesskey" = { mode = "template", remove_empty = true }

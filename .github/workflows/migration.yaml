@@ -1,0 +1,77 @@
+name: migration
+
+# The trial of the move from chezmoi to mise (migration/README.md). Another run: back to draft, then ready again.
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.7.1
+        with:
+          # chezmoi and Python as homedir/dot_config/mise pins them.
+          mise_toml: |
+            [tools]
+            chezmoi = "2.75"
+            python = "3.15"
+          cache: false
+          # The comparison runs the tools in a home of its own, where a shim finds no version.
+          add_shims_to_path: false
+      - name: Compare what chezmoi and mise deploy
+        run: python3 -B migration/compare.py
+      - name: Exercise dotfiles-apply in a terminal
+        if: ${{ !cancelled() }}
+        run: python3 -B tests/test_dotfiles_apply.py
+
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            container: mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04
+            skip: ""
+          # The App Store needs an account, and the casks are tens of gigabytes: the packages are only planned.
+          - os: macos-latest
+            container: ""
+            skip: --skip packages
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 45
+    env:
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Set up an empty machine
+        run: sh migration/install.sh ${{ matrix.skip }}
+      - name: Plan the packages
+        if: matrix.skip != ''
+        run: ~/.local/bin/mise -C ~/.dotfiles bootstrap packages apply --dry-run
+      - name: Everything is in place
+        run: ~/.local/bin/mise -C ~/.dotfiles dot status --missing
+      - name: The shell starts with its plugins
+        run: |
+          for name in _zsh_autosuggest_start _zsh_highlight; do
+            zsh -ic "whence -w $name" | grep "$name: function"
+          done
+      - name: A second bootstrap changes nothing
+        run: |
+          ~/.local/bin/mise -C ~/.dotfiles bootstrap --yes --skip packages | tee "$RUNNER_TEMP/second"
+          grep -q 'files: all files are applied' "$RUNNER_TEMP/second"
+      - name: The daemon that updates oh-my-zsh does its work
+        run: ~/.local/bin/mise bootstrap repos update --yes --skip-dirty

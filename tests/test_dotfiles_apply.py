@@ -1,0 +1,140 @@
+"""Run dotfiles-apply with the real mise in a terminal, on a home and a checkout of its own."""
+
+import os
+import pty
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "migration/overlay/home/dot-local/bin/dotfiles-apply"
+CONFIG = """[settings]
+dotfiles.root = "{{ config_root }}"
+[dotfile_groups.home]
+mode = "copy"
+dot_prefix = true
+[dotfile_groups.home.entries]
+"~/.rendered" = { mode = "template" }
+"~/.t3/userdata/secrets/key" = { mode = "copy", permissions = "0600" }
+"~/.app.toml/shared" = { source = "../app.toml", merge = true, prune = true }
+"""
+
+
+class DotApply(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.checkout = self.home / ".dotfiles"
+        tools = self.home / "tools"
+        tools.mkdir()
+        (tools / "mise").symlink_to(shutil.which("mise"))
+        (tools / "python3").symlink_to(shutil.which("python3"))
+        self.env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "dumb"}
+        self.source("mise.toml", CONFIG)
+        self.source("app.toml", 'model = "ours"\n')
+        self.source("home/dot-one", "one\n")
+        self.source("home/dot-two", "two\n")
+        self.source("home/dot-rendered.tera", "on {{ os() }}\n")
+        self.source("home/dot-t3/userdata/secrets/key", "made-up-new\n")
+        self.mise("trust", "--quiet", str(self.checkout / "mise.toml"))
+        self.mise("dot", "apply", "--yes")
+
+    def source(self, name, text):
+        file = self.checkout / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+
+    def mise(self, *command):
+        subprocess.run(["mise", "-C", self.checkout, *command], env=self.env, cwd=self.home, check=True,
+                       capture_output=True, timeout=20)
+
+    def read(self, name):
+        return (self.home / name).read_text()
+
+    def answer(self, *keys):
+        """Type one key at each question and return what the terminal showed."""
+        pid, terminal = pty.fork()
+        if pid == 0:
+            os.chdir(self.home)
+            os.execve(SCRIPT, [str(SCRIPT)], self.env)
+        shown, keys, deadline = "", list(keys), time.monotonic() + 18
+        while time.monotonic() < deadline:
+            if select.select([terminal], [], [], 0.2)[0]:
+                try:
+                    data = os.read(terminal, 65536)
+                except OSError:  # Linux reports the end of a terminal so
+                    data = b""
+                if not data:
+                    break
+                shown += data.decode(errors="replace")
+            if keys and shown.count("[q]uit ") > self.asked:
+                self.asked += 1
+                os.write(terminal, keys.pop(0).encode() + b"\n")
+        os.close(terminal)
+        self.status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        self.assertEqual(keys, [], shown)
+        return shown
+
+    asked = 0
+
+    def test_each_file_is_shown_and_decided_alone(self):
+        (self.home / ".one").write_text("mine\n")
+        (self.home / ".two").write_text("mine too\n")
+        shown = self.answer("n", "y")
+        self.assertIn("-mine", shown)
+        self.assertIn("+one", shown)
+        self.assertIn("edited by hand", shown)
+        self.assertEqual((self.read(".one"), self.read(".two"), self.status), ("mine\n", "two\n", 0))
+
+    def test_an_edit_is_taken_into_the_repository(self):
+        (self.home / ".one").write_text("mine\n")
+        self.source("home/dot-two", "newer\n")
+        self.answer("t", "n")
+        self.assertEqual(self.read(".dotfiles/home/dot-one"), "mine\n")
+        self.assertEqual(self.read(".dotfiles/home/dot-two"), "newer\n")
+        self.assertEqual(self.read(".one"), "mine\n")
+
+    def test_a_rendered_file_is_not_taken_over_its_template(self):
+        (self.home / ".rendered").write_text("mine\n")
+        self.assertIn("by hand", self.answer("t", "n"))
+        self.assertEqual(self.read(".dotfiles/home/dot-rendered.tera"), "on {{ os() }}\n")
+        self.assertEqual(self.read(".rendered"), "mine\n")
+
+    def test_a_secret_is_not_shown(self):
+        (self.home / ".t3/userdata/secrets/key").write_text("made-up-old\n")
+        shown = self.answer("y")
+        self.assertNotIn("made-up", shown)
+        self.assertEqual(self.read(".t3/userdata/secrets/key"), "made-up-new\n")
+
+    def test_a_merged_file_keeps_what_the_application_wrote(self):
+        (self.home / ".app.toml").write_text('model = "theirs"\nown = 1\n')
+        self.answer("y")
+        self.assertEqual(self.read(".app.toml"), 'model = "ours"\nown = 1\n')
+
+    def test_new_files_need_no_question_and_quitting_deploys_nothing(self):
+        self.source("home/dot-config/new", "new\n")
+        self.answer()
+        self.assertEqual(self.read(".config/new"), "new\n")
+        (self.home / ".one").write_text("mine\n")
+        (self.home / ".two").write_text("mine too\n")
+        self.asked = 0
+        self.answer("y", "q")
+        self.assertEqual((self.read(".one"), self.read(".two")), ("mine\n", "mine too\n"))
+
+    def test_text_that_looks_like_a_heading_stays_text(self):
+        (self.home / ".one").write_text("dotfile differs: ~/.fake\n  missing: ~/.fake\n-- x\n")
+        self.answer("n")
+        self.assertEqual(self.asked, 1)
+
+    def test_without_a_terminal_it_refuses(self):
+        (self.home / ".one").write_text("mine\n")
+        result = subprocess.run([SCRIPT], env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+        self.assertEqual((result.returncode, self.read(".one")), (2, "mine\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()

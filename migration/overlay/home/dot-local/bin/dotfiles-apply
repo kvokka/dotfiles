@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Deploy the dotfiles, asking about each file whose content would change: dotfiles-apply [-C CHECKOUT] [TARGET...]
+
+mise itself asks once for all files and shows no diff. New files are deployed without a question. Runs in a terminal;
+a script calls `mise dot apply --yes`. Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = str(Path.home())
+# mise prints the values of these in its diff.
+SECRET = ("~/.t3/userdata/secrets/", "~/Library/Application Support/com.pais.handy/")
+KEYS = "[y]es  [n]o  [t]ake my edit into the repository  [a]ll the rest  [q]uit"
+
+
+class Change:
+    def __init__(self, target, source=None):
+        self.target, self.source, self.lines, self.new = target, source, [], False
+
+    @property
+    def force(self):
+        return any("--force" in line or line.startswith("file type differs") for line in self.lines)
+
+
+def parse(text):
+    """The changes of `mise dot diff`. Its hunks are counted, so a line of a file is never read as a heading."""
+    changes, change, old, new = [], None, 0, 0
+
+    def start(target, source=None):
+        found = next((c for c in changes if c.target == target), None)
+        if not found:
+            found = Change(target, source)
+            changes.append(found)
+        found.source = found.source or source
+        return found
+
+    header = None
+    for line in text.splitlines():
+        if old > 0 or new > 0 or line.startswith("\\"):
+            change.lines.append(line)
+            old -= line[:1] in (" ", "-", "")
+            new -= line[:1] in (" ", "+", "")
+        elif hunk := re.match(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@", line):
+            old, new = (1 if count is None else int(count) for count in hunk.groups())
+            change.lines.append(line)
+        elif match := re.fullmatch(r"dotfile differs: (.*)", line):
+            header, change = match[1], None
+        elif match := re.fullmatch(r"edit differs: (.*) \((\w+:.*)\)", line):
+            header, change = match[1], start(match[1], match[2])
+        elif match := re.fullmatch(r"  content differs: (.*) -> (~?/.*)", line):
+            change = start(match[2], match[1])
+        elif match := re.fullmatch(r"  missing: (~?/.*?)(?: \(symlink to .*\))?", line):
+            change = start(match[1])
+            change.new = True
+        elif match := re.fullmatch(r"  current: (.*) missing", line):
+            change = start(match[1])
+            change.new = True
+        elif match := re.fullmatch(r"  (file type differs: (~?/.*?) is .*)", line):
+            change = start(match[2])
+            change.lines.append(match[1])
+        elif line.startswith(("--- ", "+++ ", "  desired directory contents: ")) or not line.strip():
+            continue
+        elif line.startswith("  ") and header:
+            change = change or start(header)
+            change.lines.append(line.strip())
+    return changes
+
+
+class Mise:
+    def __init__(self, checkout):
+        self.command = ["mise", "-C", checkout, "dot"]
+
+    def read(self, *arguments):
+        result = subprocess.run([*self.command, *arguments], text=True, stdout=subprocess.PIPE)
+        if result.returncode:
+            sys.exit(1)
+        return result.stdout
+
+    def run(self, *arguments):
+        return subprocess.run([*self.command, *arguments]).returncode == 0
+
+
+def path(target):
+    return HOME + target[1:] if target.startswith("~") else target
+
+
+def show(change, mise):
+    edited = "edited since mise last wrote" in mise.read("apply", "--dry-run", path(change.target))
+    print(f"\n\033[1m{change.target}\033[0m" + ("  (edited by hand)" if edited else ""))
+    if change.target.startswith(SECRET):
+        print("  its content holds a secret and is not shown")
+        return
+    for line in change.lines:
+        color = {"-": "31", "+": "32", "@": "36"}.get(line[:1])
+        print(f"\033[{color}m{line}\033[0m" if color else line)
+
+
+def take(change, mise):
+    """A copied file goes back whole. What mise renders or merges has no single place to go back to."""
+    if change.source and not re.search(r"\.tera$|^\w+:", change.source):
+        return mise.run("add", "--yes", path(change.target))
+    print(f"  mise builds this file: put the edit into its source by hand ({change.source or 'its entry in mise.toml'})")
+    return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("-C", dest="checkout", default=f"{HOME}/.dotfiles", help="default: ~/.dotfiles")
+    parser.add_argument("target", nargs="*", help="only these files or folders")
+    options = parser.parse_args()
+    if not sys.stdin.isatty():
+        print("dotfiles-apply asks questions and needs a terminal; a script calls `mise dot apply --yes`", file=sys.stderr)
+        return 2
+    mise = Mise(options.checkout)
+    changes = parse(mise.read("diff", *options.target))
+    chosen, skipped, everything = [], 0, False
+    for change in changes:
+        if change.new or everything:
+            chosen.append(change)
+            continue
+        show(change, mise)
+        while True:
+            try:
+                answer = input(f"{KEYS} ").strip().lower()
+            except EOFError:
+                answer = "q"
+            if answer == "q":
+                print("nothing was deployed")
+                return 0
+            if answer == "t" and take(change, mise):
+                break
+            if answer == "n":
+                skipped += 1
+                break
+            if answer in ("y", "a"):
+                chosen.append(change)
+                everything = answer == "a"
+                break
+    done = True
+    for force in (False, True):
+        targets = [path(change.target) for change in chosen if change.force is force]
+        if targets:
+            done = mise.run("apply", "--yes", *(["--force"] if force else []), *targets) and done
+    print(f"{len(chosen)} deployed, {skipped} left as they are" if done else "mise did not deploy everything, see above")
+    return 0 if done else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -94,6 +94,12 @@ repos:
         entry: python3 tests/test_local_dev.py
         files: ^(homedir/dot_config/(zshrc\.d/executable_100-aliases\.zsh|docker-compose/local-dev/docker-compose\.yml)|tests/test_local_dev\.py)$
         pass_filenames: false
+      - id: dotfiles-apply
+        name: check that dotfiles-apply asks about each file
+        language: system
+        entry: python3 -B tests/test_dotfiles_apply.py
+        files: ^(migration/overlay/home/dot-local/bin/dotfiles-apply|tests/test_dotfiles_apply\.py)$
+        pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
         language: system

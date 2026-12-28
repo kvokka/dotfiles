@@ -1,0 +1,74 @@
+{# T3 rewrites this file with every change in its settings. The keys here are pinned; the rest stays as T3 wrote it.
+
+   T3 keeps a secret field in a file of userdata/secrets and writes only a mask here; it reads the file only while the
+   field holds the mask. So the mask is pinned when fnox has the key.
+
+   T3 expands "~" in the --settings of launchArgs, which it reads itself, but passes --plugin-dir to Claude as it is. -#}
+{% set file = env.HOME ~ "/.t3/userdata/settings.json" -%}
+{% if file is file %}{% set current = read_json(path=file) %}{% else %}{% set current = {} %}{% endif -%}
+{% set codex_hidden = ["gpt-5.5", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-astra"] -%}
+{% set codex_order = ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"] -%}
+{% set claude_hidden = ["claude-haiku-4-5", "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-5-5", "claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5", "claude-opus-5-5", "claude-fable-5", "claude-fable-5-1", "claude-fable-5-2"] -%}
+{% set claude_order = ["claude-opus-5-6", "claude-sonnet-5-6"] -%}
+{% set api_key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null 2>/dev/null || true") -%}
+{% set management_key = exec(command="fnox get MY_CLI_PROXY_MANAGEMENT_PASSWORD </dev/null 2>/dev/null || true") -%}
+{
+  "favorites": [{"provider": "claudeAgent", "model": "claude-opus-5-6"}],
+  "providerModelPreferences": {
+{%- for id in ["codex", "codex-coder", "claudeAgent", "claude-coder"] %}
+{%- if id is starting_with(pat="codex") %}{% set hidden = codex_hidden %}{% set order = codex_order %}{% set shown = [] %}
+{%- else %}{% set hidden = claude_hidden %}{% set order = claude_order %}{% set shown = claude_order %}{% endif %}
+{#- A model hidden in T3 stays hidden, except the Claude releases selected above. #}
+{%- set all = current?.providerModelPreferences | default(value={}) %}{% set mine = all[id] | default(value={}) %}
+{%- set added = [m for m in mine.hiddenModels | default(value=[]) if m not in hidden and m not in shown] %}
+    "{{ id }}": {"hiddenModels": {{ [...hidden, ...added] | json_encode }}, "modelOrder": {{ order | json_encode }}}{% if not loop.last %},{% endif %}
+{%- endfor %}
+  },
+  "storageCleanup": {"worktreeOnMerge": true, "worktreeOnDelete": true},
+  "defaultModelSelection": {
+    "instanceId": "codex",
+    "model": "gpt-6.3-astra",
+    "options": [
+      {"id": "reasoningEffort", "value": "high"},
+      {"id": "serviceTier", "value": "default"},
+      {"id": "cyberAccessProgram", "value": "standard"}
+    ]
+  },
+  "idleCompaction": "off",
+  "defaultAutoPull": true,
+  "workflowsEnabled": true,
+  "defaultThreadEnvMode": "worktree",
+  "addProjectBaseDirectory": "~/proj/work",
+  "providerInstances": {
+    "codex": {"driver": "codex", "config": {"binaryPath": "~/.local/bin/codex-trusted"}},
+    "claude-coder": {
+      "driver": "claudeAgent",
+      "displayName": "Claude coder",
+      "usageAccess": "allowed",
+      "config": {"launchArgs": "--settings ~/.t3/claude-coder/settings.json --plugin-dir {{ env.HOME }}/.t3/claude-coder/plugin"}
+    },
+    "codex-coder": {
+      "driver": "codex",
+      "displayName": "Codex coder",
+      "usageAccess": "allowed",
+      "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/codex-trusted"},
+      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd"}]
+    }
+  },
+  "textGenerators": {
+    "custom": {
+      "kind": "openaiCompatible",
+      "label": "my",
+      "baseUrl": "{{ vars.proxy_url }}"{% if api_key %},
+      "apiKey": "••••••"{% endif %}
+    }
+  },
+  "usageLimitSources": {
+    "cliproxy": {
+      "kind": "cliproxy",
+      "url": "{{ vars.proxy_host }}",
+      "enabled": true{% if management_key %},
+      "managementKey": "••••••"{% endif %}
+    }
+  }
+}

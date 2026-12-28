@@ -1,0 +1,5 @@
+{# The managementKey of the usage limit source "cliproxy"; T3 names the file after it, base64url. Without the key in fnox the
+   one entered in T3 stays. -#}
+{% set file = env.HOME ~ "/.t3/userdata/secrets/usage-limit-source-Y2xpcHJveHk.bin" -%}
+{% set key = exec(command="fnox get MY_CLI_PROXY_MANAGEMENT_PASSWORD </dev/null 2>/dev/null || true") -%}
+{% if key %}{{ key }}{% elif file is file %}{{ read_file(path=file) }}{% endif -%}
