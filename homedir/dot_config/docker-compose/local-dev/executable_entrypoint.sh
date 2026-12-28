@@ -43,7 +43,8 @@ if [ ! -f "$HOME/.local/.dotfiles-applied" ]; then
     touch "$HOME/.local/.dotfiles-applied" &&
     sudo touch "$bootstrapped"
 elif [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
-  "$HOME/.local/bin/mise" bootstrap --yes && sudo touch "$bootstrapped"
+  # The tasks of the bootstrap call mise by its name.
+  PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/mise" bootstrap --yes && sudo touch "$bootstrapped"
 fi
 
 # # Use this block for mitmproxy, #mitmproxy
