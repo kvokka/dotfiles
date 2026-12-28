@@ -9,9 +9,9 @@ run = '[ "$(getent passwd root | cut -d: -f7)" = /usr/bin/zsh ] || sudo usermod 
 [bootstrap.repos]
 "~/.t3/workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
 
-# The one package they import. `--no-save` keeps the clone clean: a bootstrap stops at one with a file of its own.
+# They install what belongs to them, their skills included, with the npm of the Node they pin.
 [bootstrap.hooks.post-tools]
-run = "mise exec -- bun install --cwd ~/.t3/workflows/workflows --production --ignore-scripts --no-save"
+run = "mise -C ~/.t3/workflows exec node -- ./install.sh"
 
 [bootstrap.groups.docker]
 system = true

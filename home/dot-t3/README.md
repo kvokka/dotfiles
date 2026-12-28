@@ -33,13 +33,11 @@ itself. This file describes the server, the coder profiles and the manual steps.
 `review-loop`, `epic` and `program` come from [kvokka/t3-workflows](https://github.com/kvokka/t3-workflows). They run on
 Linux alone, so only the container has them. Its `docs/` describe them, and this part says what the dotfiles add.
 
-- **The clone** is `~/.t3/workflows`, where T3 looks for workflows. A bootstrap clones it like oh-my-zsh and installs the
-  one package it needs. Development happens in another clone, `~/proj/work/t3-workflows`, on which nothing here depends.
+- **The clone** is `~/.t3/workflows`, where T3 looks for workflows. A bootstrap clones it like oh-my-zsh and runs its
+  `install.sh`, which installs the package it needs and the skills `epic` and `review-loop`. The owner decided that this is
+  the part of that repository and not of the dotfiles. Development happens in another clone, `~/proj/work/t3-workflows`, on which nothing here depends.
 - **The settings** are `~/.config/t3-workflows/settings.toml`: the coder profiles, the owner's language and the key that
   signs. No repository takes `/t3` commands on its issues now; the file says how to connect one.
-- **The skills** `epic` and `review-loop` and the webhooks of GitHub are set up as
-  [that repository says](https://github.com/kvokka/t3-workflows/blob/main/docs/clients.md#give-your-agents-the-skills).
-  The owner decided that this is its part and not the dotfiles'.
 - **The hook `read-only.mjs`** in `codex-coder/config.toml` keeps a Codex session that only reads from writing.
 
 Nothing updates the clone by itself. For a new version, wait until no run is unfinished: a run ends when its version is
@@ -48,7 +46,7 @@ gone.
 ```sh
 for state in running waiting paused; do t3 workflow list --status "$state"; done
 git -C ~/.t3/workflows pull --ff-only
-bun install --cwd ~/.t3/workflows/workflows --production --ignore-scripts --no-save
+mise -C ~/.t3/workflows exec node -- ./install.sh
 pitchfork restart t3
 ```
 
