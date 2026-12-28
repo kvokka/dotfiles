@@ -55,6 +55,37 @@ class LocalDev(unittest.TestCase):
             self.assertNotEqual(ended.returncode, 0, name)
             self.assertEqual(ended.stdout, "", name)
 
+    def dce(self, setting_up, bootstrapped):
+        """dce on a container in the given state, played by docker-compose."""
+        (self.home / "bin/docker-compose").write_text(f"""#!/bin/sh
+shift 2
+case "$*" in
+  *"while pgrep"*) sleep 0.5; echo waited ;;
+  *pgrep*) exit {0 if setting_up else 1} ;;
+  *"test -f"*) exit {0 if bootstrapped else 1} ;;
+  logs*) echo $$ > "$HOME/logs.pid"; echo "installing"; exec sleep 60 ;;
+  *) echo "$*" ;;
+esac
+""")
+        return self.zsh("dce")
+
+    def test_dce_opens_a_ready_container_at_once(self):
+        ended = self.dce(setting_up=False, bootstrapped=True)
+        self.assertEqual((ended.stdout, ended.stderr), ("exec -it console zsh\n", ""))
+
+    def test_dce_shows_the_log_until_the_container_is_set_up(self):
+        ended = self.dce(setting_up=True, bootstrapped=True)
+        self.assertEqual(ended.stdout, "installing\nwaited\nexec -it console zsh\n")
+        self.assertIn("still being set up", ended.stderr)
+        self.assertNotIn("did not finish", ended.stderr)
+        with self.assertRaises(ProcessLookupError):  # the log is followed no longer
+            os.kill(int((self.home / "logs.pid").read_text()), 0)
+
+    def test_dce_says_that_the_bootstrap_failed_and_opens_the_shell(self):
+        ended = self.dce(setting_up=False, bootstrapped=False)
+        self.assertEqual(ended.stdout, "exec -it console zsh\n")
+        self.assertIn("did not finish", ended.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

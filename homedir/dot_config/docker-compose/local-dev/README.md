@@ -19,6 +19,10 @@ packages, accounts and `/etc` files it lost: the marker
 `DOTFILES_BOOTSTRAP_CONTAINER`; `dcr` turns it off for its throwaway
 container.
 
+`dcup` returns before that work is done. `dce` waits for it and shows its log,
+then opens the shell. If the bootstrap failed, `dce` says so and opens the shell
+all the same.
+
 ## Several environments
 
 An environment is a container with volumes of its own, chosen by its name. The

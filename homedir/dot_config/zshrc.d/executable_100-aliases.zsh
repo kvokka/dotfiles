@@ -57,4 +57,24 @@ alias dcps='dc ps --format "table {{.Name}}\t{{.State}}\t{{.Ports}}"'
 # Interactive shell aliases (both variants are useful)
 # dcr's throwaway container skips the console's bootstrap (entrypoint.sh)
 alias dcr='dc run --rm -it -e DOTFILES_BOOTSTRAP_CONTAINER=false console zsh'
-alias dce='dc exec -it console zsh'
+
+# A shell in the console. While the container still sets itself up (entrypoint.sh, a child of PID 1 until it is done),
+# dce follows its log first: a second `mise bootstrap` by hand would run beside the first. Ctrl-C stops the waiting alone.
+dce() {
+    setopt local_options no_monitor
+    local setup='pgrep -P 1 -f /entrypoint.sh >/dev/null' logs
+    if dc exec -T console sh -c "$setup"; then
+        echo "dce: the container is still being set up, the shell opens after that. Its log:" >&2
+        dc logs -f --no-log-prefix --tail=100 console &
+        logs=$!
+        {
+            dc exec -T console sh -c "while $setup; do sleep 1; done" || return
+        } always {
+            pkill -P $logs
+            kill $logs 2>/dev/null
+        }
+    fi
+    dc exec -T console test -f /var/lib/dotfiles-bootstrapped ||
+        echo "dce: the bootstrap did not finish, see \`dcl console\`. \`dc restart console\` tries again." >&2
+    dc exec -it console zsh "$@"
+}
