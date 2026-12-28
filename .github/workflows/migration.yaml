@@ -62,12 +62,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Set up an empty machine
-        run: sh migration/install.sh ${{ matrix.skip }}
+        run: |
+          sh migration/install.sh ${{ matrix.skip }}
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH" # as in the shell of the dotfiles
       - name: Plan the packages
         if: matrix.skip != ''
-        run: ~/.local/bin/mise -C ~/.dotfiles bootstrap packages apply --dry-run
+        run: mise -C ~/.dotfiles bootstrap packages apply --dry-run
       - name: Everything is in place
-        run: ~/.local/bin/mise -C ~/.dotfiles dot status --missing
+        run: mise -C ~/.dotfiles dot status --missing
       - name: The shell starts with its plugins
         run: |
           for name in _zsh_autosuggest_start _zsh_highlight; do
@@ -76,11 +78,11 @@ jobs:
       - name: A second bootstrap changes nothing
         shell: bash # stops at a failed bootstrap, which `tee` would hide
         run: |
-          ~/.local/bin/mise -C ~/.dotfiles bootstrap --yes --skip packages 2>&1 | tee "$RUNNER_TEMP/second"
+          mise -C ~/.dotfiles bootstrap --yes --skip packages 2>&1 | tee "$RUNNER_TEMP/second"
           grep 'files: all files are applied' "$RUNNER_TEMP/second"
       - name: The command of the daemon updates oh-my-zsh
         if: runner.os == 'Linux'
-        run: ~/.local/bin/mise bootstrap repos update --yes --skip-dirty
+        run: mise bootstrap repos update --yes --skip-dirty
       - name: launchd updates oh-my-zsh
         if: runner.os == 'macOS'
         run: |
