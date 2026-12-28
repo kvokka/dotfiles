@@ -8,13 +8,14 @@ checkout the host does and clones nothing. It is mounted outside `~/.local` on p
 the parent directories of a nested bind mount inside the `home` volume as
 root, which would break mise writing to `~/.local/bin` and `~/.local/share`.
 
-The `home` volume outlives the container, the root filesystem does not. A
-fresh volume gets a `mise bootstrap`, the dotfiles included. A new `console` container on an existing volume
-(`dcupb`, `up --force-recreate`) runs `mise bootstrap` once more for the apt
-packages, accounts and `/etc` files it lost: the marker
-`/var/lib/dotfiles-bootstrapped` lives in the container, so a restart or
-`dotfiles-apply` does not repeat it. The bootstrap overwrites dotfiles edited in the container. Only `console` sets
-`DOTFILES_BOOTSTRAP_CONTAINER`; `dcr` turns it off for its throwaway
+The `home` volume outlives the container, the root filesystem does not. So the
+`console` runs `mise bootstrap` once in each new container (`dcupb`,
+`up --force-recreate`), on a new volume and on an old one: it installs the apt
+packages, accounts and `/etc` files again and deploys the dotfiles, over edits
+made in the container. The marker `/var/lib/dotfiles-bootstrapped` lives in the
+container, so a restart does not repeat it. The services of the profiles wait for
+it. Only `console` sets `DOTFILES_BOOTSTRAP_CONTAINER`, since they share its
+volume and must not bootstrap beside it; `dcr` turns it off for its throwaway
 container.
 
 `dcup` returns before that work is done. `dce` waits for it and shows its log,

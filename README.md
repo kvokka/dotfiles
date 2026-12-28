@@ -9,8 +9,14 @@ curl -fsSL https://mise.run | sh
 ~/.local/bin/mise bootstrap --yes --from https://github.com/kvokka/dotfiles.git --from-dir ~/.dotfiles --config-dir home/dot-config/mise
 ```
 
-mise clones the repository, or uses the checkout that is there, links `~/.config/mise` into it and does the rest:
-packages, files, tools and system settings. `~/.config/mise` must not exist before.
+mise clones the repository, links `~/.config/mise` into it and does the rest: packages, files, tools and system settings.
+`~/.config/mise` must not exist before. With a checkout in `~/.dotfiles`, make the link yourself: `--from` accepts only
+the very address of its `origin`.
+
+```bash
+ln -s ~/.dotfiles/home/dot-config/mise ~/.config/mise
+~/.local/bin/mise bootstrap --yes
+```
 
 ## Daily use
 

@@ -98,6 +98,12 @@ repos:
         entry: python3 -B tests/test_dotfiles_apply.py
         files: ^(home/dot-local/bin/dotfiles-apply|tests/test_dotfiles_apply\.py)$
         pass_filenames: false
+      - id: entrypoint
+        name: check that a new container bootstraps once
+        language: system
+        entry: python3 -B tests/test_entrypoint.py
+        files: ^(home/dot-config/docker-compose/local-dev/entrypoint\.sh|tests/test_entrypoint\.py)$
+        pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines
         language: system
