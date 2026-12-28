@@ -32,6 +32,8 @@ and daemons are split the same way in `~/.config/mise`: `config.toml`, `config.l
   does not reach a machine that already has the file.
 - An entry with `permissions` alone does not reach a folder that the same run creates, and inside a group it takes the
   folder's files out of the group. A `pre-dotfiles` hook makes the private folders instead.
+- The daemons of mise are experimental, and only Linux turns them on. The update of oh-my-zsh runs under pitchfork there
+  and under launchd on macOS.
 - `mise dot diff` prints secrets. `dotfiles-apply` hides the files that hold them.
 - `mise dot add --changed` also copies old files over newer sources. `dotfiles-apply` takes back one file at a time.
 - `~/.oh-my-zsh` from chezmoi is not a Git clone, and a bootstrap stops at it. Move it away once per machine.

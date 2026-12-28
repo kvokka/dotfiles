@@ -74,8 +74,21 @@ jobs:
             zsh -ic "whence -w $name" | grep "$name: function"
           done
       - name: A second bootstrap changes nothing
+        shell: bash # stops at a failed bootstrap, which `tee` would hide
         run: |
-          ~/.local/bin/mise -C ~/.dotfiles bootstrap --yes --skip packages | tee "$RUNNER_TEMP/second"
-          grep -q 'files: all files are applied' "$RUNNER_TEMP/second"
-      - name: The daemon that updates oh-my-zsh does its work
+          ~/.local/bin/mise -C ~/.dotfiles bootstrap --yes --skip packages 2>&1 | tee "$RUNNER_TEMP/second"
+          grep 'files: all files are applied' "$RUNNER_TEMP/second"
+      - name: The command of the daemon updates oh-my-zsh
+        if: runner.os == 'Linux'
         run: ~/.local/bin/mise bootstrap repos update --yes --skip-dirty
+      - name: launchd updates oh-my-zsh
+        if: runner.os == 'macOS'
+        run: |
+          launchctl kickstart "gui/$(id -u)/dev.mise.dotfiles-repos" || launchctl kickstart "user/$(id -u)/dev.mise.dotfiles-repos"
+          log=~/Library/Logs/dotfiles-repos.log
+          for _ in $(seq 60); do
+            if grep 'repos: updated' "$log"; then exit 0; fi
+            sleep 1
+          done
+          cat "$log"
+          exit 1
