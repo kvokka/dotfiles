@@ -7,11 +7,11 @@ run = '[ "$(getent passwd root | cut -d: -f7)" = /usr/bin/zsh ] || sudo usermod 
 
 # The workflows of T3 (~/.t3/README.md, "The workflows"). `dotfiles-repos` leaves them out: the owner updates them.
 [bootstrap.repos]
-"~/.t3/workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
+"~/.local/share/t3-workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
 
-# They install what belongs to them, their skills included.
+# They install themselves where T3 looks for them, and their skills.
 [bootstrap.hooks.post-tools]
-run = "mise exec bun -- ~/.t3/workflows/install.sh"
+run = "mise exec bun -- ~/.local/share/t3-workflows/install.sh"
 
 [bootstrap.groups.docker]
 system = true
@@ -117,8 +117,6 @@ auto = ["start"]
 # MY_CLI_LLM_PROXY_API_KEY that Codex's `env_key` reads): the daemon misses the
 # shell's `fnox activate`, and t3 takes only PATH from a login shell. A secret
 # added to fnox reaches the agents after `pitchfork restart` of this daemon.
-# T3 looks for workflows in ~/.t3/workflows, and the repository cloned there
-# keeps them in a folder of its own, hence T3CODE_WORKFLOWS.
 # T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
 # Docker's seccomp profile refuses the user namespace the sandbox needs (the
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
@@ -143,7 +141,6 @@ export CLAUDE_CODE_SHELL_PREFIX={{ env.HOME }}/.config/docker-compose/local-dev/
 export ZDOTDIR={{ env.HOME }}/.t3/zsh
 export SESSION_HOLD_DIR={{ env.HOME }}/.local/state/disk-guard/sessions
 bun {{ env.HOME }}/.t3/identity.mjs restore
-export T3CODE_WORKFLOWS={{ env.HOME }}/.t3/workflows/workflows
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
 """
 dir = "~"

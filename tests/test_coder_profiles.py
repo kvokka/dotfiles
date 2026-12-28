@@ -223,7 +223,7 @@ enabled = false
             self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
         self.assertEqual(
             hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
-            {"trusted_hash": "sha256:911119fc366cae16585affbd0a46a4a359bcb8d7bba4012d5496278c7b899bff"},
+            {"trusted_hash": "sha256:b25b5d20d79e1465c5bbca7c5fa1bb4e0e41e18e18866565c1e3a15cbdabbc75"},
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
         claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
@@ -254,8 +254,6 @@ enabled = false
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
         self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
-
-        self.assertIn(f"export T3CODE_WORKFLOWS={self.home}/.t3/workflows/workflows", launch)
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")

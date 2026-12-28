@@ -1,4 +1,4 @@
-# The T3 workflows of ~/.t3/workflows on this machine. Its docs/settings.md lists the keys and the defaults.
+# The T3 workflows on this machine. docs/settings.md of kvokka/t3-workflows lists the keys and the defaults.
 [owner]
 # Only what the owner reads as an agent wrote it. Agents write English to each other.
 language = {{ vars.owner_language | json_encode }}
