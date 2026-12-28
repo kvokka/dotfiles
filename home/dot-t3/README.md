@@ -46,7 +46,7 @@ gone.
 ```sh
 for state in running waiting paused; do t3 workflow list --status "$state"; done
 git -C ~/.t3/workflows pull --ff-only
-mise -C ~/.t3/workflows exec node -- ./install.sh
+mise exec bun -- ~/.t3/workflows/install.sh
 pitchfork restart t3
 ```
 

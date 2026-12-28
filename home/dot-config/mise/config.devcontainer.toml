@@ -9,9 +9,9 @@ run = '[ "$(getent passwd root | cut -d: -f7)" = /usr/bin/zsh ] || sudo usermod 
 [bootstrap.repos]
 "~/.t3/workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
 
-# They install what belongs to them, their skills included, with the npm of the Node they pin.
+# They install what belongs to them, their skills included.
 [bootstrap.hooks.post-tools]
-run = "mise -C ~/.t3/workflows exec node -- ./install.sh"
+run = "mise exec bun -- ~/.t3/workflows/install.sh"
 
 [bootstrap.groups.docker]
 system = true
