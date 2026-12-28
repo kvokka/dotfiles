@@ -286,8 +286,8 @@ The owner chose mbx over a disk scanner that ran as root, because mbx also makes
 the builds faster. What else fills the disk is the work of
 [disk-guard](#a-disk-that-fills-up).
 
-The agent's `CARGO_HOME` is `~/.cargo/agent`. Its `registry`, `git` and both
-package locks link to the owner's. Cargo keeps separate binaries and usage
+The agent's `CARGO_HOME` is `~/.cargo/agent`. `cg-cmd` links its `registry`,
+`git` and both package locks to the owner's. Cargo keeps separate binaries and usage
 databases. A project can build, test and prepare a package inside nono.
 Run a project's publishing step outside nono with the owner's Cargo
 credentials. The sandbox has no access to the owner's credentials files

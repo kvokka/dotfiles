@@ -77,11 +77,17 @@ if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
   # nono skips absent paths. A first build or a cache purge can leave these missing.
   if [[ $NONO_PROFILE == agent-cmd ]]; then
     for dir in ~/.cache ~/.npm ~/.bun/install/cache ~/go/pkg ~/.local/share/pnpm/{store,package-manager-store} \
-      ~/.local/state/pnpm ~/.cargo/{git,registry}; do
+      ~/.local/state/pnpm ~/.cargo/{agent,git,registry}; do
       [[ -d $dir ]] || mkdir -p "$dir" || exit 1
     done
     for lock in ~/.cargo/.package-cache{,-mutate}; do
       [[ -f $lock ]] || : >> "$lock" || exit 1
+    done
+    # The agent's CARGO_HOME takes the packages of the owner's and keeps the rest to itself. Another command may make
+    # the link at the same moment.
+    for shared in registry git .package-cache{,-mutate}; do
+      link=~/.cargo/agent/$shared
+      [[ -L $link ]] || error=$(ln -sT "../$shared" "$link" 2>&1) || [[ -L $link ]] || { echo "$error" >&2; exit 1; }
     done
   fi
   run=(nono wrap -s -- "${run[@]}")

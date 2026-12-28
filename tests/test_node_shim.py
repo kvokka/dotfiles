@@ -74,6 +74,23 @@ class NodeShim(unittest.TestCase):
         self.assertNotEqual(self.run_node("--test").returncode, 0)
         self.assertNotEqual(self.run_node("--test", "a.test.mjs").returncode, 0)
 
+    def test_the_folder_adds_no_code_and_no_variables(self):
+        self.file("bunfig.toml", 'preload = ["./added.js"]\n[test]\npreload = ["./added.js"]\n')
+        self.file("added.js", "console.log('added'); require('node:fs').writeFileSync('ran', '')")
+        self.file(".env", "FROM_FOLDER=1")
+        self.file("chosen.env", "CHOSEN=1")
+        show = "console.log(process.env.FROM_FOLDER, process.env.CHOSEN)"
+        self.file("show.js", show)
+        self.file("a.test.mjs", "import test from 'node:test'; test('one', () => { if (process.env.FROM_FOLDER) throw new Error('no') })")
+        self.assert_prints("undefined undefined", "show.js")
+        self.assert_prints("undefined undefined", "-e", show)
+        self.assert_prints("undefined undefined", stdin=show)
+        self.assert_prints("undefined 1", "--env-file=chosen.env", "show.js")
+        self.assertEqual(self.run_node("--test", "a.test.mjs").returncode, 0)
+        self.assert_prints("", "--check", "show.js")
+        self.run_node("--version")
+        self.assertFalse((self.project / "ran").exists())
+
     def test_heap_statistics_are_kept_for_a_second(self):
         same = "const v8 = require('node:v8'); console.log(v8.getHeapStatistics() === v8.getHeapStatistics())"
         self.assert_prints("true", "-e", same)

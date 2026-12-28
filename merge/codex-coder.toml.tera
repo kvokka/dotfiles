@@ -120,7 +120,7 @@ matcher = "*"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
-command = 'node "$HOME/proj/work/t3-workflows/workflows/bin/read-only.mjs"'
+command = '"$HOME/.t3/workflows/bin/read-only.mjs"'
 timeout = 60
 {%- endif %}
 
@@ -144,7 +144,7 @@ trust_level = "trusted"
 trusted_hash = "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:pre_tool_use:1:0"]
-trusted_hash = "sha256:6b3a9adf36581cf55b86292b87c14366f79ed23bf9652bd56380fecbe1ff6489"
+trusted_hash = "sha256:b25b5d20d79e1465c5bbca7c5fa1bb4e0e41e18e18866565c1e3a15cbdabbc75"
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:session_start:0:0"]
 trusted_hash = "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"

@@ -223,7 +223,7 @@ enabled = false
             self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
         self.assertEqual(
             hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
-            {"trusted_hash": "sha256:6b3a9adf36581cf55b86292b87c14366f79ed23bf9652bd56380fecbe1ff6489"},
+            {"trusted_hash": "sha256:b25b5d20d79e1465c5bbca7c5fa1bb4e0e41e18e18866565c1e3a15cbdabbc75"},
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
         claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
@@ -234,6 +234,19 @@ enabled = false
             {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
+    def test_nothing_that_runs_here_lies_in_a_working_copy(self):
+        self.dotfiles.deploy()
+        files = [*(self.home / ".config/mise").glob("*.toml"), self.home / ".t3/codex-coder/config.toml",
+                 self.home / ".codex/config.toml"]
+        started = []
+        for config in (tomllib.loads(file.read_text()) for file in files if file.name != "miserc.toml"):
+            started += [json.dumps(config.get(part, {})) for part in ("daemons", "bootstrap", "tasks", "dotfile_groups")]
+            started += [json.dumps(config.get("hooks", {}).get(event, [])) for event in ("PreToolUse", "SessionStart")]
+        for path in (".claude/settings.json", ".t3/claude-coder/settings.json"):
+            started.append(json.dumps(json.loads(self.claude(path)).get("hooks", {})))
+        self.assertTrue(any(".t3/workflows" in text for text in started))
+        self.assertEqual([text for text in started if "/proj/" in text], [])
+
     def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
@@ -241,8 +254,6 @@ enabled = false
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
         self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
-
-        self.assertIn(f"export T3CODE_WORKFLOWS={self.home}/proj/work/t3-workflows/workflows", launch)
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")

@@ -7,6 +7,7 @@ This file holds the rules an agent must not miss and points to where the details
 - This is a dotfiles repo deployed with `mise dotfiles`, not an application package.
 - `home/` goes to every machine, `linux/` and `macos/` to one platform. [Where a file goes](README.md#where-a-file-goes) says how names, templates and merged files work. Edit these sources, not the deployed files under `$HOME`.
 - `home/dot-config/mise` is the one set of mise files: tools, packages, daemons and what is deployed where. It is deployed to `~/.config/mise` as a copy. Never add a second set, such as a `mise.toml` in the root, and never link `~/.config/mise` into the checkout: a mistake in the working tree would then break every shell, daemon and agent at once, on the host and in the container.
+- The repositories in `~/proj/work` are working copies. The owner's rule: the dotfiles do everything for the work there to run, and depend on none of it, nor do the T3 workflows. What a daemon, a hook, a link or a bootstrap needs from a repository gets a clone of its own in `[bootstrap.repos]`, at the default path of the tool that reads it, apart from where it is developed.
 - `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`.
 
 ## A Fault Stays Visible
@@ -32,7 +33,7 @@ This file holds the rules an agent must not miss and points to where the details
 - Do not run `mise bootstrap`, `mise dot apply` or `dotfiles-apply` casually: they install tools, deploy dotfiles, and mutate home state. `mise dot diff` prints secrets.
 - CI lives in `.github/workflows/ci.yaml`. Push CI runs only on `master` and the `full` tag and is path-filtered (feature branches run through `pull_request`); PR CI is not path-filtered.
 - Rely on the order of `mise bootstrap` and its hooks; write no script around it. A shell starts the daemons that `~/.config/mise` declares, so that folder arrives together with the files they read: deploy with `dotfiles-apply` before a bootstrap, and keep every deployed file out of a folder that a bootstrap clones. Post-tools setup (atuin) is the mise task `bootstrap`. An entry whose template runs a tool of `[tools]`, such as fnox, sets `requires_tools = true`. No check for the version of mise: an old one may fail.
-- Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
+- The owner's rule: everything in JavaScript or TypeScript uses Bun by default. Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
 - CI light mode passes `--skip packages,user,tools,task` to `mise bootstrap`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
 - CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
@@ -96,7 +97,7 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - `home/dot-t3/claude-coder/settings.json.tera` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
 - Edit the shared `writer`, `helper` and `docs-writing` instructions in `home/dot-config/mise/parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
-- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
+- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `kvokka/t3-workflows`: T3 runs the clone `~/.t3/workflows`, changes are made in `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
 ## Local Dev Compose
 

@@ -105,10 +105,10 @@ ForceSuppressed = 0
 run = "killall Dock 2>/dev/null || true"
 
 # launchd, because the daemons of mise are experimental and only Linux turns them on.
-# A clone somebody edited is skipped with a warning; without the flag it would stop the update of all of them.
+# A clone somebody edited is skipped with a warning.
 [bootstrap.macos.launchd.agents.dotfiles-repos]
 program = "~/.local/bin/mise"
-args = ["bootstrap", "repos", "update", "--yes", "--skip-dirty"]
+args = ["bootstrap", "repos", "update", "--yes", "--skip-dirty", "~/.oh-my-zsh"]
 start_interval = 14400
 environment = { PATH = "/usr/bin:/bin" }
 stdout_path = "~/Library/Logs/dotfiles-repos.log"

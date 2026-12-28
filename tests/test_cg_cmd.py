@@ -10,8 +10,6 @@ import time
 import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles
-
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "linux/dot-config/docker-compose/local-dev/cg-cmd"
 PROFILE = REPO / "linux/dot-config/nono/profiles/agent-cmd.json"
@@ -141,7 +139,6 @@ class CgCmd(unittest.TestCase):
         self.assertIn("Permission denied", self.run_in(script, f"echo x > '{sample}'").stderr)
 
     def test_agent_and_workflow_share_packages_but_keep_separate_installs(self):
-        Dotfiles(self.home).deploy(".cargo/agent")
         script = self.scripts["no tree"]
         protected = (".cargo/bin", ".rustup", "go/bin", ".local/share/pnpm/global", ".bun/bin", ".local/share/uv/python")
         for directory in protected:
@@ -171,6 +168,13 @@ class CgCmd(unittest.TestCase):
             result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
             self.assertIn("Permission denied", result.stderr, directory)
 
+    def test_first_commands_at_once_share_one_cargo_cache(self):
+        script = self.scripts["no tree"]
+        started = [subprocess.Popen([script, 'touch "$CARGO_HOME/registry/$$"'], cwd=self.project, env=self.env,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(16)]
+        self.assertEqual([(command.communicate(timeout=20)[0], command.returncode) for command in started], [("", 0)] * 16)
+        self.assertEqual(len(list((self.home / ".cargo/registry").iterdir())), 16)
+
     def test_mbx_config_is_open_to_a_build_and_cannot_be_changed(self):
         # mbx stops the build when it cannot read this file.
         config = self.home / ".config/mbx/config.toml"
@@ -179,6 +183,14 @@ class CgCmd(unittest.TestCase):
         script = self.scripts["no tree"]
         self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
         self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)
+
+    def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
+        program = self.home / ".t3/workflows/bin/sample.sh"
+        program.parent.mkdir(parents=True)
+        program.write_text("echo ran\n")
+        script = self.scripts["no tree"]
+        self.assertEqual(self.run_in(script, "sh ~/.t3/workflows/bin/sample.sh").stdout, "ran\n")
+        self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.t3/workflows/bin/sample.sh").stderr)
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"
