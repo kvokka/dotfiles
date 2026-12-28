@@ -18,13 +18,14 @@ OVERLAY = HERE / "overlay"
 
 # homedir/.chezmoiignore as folders: a target below one of these paths goes to that platform alone.
 LINUX = (
-    ".cargo", ".claude", ".config/docker-compose/local-dev/cg-cmd", ".config/docker-compose/local-dev/disk-guard",
+    ".agents/skills/epic", ".agents/skills/review-loop", ".cargo", ".claude", ".config/docker-compose/local-dev/cg-cmd", ".config/docker-compose/local-dev/disk-guard",
     ".config/docker-compose/local-dev/nono-denials", ".config/lesskey", ".config/mbx", ".config/nono", ".config/ru",
+    ".config/t3-workflows",
     ".config/zshrc.d/260-t3.zsh", ".config/zshrc.d/950-cg-cmd.zsh", ".gemini", ".t3/zsh",
 )
 MACOS = (".config/gh/hosts.yml", ".docker/config.json", ".orbstack", "Library")
 # Codex links to these from ~/.agents/skills on every platform.
-SHARED = tuple(f".claude/skills/{name}" for name in ("epic", "grilling", "project-bootstrap", "review-loop"))
+SHARED = tuple(f".claude/skills/{name}" for name in ("grilling", "project-bootstrap"))
 # What mise has no use for.
 DROPPED = (".oh-my-zsh/custom/completions/_chezmoi",)
 # Written by hand in the overlay.
@@ -63,6 +64,7 @@ TERA = [(re.compile(pattern, re.S), text) for pattern, text in (
     (r'\{\{ \.chezmoi\.workingTree \}\}', r"{{ env.HOME }}/.dotfiles"),
     (r'\{\{ \.chezmoi\.username \}\}', r"{{ vars.username }}"),
     (r'\{\{ \.(name|email|github_login|owner_language) \}\}', r"{{ vars.\1 }}"),
+    (r'\{\{ \.(owner_language) \| toJson \}\}', r"{{ vars.\1 | json_encode }}"),
     (r'\{\{ \$(\w+) \}\}', r"{{ \1 }}"),
 )]
 
@@ -111,14 +113,14 @@ def codex(text, target):
         ours = re.sub(r"\{\{- \$release :=.*?\{\{- end \}\}\n", "\n", ours, flags=re.S)
         ours = ours.replace("{{ $release | quote }}", '"{{ release }}"')
     projects = re.findall(r'"([^"]+)"', re.search(r"range list (.*?) \}\}\{\{ \$_ := set \$projects", tables)[1])
-    pinned = re.findall(r'"(pre_tool_use|session_start)" "(sha256:\w+)"', tables)
-    pinned = pinned or [("pre_tool_use", re.search(r'"(sha256:\w+)"', tables)[1])]
+    pinned = re.findall(r'"(\w+:\d+:\d+)" "(sha256:\w+)"', tables)
+    pinned = pinned or [("pre_tool_use:0:0", re.search(r'"(sha256:\w+)"', tables)[1])]
     text = head + tera(ours, target).rstrip("\n") + "\n\n# Codex adds its own entries to these tables.\n"
     for project in projects:
         text += f'[projects."{{{{ env.HOME }}}}/{project}"]\ntrust_level = "trusted"\n\n'
     text += "# The hash is of the declaration of the hook above alone: change both together (`hooks/list` of the app-server).\n"
     return text + "\n".join(
-        f'[hooks.state."{{{{ env.HOME }}}}/{target}:{event}:0:0"]\ntrusted_hash = "{digest}"\n' for event, digest in pinned)
+        f'[hooks.state."{{{{ env.HOME }}}}/{target}:{event}"]\ntrusted_hash = "{digest}"\n' for event, digest in pinned)
 
 
 def convert(out, checkout=HERE.parent):
