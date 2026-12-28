@@ -19,8 +19,14 @@ export PATH
 
 # An installed mise older than the `min_version` of a config file fails every
 # command that loads the config, `mise bootstrap` included. Only a self-update
-# gets past it, and it works before the config loads.
-mise ls >/dev/null 2>&1 || mise self-update --yes
+# gets past it, and it works before the config loads. It names the version,
+# because without one both the installer above and the update skip a release
+# that is too young.
+if ! refusal="$(NO_COLOR=1 mise ls 2>&1 >/dev/null)"; then
+  version="$(printf '%s\n' "$refusal" | sed -n 's/.*mise version \([0-9.]*\) is required.*/\1/p' | head -n 1)"
+  # shellcheck disable=SC2086 # no version, no argument
+  mise self-update --yes $version
+fi
 
 MISE_JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc)"
 export MISE_JOBS
