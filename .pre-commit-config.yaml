@@ -54,7 +54,7 @@ repos:
         name: check that cg-cmd confines a command with nono (Linux)
         language: system
         entry: python3 tests/test_cg_cmd.py
-        files: ^(linux/(dot-cargo/.*|dot-config/(docker-compose/local-dev/cg-cmd|nono/profiles/agent-cmd\.json|mbx/config\.toml))|tests/test_cg_cmd\.py)$
+        files: ^(linux/dot-config/(docker-compose/local-dev/cg-cmd|nono/profiles/agent-cmd\.json|mbx/config\.toml)|tests/test_cg_cmd\.py)$
         pass_filenames: false
       - id: disk-guard
         name: check what disk-guard removes, whom it holds and which command it kills (Linux)
