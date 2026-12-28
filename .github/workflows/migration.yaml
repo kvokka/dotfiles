@@ -22,8 +22,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Read the version of mise the configs require
+        id: mise
+        run: sed -n 's/^min_version = "\(.*\)"$/version=\1/p' migration/overlay/mise.toml >> "$GITHUB_OUTPUT"
       - uses: jdx/mise-action@v5.7.1
         with:
+          version: ${{ steps.mise.outputs.version }}
           # chezmoi and Python as homedir/dot_config/mise pins them.
           mise_toml: |
             [tools]

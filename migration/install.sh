@@ -12,7 +12,13 @@ fi
 
 PATH="$HOME/.local/bin:$PATH"
 export PATH
-[ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
+if [ ! -x "$HOME/.local/bin/mise" ]; then
+  # Without a version the installer skips a release younger than a day, and an older one refuses the configs.
+  MISE_VERSION="v$(sed -n 's/^min_version = "\(.*\)"$/\1/p' "$here/overlay/mise.toml")"
+  export MISE_VERSION
+  curl -fsSL https://mise.run | sh
+  unset MISE_VERSION
+fi
 
 mise exec python@3.15 -- python3 "$here/convert.py" "$checkout"
 for config in "$checkout"/mise*.toml; do

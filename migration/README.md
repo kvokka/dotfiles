@@ -25,6 +25,8 @@ and daemons are split the same way in `~/.config/mise`: `config.toml`, `config.l
 
 ## Known problems
 
+- The installer of mise skips a release younger than a day. After `min_version` is raised to a newer one, a new machine
+  needs `MISE_VERSION` with that version, which `install.sh` sets.
 - `dot-` at the start of a source's name becomes a dot, so no script can be named `dot-something`.
 - mise compares the content of a copied file, not its executable bit. A commit that only makes a script executable
   does not reach a machine that already has the file.
