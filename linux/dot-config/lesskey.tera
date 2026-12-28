@@ -1,0 +1,8 @@
+{# In a container whose checkout of the dotfiles is a bind mount of the host's, less rewrites delta's zed:// file links
+   from the container home to the host home. -#}
+{% set checkout = env.HOME ~ "/.dotfiles" -%}
+{% set mount = exec(command="awk -v dir='" ~ checkout ~ "' '$5 == dir { print $4; exit }' /proc/self/mountinfo") -%}
+{% if mount -%}
+#env
+LESSOPEN = |-sed "s|zed://file{{ env.HOME }}/|zed://file{{ mount | trim_end(pat="/.dotfiles") }}/|g" %s
+{% endif -%}

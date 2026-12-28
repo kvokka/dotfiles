@@ -1,0 +1,8 @@
+# ru (repo_updater), managed by the dotfiles. Repository lists: ~/.config/ru/repos.d/*.txt
+PROJECTS_DIR={{ env.HOME }}/proj/work
+LAYOUT=flat
+UPDATE_STRATEGY=ff-only
+AUTOSTASH=false
+PARALLEL=4
+TIMEOUT=30
+CHECK_UPDATES=false

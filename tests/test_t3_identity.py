@@ -1,4 +1,4 @@
-"""Run identity.mjs with the real fnox and chezmoi on a home of its own, a made-up identity and a throwaway key."""
+"""Run identity.mjs with the real fnox on a home of its own, a made-up identity and a throwaway key."""
 
 import json
 import os
@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "homedir/dot_t3/identity.mjs"
+SCRIPT = Path(__file__).resolve().parents[1] / "home/dot-t3/identity.mjs"
 SECRET = re.sub(r"^(?=\d)", "_", re.sub(r"[^A-Z0-9]", "_", socket.gethostname().upper()))
 ID = "00000000-0000-4000-8000-000000000001"
 LINK = {
@@ -31,16 +31,13 @@ class Identity(unittest.TestCase):
         self.key = self.home / "key"
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key], check=True, timeout=10)
         recipient = " ".join(self.key.with_suffix(".pub").read_text().split()[:2])
-        self.source = self.home / "source/dot_config/fnox/config.toml"
+        self.source = self.home / ".dotfiles/home/dot-config/fnox/config.toml"
         self.source.parent.mkdir(parents=True)
         self.source.write_text(
             'default_provider = "age_agent"\nif_missing = "ignore"\nenv = true\n[providers]\n'
             f'age_agent = {{ type = "age", recipients = ["{recipient}"] }}\n[secrets]\n'
             '[profiles.agent.secrets]\nOF_AN_AGENT = { default = "x" }\n'
         )
-        chezmoi = self.home / ".config/chezmoi/chezmoi.toml"
-        chezmoi.parent.mkdir(parents=True)
-        chezmoi.write_text(f'sourceDir = "{self.home}/source"\n')
         self.userdata = self.home / ".t3/userdata"
         self.apply()
 

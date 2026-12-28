@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "homedir/dot_config/docker-compose/local-dev/executable_nono-denials"
+SCRIPT = Path(__file__).resolve().parents[1] / "linux/dot-config/docker-compose/local-dev/nono-denials"
 # Two refusals whose lines arrive mixed, the line of a minute, and one of a process cg-cmd does not know.
 REPORT = """\
 D 1 41 4 999:1 python3

@@ -1,0 +1,18 @@
+# The Dock, in order. mise takes away an application pinned by hand, and stops the bootstrap when one of these is
+# missing, so each comes with macOS or stands among the packages.
+[bootstrap.settings.macos.dock]
+apps = [
+  "/Applications/Zed.app",
+  "/Applications/T3 Code (Beta).app",
+  "/Applications/Safari.app",
+  "/Applications/Telegram.app",
+  "/Applications/Ghostty.app",
+  "/Applications/Google Chrome.app",
+  "/Applications/Firefox.app",
+  "/System/Applications/TextEdit.app",
+  "/Applications/VeraCrypt.app",
+  "/Applications/Brave Browser.app",
+]
+
+[bootstrap.packages]
+"brew-cask:brave-browser" = "latest"

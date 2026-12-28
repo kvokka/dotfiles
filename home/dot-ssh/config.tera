@@ -1,0 +1,34 @@
+# Added by OrbStack: 'orb' SSH host for Linux machines
+# This only works if it's at the top of ssh_config (before any Host blocks).
+# This won't be added again if you remove it.
+Include ~/.orbstack/ssh/config
+
+# Onetime manual run with key passkey entering is required
+#
+# ssh-add --apple-use-keychain ~/.ssh/somekey/name_key
+# ssh-add --apple-use-keychain
+
+Host github.com
+	UserKnownHostsFile ~/.secrets/ssh/known_hosts
+	{% if vars.personal == "true" %}
+	IdentityFile ~/.secrets/ssh/id_rsa
+	{% elif vars.github_login in ["kvokka", "kvokka-agent"] %}
+	IdentityFile ~/.secrets/ssh/kvokka-agent
+	{% endif %}
+	IdentitiesOnly yes
+	AddKeysToAgent yes
+	{% if os() == "macos" %}
+	UseKeychain yes
+	{% endif %}
+
+# Every new container has new host keys. Its sshd answers on this machine's own
+# port, so they are not checked: T3 and ssh reach a new container at once.
+Host docker-container
+	HostName localhost
+	Port 2222
+	User ubuntu
+	StrictHostKeyChecking no
+	UserKnownHostsFile /dev/null
+	LogLevel ERROR
+	IdentityFile ~/.secrets/ssh/kvokka-agent
+	IdentitiesOnly yes

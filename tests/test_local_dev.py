@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ALIASES = Path(__file__).resolve().parents[1] / "homedir/dot_config/zshrc.d/executable_100-aliases.zsh"
+ALIASES = Path(__file__).resolve().parents[1] / "home/dot-config/zshrc.d/100-aliases.zsh"
 KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts")
 
 
