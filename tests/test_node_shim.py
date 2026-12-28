@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "homedir"
+ROOT = Path(__file__).resolve().parents[1] / "home"
 
 
 class NodeShim(unittest.TestCase):
@@ -17,8 +17,8 @@ class NodeShim(unittest.TestCase):
         self.home = Path(tmp.name).resolve()
         self.bin = self.home / ".local/bin"
         self.bin.mkdir(parents=True)
-        shutil.copy(ROOT / "dot_local/bin/executable_node", self.bin / "node")
-        shutil.copy(ROOT / "dot_local/bin/node-heap-stats.js", self.bin)
+        shutil.copy(ROOT / "dot-local/bin/node", self.bin / "node")
+        shutil.copy(ROOT / "dot-local/bin/node-heap-stats.js", self.bin)
         self.shims = self.home / ".local/share/mise/shims"
         self.shims.mkdir(parents=True)
         # Bun is only where an app opened from the Dock finds it.
@@ -79,7 +79,7 @@ class NodeShim(unittest.TestCase):
         self.assert_prints("true", "-e", same)
 
     def test_zed_installs_and_runs_a_package_with_bun(self):
-        npm = ROOT / "dot_config/zed/executable_npm"
+        npm = ROOT / "dot-config/zed/npm"
         self.file("package.json", '{"scripts":{"compile":"echo compiled"}}')
         zed = ["--prefix", str(self.project)]
         self.assert_prints("{}", *zed, "config", "--cache=x", "list", "--json", program=str(npm))

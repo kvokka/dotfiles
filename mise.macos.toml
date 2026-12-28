@@ -1,0 +1,12 @@
+# What only macOS gets, on top of mise.toml.
+
+[bootstrap.hooks.pre-dotfiles]
+run = "install -d -m 700 ~/.orbstack"
+
+[dotfile_groups.macos]
+mode = "copy"
+dot_prefix = true
+
+[dotfile_groups.macos.entries]
+"~/.orbstack/vmconfig.json" = { mode = "copy", permissions = "0600" }
+"~/Library/Application Support/com.pais.handy/settings_store.json" = { mode = "template", requires_tools = true }

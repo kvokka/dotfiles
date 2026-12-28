@@ -8,7 +8,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().parents[1] / "homedir/dot_config/mise/config.toml"
+CONFIG = Path(__file__).resolve().parents[1] / "home/dot-config/mise/config.toml"
 # Logged in once `session` exists. A login takes the secrets from the environment alone.
 ATUIN = """#!/bin/sh
 echo "$1" >> "$HOME/calls"

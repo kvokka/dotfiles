@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-WRAPPER = Path(__file__).resolve().parents[1] / "homedir/dot_local/bin/executable_codex-trusted"
+WRAPPER = Path(__file__).resolve().parents[1] / "home/dot-local/bin/codex-trusted"
 wrapper = runpy.run_path(str(WRAPPER))
 PID = "probe@sample"
 PIN = "owner/store#125"

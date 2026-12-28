@@ -1,8 +1,0 @@
-{{- /* In a container whose chezmoi source is a bind mount of the host's, less rewrites
-       delta's zed:// file links from the container home to the host home. */ -}}
-{{- $rel := trimPrefix .chezmoi.homeDir .chezmoi.workingTree -}}
-{{- $mount := include "/proc/self/mountinfo" | regexFind (printf `\S+ %s ` .chezmoi.workingTree) -}}
-{{- with $mount | splitList " " | first | trimSuffix $rel -}}
-#env
-LESSOPEN = |-sed "s|zed://file{{ $.chezmoi.homeDir }}/|zed://file{{ . }}/|g" %s
-{{ end -}}

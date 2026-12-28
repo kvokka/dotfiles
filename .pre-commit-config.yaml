@@ -13,20 +13,18 @@ repos:
       - id: check-added-large-files
       - id: check-yaml
       - id: check-toml
-        exclude: ^homedir/(dot_config/mise/miserc\.toml|.*/modify_[^/]*\.toml)$  # chezmoi modify-templates
+        exclude: ^home/dot-config/mise/miserc\.toml$ # a template
       - id: mixed-line-ending
         stage_fixed: true
       - id: end-of-file-fixer
         stage_fixed: true
       - id: trailing-whitespace
         stage_fixed: true
-      - id: check-symlinks
       - id: check-executables-have-shebangs
   - repo: https://gitlab.com/bmares/check-json5
     rev: v1.0.0
     hooks:
     - id: check-json5
-      exclude: ^homedir/(.*/)?modify_[^/]*\.json$ # chezmoi modify-templates, not JSON
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
@@ -44,61 +42,67 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(AGENTS\.md|homedir/\.chezmoiremove|homedir/dot_local/bin/executable_codex-trusted|homedir/dot_config/(zshrc\.d/executable_500-commands\.zsh|nono/profiles/agent-cmd\.json|mise/config\.devcontainer\.toml\.tmpl)|homedir/(\.chezmoitemplates/(session\.md|coder/.*)|dot_(agents|claude)/skills/docs-writing/.*|dot_claude/(CLAUDE\.md\.tmpl|settings\.json)|dot_codex/(AGENTS\.md\.tmpl|modify_private_config\.toml|private_trusted-marketplaces\.toml)|dot_t3/((claude|codex)-coder/.*|private_userdata/modify_settings\.json))|tests/test_coder_profiles\.py)$
+        files: ^(mise(\..*)?\.toml|parts/.*|merge/codex.*|merge/t3-settings\.json\.tera|home/dot-t3/.*|home/dot-codex/.*|home/dot-local/bin/codex-trusted|home/dot-config/(zshrc\.d/500-commands\.zsh|mise/config\.devcontainer\.toml\.tera)|linux/(dot-claude/.*|dot-config/nono/.*)|tests/(test_coder_profiles|dotfiles)\.py)$
         pass_filenames: false
       - id: codex-trusted
         name: verify Codex plugin provenance and hook approvals
         language: system
         entry: python3 -B tests/test_codex_trusted.py
-        files: ^(homedir/dot_local/bin/executable_codex-trusted|tests/test_codex_trusted\.py)$
+        files: ^(home/dot-local/bin/codex-trusted|tests/test_codex_trusted\.py)$
         pass_filenames: false
       - id: cg-cmd
         name: check that cg-cmd confines a command with nono (Linux)
         language: system
         entry: python3 tests/test_cg_cmd.py
-        files: ^(homedir/dot_cargo/.*|homedir/dot_config/(docker-compose/local-dev/executable_cg-cmd|nono/profiles/agent-cmd\.json|mbx/config\.toml)|tests/test_cg_cmd\.py)$
+        files: ^(linux/(dot-cargo/.*|dot-config/(docker-compose/local-dev/cg-cmd|nono/profiles/agent-cmd\.json|mbx/config\.toml))|tests/test_cg_cmd\.py)$
         pass_filenames: false
       - id: disk-guard
         name: check what disk-guard removes, whom it holds and which command it kills (Linux)
         language: system
         entry: python3 tests/test_disk_guard.py
-        files: ^(homedir/dot_config/docker-compose/local-dev/executable_disk-guard|tests/test_disk_guard\.py)$
+        files: ^(linux/dot-config/docker-compose/local-dev/disk-guard|tests/test_disk_guard\.py)$
         pass_filenames: false
       - id: nono-denials
         name: check the log of what nono refused
         language: system
         entry: python3 tests/test_nono_denials.py
-        files: ^(homedir/dot_config/docker-compose/local-dev/executable_nono-denials|tests/test_nono_denials\.py)$
+        files: ^(linux/dot-config/docker-compose/local-dev/nono-denials|tests/test_nono_denials\.py)$
         pass_filenames: false
       - id: t3-identity
         name: check that a T3 on a new volume gets the identity saved for its environment
         language: system
         entry: python3 tests/test_t3_identity.py
-        files: ^(homedir/dot_t3/identity\.mjs|tests/test_t3_identity\.py)$
+        files: ^(home/dot-t3/identity\.mjs|tests/test_t3_identity\.py)$
         pass_filenames: false
       - id: bootstrap-atuin
         name: check that the bootstrap of a new container logs in to atuin
         language: system
         entry: python3 tests/test_bootstrap_atuin.py
-        files: ^(homedir/dot_config/mise/config\.toml|tests/test_bootstrap_atuin\.py)$
+        files: ^(home/dot-config/mise/config\.toml|tests/test_bootstrap_atuin\.py)$
         pass_filenames: false
       - id: bootstrap-mise
         name: check that a new machine and a new container can run mise bootstrap
         language: system
         entry: python3 -B tests/test_bootstrap_mise.py
-        files: ^(homedir/\.chezmoiscripts/run_once_after_100_mise-bootstrap\.sh|homedir/dot_config/docker-compose/local-dev/executable_entrypoint\.sh|tests/test_bootstrap_mise\.py)$
+        files: ^(install\.sh|mise\.toml|home/dot-config/docker-compose/local-dev/entrypoint\.sh|tests/test_bootstrap_mise\.py)$
         pass_filenames: false
       - id: node-shim
         name: check that Bun answers what calls node by name
         language: system
         entry: python3 tests/test_node_shim.py
-        files: ^(homedir/dot_local/bin/(executable_node|node-heap-stats\.js)|homedir/dot_config/zed/executable_npm|tests/test_node_shim\.py)$
+        files: ^(home/dot-local/bin/(node|node-heap-stats\.js)|home/dot-config/zed/npm|tests/test_node_shim\.py)$
         pass_filenames: false
       - id: local-dev
         name: check which environment the dc commands act on
         language: system
         entry: python3 tests/test_local_dev.py
-        files: ^(homedir/dot_config/(zshrc\.d/executable_100-aliases\.zsh|docker-compose/local-dev/docker-compose\.yml)|tests/test_local_dev\.py)$
+        files: ^(home/dot-config/(zshrc\.d/100-aliases\.zsh|docker-compose/local-dev/docker-compose\.yml)|tests/test_local_dev\.py)$
+        pass_filenames: false
+      - id: dotfiles-apply
+        name: check that dotfiles-apply asks about each file
+        language: system
+        entry: python3 -B tests/test_dotfiles_apply.py
+        files: ^(home/dot-local/bin/dotfiles-apply|tests/test_dotfiles_apply\.py)$
         pass_filenames: false
       - id: max-lines
         name: a file holds at most 500 lines

@@ -10,9 +10,11 @@ import time
 import unittest
 from pathlib import Path
 
+from dotfiles import Dotfiles
+
 REPO = Path(__file__).resolve().parents[1]
-SCRIPT = REPO / "homedir/dot_config/docker-compose/local-dev/executable_cg-cmd"
-PROFILE = REPO / "homedir/dot_config/nono/profiles/agent-cmd.json"
+SCRIPT = REPO / "linux/dot-config/docker-compose/local-dev/cg-cmd"
+PROFILE = REPO / "linux/dot-config/nono/profiles/agent-cmd.json"
 TREE = "root=/sys/fs/cgroup/cmd\n"
 SESSION = "11111111-1111-4111-8111-111111111111"
 
@@ -139,11 +141,7 @@ class CgCmd(unittest.TestCase):
         self.assertIn("Permission denied", self.run_in(script, f"echo x > '{sample}'").stderr)
 
     def test_agent_and_workflow_share_packages_but_keep_separate_installs(self):
-        source = self.home / "o/dotfiles"
-        shutil.copytree(REPO / "homedir/dot_cargo", source / "dot_cargo")
-        config = self.home / "empty.toml"
-        config.touch()
-        subprocess.run(["chezmoi", "-S", source, "-c", config, "apply"], env=self.env, cwd=source, check=True)
+        Dotfiles(self.home).deploy(".cargo/agent")
         script = self.scripts["no tree"]
         protected = (".cargo/bin", ".rustup", "go/bin", ".local/share/pnpm/global", ".bun/bin", ".local/share/uv/python")
         for directory in protected:
@@ -177,7 +175,7 @@ class CgCmd(unittest.TestCase):
         # mbx stops the build when it cannot read this file.
         config = self.home / ".config/mbx/config.toml"
         config.parent.mkdir(parents=True)
-        shutil.copyfile(REPO / "homedir/dot_config/mbx/config.toml", config)
+        shutil.copyfile(REPO / "linux/dot-config/mbx/config.toml", config)
         script = self.scripts["no tree"]
         self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
         self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)

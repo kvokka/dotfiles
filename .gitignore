@@ -3,3 +3,6 @@
 # Machine-specific client configuration
 /.mcp.json
 /.codex/config.toml
+
+# What sets this machine apart (README.md, "One machine")
+/mise.local.toml

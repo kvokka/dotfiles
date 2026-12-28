@@ -1,0 +1,5 @@
+# A clone somebody edited is skipped with a warning; without the flag it would stop the update of all of them.
+[daemons.dotfiles-repos]
+run = "exec mise bootstrap repos update --yes --skip-dirty"
+dir = "~"
+cron = { schedule = "0 0 */4 * * *", retrigger = "finish" }

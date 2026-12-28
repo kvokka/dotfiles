@@ -1,0 +1,140 @@
+{% set catalog = env.HOME ~ "/" ~ ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json" -%}
+{% if catalog is file %}{% set market = read_json(path=catalog) %}{% else %}{% set market = {"plugins": []} %}{% endif -%}
+{% set releases = [p.source.ref for p in market.plugins if p.name == "hyperframes"] -%}
+{% set release = [...releases, "v0.10.79"] | first -%}
+suppress_unstable_features_warning = true # stub default_mode_request_user_input
+model = "gpt-6.2-sol"
+model_context_window = 600_000
+model_reasoning_effort = "high"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+web_search = "cached"
+file_opener = "none" # it has no scheme for Zed, and its default is VS Code
+
+model_provider = "myproxy"
+
+[model_providers.myproxy]
+# Codex reads no variable here.
+base_url = "{{ vars.proxy_url }}"
+
+name = "My Proxy for Codex"
+wire_api = "responses"
+
+env_key = "MY_CLI_LLM_PROXY_API_KEY"
+
+[history]
+persistence = "save-all"
+max_bytes = 104857600 # 100 MiB
+
+[tui]
+# Send desktop notifications when approvals are required or a turn completes.
+# Defaults to false.
+notifications = true
+status_line = [
+  "model-with-reasoning",
+  "context-remaining",
+  "current-dir",
+  "weekly-limit",
+]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-5.5" = 4
+"gpt-5.6-sol" = 4
+"gpt-6.1-sol" = 4
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[features]
+search_tool = true
+fast_mode = true
+terminal_resize_reflow = true
+prevent_idle_sleep = true
+plugins = true # required for claude plugins
+# Keep /plugins connected to the daemon. Revisit when the remote catalog fits in a single reply.
+remote_plugin = false
+default_mode_request_user_input = true # required for kvokka/codex-cli
+memories = false
+enable_mcp_apps = true # renders the form of decision-form
+
+[agents]
+max_threads = 15
+max_depth = 2
+job_max_runtime_seconds = 1800
+
+[marketplaces.engineering-principles]
+source_type = "git"
+source = "https://github.com/kvokka-agent/engineering-principles.git"
+
+[plugins."engineering-principles@engineering-principles"]
+enabled = true
+
+[marketplaces.kvokka-harness-plugins]
+source_type = "git"
+source = "https://github.com/kvokka/kvokka-harness-plugins.git"
+
+[plugins."before-after@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."decision-form@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."grill-me-gently@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."project-video@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."session-hold@kvokka-harness-plugins"]
+enabled = true
+
+[plugins."user-report@kvokka-harness-plugins"]
+enabled = true
+
+
+
+[marketplaces.hyperframes]
+source_type = "git"
+source = "https://github.com/heygen-com/hyperframes.git"
+ref = "{{ release }}"
+sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
+
+[plugins."hyperframes@hyperframes"]
+enabled = true
+
+[marketplaces."loop-manager"]
+source_type = "git"
+source = "https://github.com/kvokka/loop-manager.git"
+
+[plugins."loop-manager@loop-manager"]
+enabled = true
+
+[plugins."t3-run-card@loop-manager"]
+enabled = true
+
+# T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
+# MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
+[[hooks.PreToolUse]]
+matcher = "mcp__t3_code__t3_mcp_server_update"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
+
+# Codex adds its own entries to these tables.
+[projects."{{ env.HOME }}/proj/work"]
+trust_level = "trusted"
+
+[projects."{{ env.HOME }}/proj/work/loop-manager"]
+trust_level = "trusted"
+
+[projects."{{ env.HOME }}/.dotfiles"]
+trust_level = "trusted"
+
+# The hash is of the declaration of the hook above alone: change both together (`hooks/list` of the app-server).
+[hooks.state."{{ env.HOME }}/.codex/config.toml:pre_tool_use:0:0"]
+trusted_hash = "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"

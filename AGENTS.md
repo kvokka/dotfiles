@@ -4,10 +4,9 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Repo Shape
 
-- This is a chezmoi dotfiles repo, not an application package.
-- `.chezmoiroot` sets the chezmoi source root to `homedir`; edit managed source files there, not rendered files under `$HOME`.
-- There are no repo package manifests or task-runner files discovered (`package.json`, `pyproject.toml`, `go.mod`, `Makefile`, `justfile`, `Taskfile`). Do not invent npm/pytest/go test commands.
-- Some high-value tracked paths can be absent from this sparse checkout; verify missing tracked files with `git show HEAD:<path>` before concluding they do not exist.
+- This is a dotfiles repo deployed with `mise dotfiles`, not an application package.
+- `home/` goes to every machine, `linux/` and `macos/` to one platform. [Where a file goes](README.md#where-a-file-goes) says how names, templates and merged files work. Edit these sources, not the deployed files under `$HOME`.
+- `mise.toml` and its platform files declare what is deployed. They hold no tools or tasks of the repository: do not invent npm/pytest/go test commands. The tests run as `python3 -B tests/<name>.py`.
 - `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`.
 
 ## A Fault Stays Visible
@@ -24,22 +23,22 @@ This file holds the rules an agent must not miss and points to where the details
 
 - README install command:
   ```sh
-  sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply --force --purge-binary --source ~/.dotfiles kvokka
+  git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles && sh ~/.dotfiles/install.sh
   ```
-- The chezmoi source is `~/.dotfiles` on the host and in the devcontainer, not the default `~/.local/share/chezmoi`: the compose file bind-mounts the host checkout there, and `chezmoi init --source` persists the path into `~/.config/chezmoi/chezmoi.yaml`. `chezmoi init` clones only when the source directory holds no git repository. Both sides apply the checked-out branch of that one checkout, so keep `master` checked out there and work on feature branches in a `git worktree`.
-- Do not run install/bootstrap/`chezmoi apply` casually: they install tools, apply dotfiles, and mutate home state.
+- The checkout is `~/.dotfiles` on the host and in the devcontainer: the compose file bind-mounts the host's there. Both sides deploy its checked-out branch, so keep `master` checked out there and work on feature branches in a `git worktree`. `mise -C <worktree> dot diff` compares the files of that worktree.
+- Do not run `install.sh`, `mise bootstrap`, `mise dot apply` or `dotfiles-apply` casually: they install tools, deploy dotfiles, and mutate home state. `mise dot diff` prints secrets.
 - CI lives in `.github/workflows/ci.yaml`. Push CI runs only on `master` and the `full` tag and is path-filtered (feature branches run through `pull_request`); PR CI is not path-filtered.
-- `run_once_after_100_mise-bootstrap.sh` installs the mise binary (or self-updates one older than the `min_version` of `config.linux.toml`) and runs `mise bootstrap` after apply, once chezmoi has written `~/.config/mise/config.toml`. Post-tools setup (atuin) lives in the mise `bootstrap` task, not in extra chezmoi scripts: chezmoi scripts run with chezmoi's own `PATH`, which has no `~/.local/bin`, and `mise run` installs the whole toolset before a task.
-- Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](homedir/dot_local/bin/executable_node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
-- CI light mode passes `DOTFILES_BOOTSTRAP_SKIP=packages,user,tools,task` and `DOTFILES_BOOTSTRAP_TOOLS="chezmoi oh-my-posh fnox python"` to that script.
+- `install.sh` installs mise, or updates one older than the `min_version` of `mise.toml`, deploys `~/.config/mise` and runs `mise bootstrap`. mise reads the packages of a bootstrap before it deploys files, hence that order. Post-tools setup (atuin) lives in the mise `bootstrap` task. An entry whose template runs a tool of `[tools]`, such as fnox, sets `requires_tools = true`.
+- Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
+- CI light mode passes `--skip packages,user,tools,task` to `install.sh`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
-- CI checks the mise bootstrap and chezmoi data, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
+- CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
 ## Steering Agents
 
 - Give each agent only the instructions it needs. Select them by role, provider and task when building its brief. Keep shared profiles and prompts to rules every recipient needs. A heading or an “if this is your role” still sends the text to everyone. Check what each affected agent actually receives, including subagents.
 - An agent gets an instruction of what to do, not an argument for it. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.
-- Apart from required reading, these hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `homedir/dot_t3/claude-coder/settings.json.tmpl` and `homedir/dot_t3/codex-coder/modify_private_config.toml`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository. A plugin there is general-purpose: it has no tie to a particular workflow or project and takes its settings from where it is called (a project's root, the profile that enables it). Prefer a reusable plugin to a single-purpose one when the abstraction is cheap.
+- Apart from required reading, these hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `home/dot-t3/claude-coder/settings.json.tera` and `merge/codex-coder.toml.tera`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository. A plugin there is general-purpose: it has no tie to a particular workflow or project and takes its settings from where it is called (a project's root, the profile that enables it). Prefer a reusable plugin to a single-purpose one when the abstraction is cheap.
 
 ## Subagents
 
@@ -48,7 +47,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Asking The Owner
 
-- Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `homedir/.chezmoitemplates/session.md`.
+- Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `parts/session.md`.
 - When the owner explains why something behaves as it does, or chooses an option, record it in the same change: the decision, its reason and when to reopen it. It goes next to the behaviour (the README of that part, or the comment at the code).
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
 
@@ -69,8 +68,8 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## File Formats
 
-- Chezmoi filename prefixes are semantic: `dot_`, `private_`, `exact_`, and `executable_` affect rendered targets. Preserve them when moving or adding managed files.
-- Several `.json` files are intentionally JSONC/JSON5-like. For example, `homedir/dot_config/opencode/opencode.json` contains comments and trailing commas. Do not normalize these to strict JSON unless explicitly asked.
+- `dot-` in a source name and the suffix `.tera` are semantic, and so is the executable bit of a script. Preserve them when moving or adding files. An entry with `permissions` alone in a group takes the whole folder out of the group: a private folder belongs to the hook `pre-dotfiles`.
+- Several `.json` files are intentionally JSONC/JSON5-like. For example, `linux/dot-config/nono/profiles/agent-cmd.json` contains comments. Do not normalize these to strict JSON unless explicitly asked.
 - A managed config of a third-party tool carries only the values that differ from the tool's defaults, never a copy of its default or generated config. Check each key against the tool's source or docs, and leave out any key that equals its default. A default value is kept only when the tool would otherwise rewrite the file itself; a comment next to it names the reason.
 - A file holds at most 500 lines; a longer one is split by what it holds, a module or a section per concern. The hook `max-lines` of `.pre-commit-config.yaml` checks it.
 - Scripts, hooks and tasks call a tool directly. Never check whether it is installed (`command -v`, a fallback to a shim path, a wrapper that skips when it is missing): mise installs every tool before a task runs, or fails with its own error. Likewise, use a tool's own output format (e.g. `--format markdown`) rather than re-rendering its JSON.
@@ -79,30 +78,30 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## AI Client MCP Servers and Hooks
 
-- No global MCP server is configured, and one user-scope hook: T3 gives every agent `t3_mcp_server_update`, by which an agent adds an MCP server to the whole environment, outside the pitchfork daemons, so a PreToolUse hook refuses it: in `~/.claude/settings.json` for Claude Code (`claude-coder` runs on top of these settings) and in both Codex configs. Claude's `permissions` hold no `ask` or `deny` rule for an `mcp__` tool: T3 takes any such rule as covering every MCP tool, so it asks before each call an MCP App makes (the drafts of `decision-form`) and, for a `deny`, refuses the call even when allowed. Reopen this when T3 matches a rule to the tool it names. A server goes straight into the client's chezmoi-managed config (`~/.claude/settings.json`, `~/.codex/config.toml`, `opencode.json`); chezmoi rewrites those files whole, so `claude mcp add -s user` or `codex mcp add` entries are dropped on the next apply.
+- No global MCP server is configured, and one user-scope hook: T3 gives every agent `t3_mcp_server_update`, by which an agent adds an MCP server to the whole environment, outside the pitchfork daemons, so a PreToolUse hook refuses it: in `~/.claude/settings.json` for Claude Code (`claude-coder` runs on top of these settings) and in both Codex configs. Claude's `permissions` hold no `ask` or `deny` rule for an `mcp__` tool: T3 takes any such rule as covering every MCP tool, so it asks before each call an MCP App makes (the drafts of `decision-form`) and, for a `deny`, refuses the call even when allowed. Reopen this when T3 matches a rule to the tool it names. A server goes straight into the client's config in this repository. An apply rewrites `~/.claude/settings.json` whole and drops what was added there. It merges `~/.codex/config.toml`, so an entry of `codex mcp add` stays: the owner chose the merge to keep the trust hashes Codex writes. Reopen this when unwanted servers appear there.
 - Every MCP server is a shared pitchfork daemon reached over HTTP, one process per container, no secret in any client config. A stdio-only server goes behind `mcp-proxy` (punkpeye's TypeScript proxy, `npm:mcp-proxy`): one child for all sessions, where `supergateway` starts one per request. Run it with `--host 127.0.0.1`: its default `::` exposes the server to the compose network. A daemon that needs a secret runs under `fnox exec`: the pitchfork supervisor keeps the environment of the process that started it, which may lack the fnox secrets. pitchfork runs each daemon through mise, so the daemon gets the current tool versions and `[env]`. A variable removed from `[env]` still lingers there until the supervisor restarts. A stopped supervisor is started again by the next pitchfork command (mise's shell hook runs one at every prompt), agent sessions included, with that process's environment. So restart the shells and agent sessions opened before the change first, or the whole container.
 - A hook shared by Claude Code, Codex and agy lists each client's tool name in its matcher (`Bash|run_command`). OpenCode takes no command hooks.
 - agy takes a PreToolUse hook that prints nothing as a deny, so a hook that stays silent on agy's input gets the matcher `Bash`, never `run_command`.
-- After `~/.codex/hooks.json` changes, Codex skips the changed hooks until they are approved once in Codex. Both Codex configs (`homedir/dot_codex/modify_private_config.toml`, `homedir/dot_t3/codex-coder/modify_private_config.toml`) are chezmoi modify-templates: an apply keeps the `[projects]` and `[hooks.state]` tables Codex writes there, so they are never copied into the source; the one pinned entry is the trust of that config's own hook, whose hash changes only with its declaration.
+- After `~/.codex/hooks.json` changes, Codex skips the changed hooks until they are approved once in Codex. Both Codex configs (`merge/codex.toml.tera`, `merge/codex-coder.toml.tera`) are merged: an apply sets their keys and keeps what Codex writes there, such as `[projects]` and `[hooks.state]`; the one pinned entry is the trust of that config's own hook, whose hash changes only with its declaration.
 
 ## T3 Code
 
-Read `homedir/dot_t3/README.md` (`~/.t3/README.md`) first: the server, the workflows, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`.
+Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflows, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`.
 
-- Treat [`claude-coder` and `codex-coder`](homedir/dot_t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
-- Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
-- `homedir/dot_t3/claude-coder/settings.json.tmpl` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- Edit the shared `writer`, `helper` and `docs-writing` instructions in `homedir/.chezmoitemplates/coder/`. See [subagents](homedir/dot_t3/README.md#subagents) for provider settings.
+- Treat [`claude-coder` and `codex-coder`](home/dot-t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
+- Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `home/dot-config/mise/config.devcontainer.toml.tera`.
+- `home/dot-t3/claude-coder/settings.json.tera` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
+- Edit the shared `writer`, `helper` and `docs-writing` instructions in `parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
-- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](homedir/dot_t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
+- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
 ## Local Dev Compose
 
-- `homedir/dot_config/docker-compose/local-dev/README.md` describes local compose as the devcontainer replacement.
+- `home/dot-config/docker-compose/local-dev/README.md` describes local compose as the devcontainer replacement.
 - The zsh aliases wrap `docker-compose -f "$HOME/.config/docker-compose/local-dev/docker-compose.yml"` through `dc`.
 - Compose entrypoint applies dotfiles in the container, so compose operations are not inspection-only.
 - The entrypoint applies the dotfiles to a fresh `home` volume (its `run_once` script bootstraps), and the `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container on an existing volume, marked by `/var/lib/dotfiles-bootstrapped` outside the volume.
 - In a console container with the cgroup tree, a command of an agent T3 starts (Claude Code, Codex) runs in a cgroup of its own, limited in memory and tasks, and a terminal in one as a whole: a command that runs away is killed alone and reports why on stderr (`cg-cmd`, "A command that runs away" in that README). Do not answer that report by running the command again.
 - `disk-guard` removes unused folders of `/tmp` and holds or kills the session that fills the disk ("A disk that fills up" in that README). Keep nothing in `/tmp` that must outlast a day.
-- Shell commands of `claude-coder` and `codex-coder` run under nono, which refuses every path its profile (`homedir/dot_config/nono/profiles/agent-cmd.json`) does not list. A tool or workflow that needs a new path in `~` gets it there, with its reason ("What a command may touch" in that README).
-- The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and passed as `--source` to the entrypoint's chezmoi one-liner. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.
+- Shell commands of `claude-coder` and `codex-coder` run under nono, which refuses every path its profile (`linux/dot-config/nono/profiles/agent-cmd.json`) does not list. A tool or workflow that needs a new path in `~` gets it there, with its reason ("What a command may touch" in that README).
+- The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and the entrypoint runs its `install.sh`. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.

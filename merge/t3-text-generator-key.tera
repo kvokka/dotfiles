@@ -1,0 +1,5 @@
+{# The apiKey of the text generator "custom"; T3 names the file after it, base64url. Without the key in fnox the
+   one entered in T3 stays. -#}
+{% set file = env.HOME ~ "/.t3/userdata/secrets/text-generator-Y3VzdG9t-YXBpS2V5.bin" -%}
+{% set key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null 2>/dev/null || true") -%}
+{% if key %}{{ key }}{% elif file is file %}{{ read_file(path=file) }}{% endif -%}

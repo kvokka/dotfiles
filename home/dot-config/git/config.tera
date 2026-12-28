@@ -1,0 +1,150 @@
+[color]
+	ui = true
+[user]
+	name = {{ vars.name }}{% if vars.personal != "true" %}-agent{% endif %} # GIT_COMMITTER_NAME env var to override
+
+	email = {{ vars.email }}
+
+[apply]
+	# Detect whitespace errors when applying a patch
+	whitespace = fix
+
+[core]
+	excludesfile = ~/.config/git/ignore
+	# pager = delta
+	pager = hunk pager
+	attributesfile = ~/.config/git/attributes
+
+	# Treat spaces before tabs and all kinds of trailing whitespace as an error
+	# [default] trailing-space: looks for spaces at the end of a line
+	# [default] space-before-tab: looks for spaces before tabs at the beginning of a line
+	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
+
+	# Make `git rebase` safer on OS X
+	# More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
+	trustctime = false
+
+	# Prevent showing files whose names contain non-ASCII symbols as unversioned.
+	# http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
+	precomposeunicode = false
+	autocrlf = false
+	hooksPath = ~/.config/git/hooks
+	compression = 9
+	preloadindex = true
+
+[alias]
+  cb = "!git branch --merged | egrep -v '(^\\*|master|production)' | xargs git branch -d"
+[push]
+	default = current
+	autoSetupRemote = true
+	followTags = true
+	recurseSubmodules = on-demand
+
+[help]
+	# Automatically correct and execute mistyped commands
+	autocorrect = 1
+
+[merge]
+	# Include summaries of merged commits in newly created merge commit messages
+	log = true
+	conflictstyle = zdiff3
+
+[interactive]
+	diffFilter = delta --color-only
+
+[delta]
+	navigate = true # n / N jump between diff sections
+	line-numbers = true
+	pager = less --tabs=2 -RFX
+	dark = true
+	tabs = 2
+	whitespace-error-style = 22 reverse
+	features = two-columns decorations links
+	wrap-max-lines = 5 # 6 lines, about 300 symbols line befor truncation, for 120 columns
+
+[delta "links"]
+	hyperlinks = true
+	hyperlinks-file-link-format = "zed://file{path}:{line}" # rewritten to the host path in a container, see ~/.config/lesskey
+
+[delta "two-columns"]
+	side-by-side = true
+	line-numbers-left-format = ""
+	line-numbers-right-format = "│ "
+
+[delta "decorations"]
+	commit-decoration-style = bold yellow box ul
+	file-style = bold yellow ul
+	file-decoration-style = none
+	hunk-header-decoration-style = yellow box
+
+# URL shorthands. On Linux GitHub goes over HTTPS with the token of gh, an SSH remote too: a command of an agent
+# cannot read the SSH keys (~/.config/docker-compose/local-dev/README.md, "What a command may touch"), and the
+# checkout of the dotfiles shares its SSH remote with the Mac.
+{% set https = os() == "linux" -%}
+{% set github = "https://github.com/" if https else "git@github.com:" -%}
+{% set gist = "https://gist.github.com/" if https else "git@gist.github.com:" -%}
+[url "{{ github }}"]
+	insteadOf = "gh:"
+{%- if https %}
+	insteadOf = "git@github.com:"
+	insteadOf = "ssh://git@github.com/"
+{%- endif %}
+	pushInsteadOf = "github:"
+	pushInsteadOf = "git://github.com/"
+
+[url "git://github.com/"]
+	insteadOf = "github:"
+
+[url "{{ gist }}"]
+	insteadOf = "gst:"
+	pushInsteadOf = "gist:"
+	pushInsteadOf = "git://gist.github.com/"
+
+[url "git://gist.github.com/"]
+	insteadOf = "gist:"
+[url "{{ github }}{{ vars.github_login }}/"]
+	insteadOf = "my:"
+[diff "sopsdiffer"]
+	textconv = sops -d
+[diff]
+	interHunkContext = 10
+[color "diff"]
+	meta = yellow
+	frag = magenta bold
+	commit = yellow bold
+	old = red
+	new = green
+	whitespace = red reverse
+[pull]
+	rebase = false
+	default = current
+[rebase]
+	missingCommitsCheck = warn
+[log]
+	abbrevCommit = true
+[init]
+	defaultBranch = main
+
+[submodule]
+	recurse = true
+
+# [worktree]
+#    useRelativePaths = true
+
+[safe]
+  directory = {{ env.HOME }}/.dotfiles
+
+{% if os() == "macos" %}
+[filter "plist"]
+    clean = plutil -convert xml1 -o - %f
+[diff "plist"]
+    textconv = plutil -convert xml1 -o -
+{% endif %}
+
+[includeIf "gitdir:{{ env.HOME }}/.dotfiles/**"]
+    path = ~/.config/git/config-dotfiles
+
+[credential "https://github.com"]
+    helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+    helper = !gh auth git-credential

@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-SCRIPT = Path(__file__).resolve().parents[1] / "homedir/dot_config/docker-compose/local-dev/executable_disk-guard"
+SCRIPT = Path(__file__).resolve().parents[1] / "linux/dot-config/docker-compose/local-dev/disk-guard"
 FIRST, SECOND = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
 MB = 10**6
 # Writes the megabytes it is told on stdin, one line at a time, and says when each lot is done.
