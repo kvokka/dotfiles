@@ -25,7 +25,7 @@ env_key = "MY_CLI_LLM_PROXY_API_KEY"
 # of MISE_GITHUB_TOKEN. A snapshot must leave the Rust paths set by nono in place.
 [shell_environment_policy]
 exclude = [
-  "*_API_KEY", "*PASSWORD*", "ATUIN_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN",
+  "*_API_KEY", "*PASSWORD*", "ATUIN_ENCRYPTION_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN",
   "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK", "__MISE_ZSH_ACTIVATE_ENV",
   "CARGO_REGISTRY_TOKEN", "CARGO_REGISTRIES_*_TOKEN", "CARGO_HOME", "RUSTUP_HOME",
 ]
