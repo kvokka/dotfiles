@@ -334,5 +334,4 @@ What stays outside or does not work:
   drop a leftover ref that is not there.
 - `lsof -ti tcp:PORT` finds nothing. Use a PID file or `pkill -f`.
 - A program with a Landlock ruleset of its own cannot rename or link between
-  folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and allows it,
-  as `~/.t3/workflows/trial/scheduler.py` does.
+  folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and allows it.
