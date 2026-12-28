@@ -115,12 +115,13 @@ command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers
 {%- if os() == "linux" %}
 
 # Keeps a session of the workflows that only reads from writing. In every other session it lets each tool pass.
+# The options keep the bunfig.toml and the .env of the project under review out of it.
 [[hooks.PreToolUse]]
 matcher = "*"
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
-command = 'node "$HOME/.t3/workflows/workflows/bin/read-only.mjs"'
+command = 'bun --config=/dev/null --no-env-file "$HOME/.t3/workflows/workflows/bin/read-only.mjs"'
 timeout = 60
 {%- endif %}
 
@@ -144,7 +145,7 @@ trust_level = "trusted"
 trusted_hash = "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:pre_tool_use:1:0"]
-trusted_hash = "sha256:bd91553d2594ed7499e401741576e693fe187e5f3ccf62c538fb33f3418801ec"
+trusted_hash = "sha256:911119fc366cae16585affbd0a46a4a359bcb8d7bba4012d5496278c7b899bff"
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:session_start:0:0"]
 trusted_hash = "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"

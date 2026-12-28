@@ -223,7 +223,7 @@ enabled = false
             self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
         self.assertEqual(
             hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
-            {"trusted_hash": "sha256:bd91553d2594ed7499e401741576e693fe187e5f3ccf62c538fb33f3418801ec"},
+            {"trusted_hash": "sha256:911119fc366cae16585affbd0a46a4a359bcb8d7bba4012d5496278c7b899bff"},
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
         claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
