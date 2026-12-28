@@ -9,8 +9,9 @@ deploys every machine. The branch is not for merging: it exists to find what bre
 - `preview.py` reports what the move would change on this machine and changes nothing.
 - `install.sh` sets up an empty machine. It refuses one that has `~/.dotfiles`.
 
-The workflow [migration](../.github/workflows/migration.yaml) runs the comparison and the installation on Ubuntu and
-macOS.
+The workflow [migration](../.github/workflows/migration.yaml) runs the comparison and the installation on Ubuntu.
+The owner decided against macOS there: the Mac is checked on the Mac itself, with `preview.py` below and with
+`compare.py`, which works in temporary homes.
 
 ## Where a file goes
 
@@ -27,7 +28,7 @@ and daemons are split the same way in `~/.config/mise`: `config.toml`, `config.l
 ## Preview the move on a machine
 
 ```sh
-trial=$(mktemp -d) && git clone -q --depth 1 -b t3/revisit-mise-dotfiles-migration https://github.com/kvokka/dotfiles.git "$trial" && python3 -B "$trial/migration/preview.py" > ~/.dotfiles/.git/mise-preview-$(uname).md
+trial=$(mktemp -d) && git clone -q --depth 1 -b t3/revisit-mise-dotfiles-migration https://github.com/kvokka/dotfiles.git "$trial" && { python3 -B "$trial/migration/preview.py"; python3 -B "$trial/migration/compare.py"; } > ~/.dotfiles/.git/mise-preview-$(uname).md 2>&1
 ```
 
 The report compares the sources in `~/.dotfiles` with the files of the machine. It hides the files that hold keys and

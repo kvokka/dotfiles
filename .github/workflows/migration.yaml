@@ -1,6 +1,7 @@
 name: migration
 
 # The trial of the move from chezmoi to mise (migration/README.md). Another run: back to draft, then ready again.
+# No macOS here: the owner decided that GitHub's runners do not serve for it. The Mac is checked on the Mac itself.
 on:
   pull_request:
     types: [opened, ready_for_review]
@@ -14,11 +15,7 @@ concurrency:
 
 jobs:
   compare:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
@@ -46,36 +43,17 @@ jobs:
         run: python3 -B tests/test_migration_preview.py
 
   install:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            container: mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04
-            skip: ""
-          # The App Store needs an account, and the casks are tens of gigabytes: the packages are only planned.
-          - os: macos-latest
-            container: ""
-            skip: --skip packages
-    runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container }}
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04
     timeout-minutes: 45
     env:
       MISE_GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Stand in for the applications of the Dock, which the skipped packages bring
-        if: runner.os == 'macOS'
-        run: |
-          sed -n 's|^  "\(/Applications/.*\.app\)",$|\1|p' migration/overlay/macos/dot-config/mise/conf.d/dock.toml |
-            while read -r app; do [ -e "$app" ] || { echo "$app"; mkdir -p "$app/Contents"; }; done
       - name: Set up an empty machine
         run: |
-          sh migration/install.sh ${{ matrix.skip }}
+          sh migration/install.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH" # as in the shell of the dotfiles
-      - name: Plan the packages
-        if: matrix.skip != ''
-        run: mise -C ~/.dotfiles bootstrap packages apply --dry-run
       - name: Everything is in place
         run: mise -C ~/.dotfiles dot status --missing
       - name: The shell starts with its plugins
@@ -88,25 +66,5 @@ jobs:
         run: |
           mise -C ~/.dotfiles bootstrap --yes --skip packages 2>&1 | tee "$RUNNER_TEMP/second"
           grep 'files: all files are applied' "$RUNNER_TEMP/second"
-      - name: The Dock holds the list in its order
-        if: runner.os == 'macOS'
-        run: |
-          sed -n 's|^  "\(/.*\.app\)",$|\1|p' migration/overlay/macos/dot-config/mise/conf.d/dock.toml | sed 's|.*/||' > "$RUNNER_TEMP/declared"
-          defaults read com.apple.dock persistent-apps | sed -n 's|.*"_CFURLString" = "\(.*\)";|\1|p' |
-            sed 's|/$||; s|.*/||; s|%20| |g; s|%28|(|g; s|%29|)|g' > "$RUNNER_TEMP/pinned"
-          diff "$RUNNER_TEMP/declared" "$RUNNER_TEMP/pinned"
-          test "$(defaults read com.apple.dock largesize)" = 128 # from config.macos.toml, beside the list
       - name: The command of the daemon updates oh-my-zsh
-        if: runner.os == 'Linux'
         run: mise bootstrap repos update --yes --skip-dirty
-      - name: launchd updates oh-my-zsh
-        if: runner.os == 'macOS'
-        run: |
-          launchctl kickstart "gui/$(id -u)/dev.mise.dotfiles-repos" || launchctl kickstart "user/$(id -u)/dev.mise.dotfiles-repos"
-          log=~/Library/Logs/dotfiles-repos.log
-          for _ in $(seq 60); do
-            if grep 'repos: updated' "$log"; then exit 0; fi
-            sleep 1
-          done
-          cat "$log"
-          exit 1
