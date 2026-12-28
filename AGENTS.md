@@ -7,7 +7,7 @@ This file holds the rules an agent must not miss and points to where the details
 - This is a dotfiles repo deployed with `mise dotfiles`, not an application package.
 - `home/` goes to every machine, `linux/` and `macos/` to one platform. [Where a file goes](README.md#where-a-file-goes) says how names, templates and merged files work. Edit these sources, not the deployed files under `$HOME`.
 - `home/dot-config/mise` is the one set of mise files: tools, packages, daemons and what is deployed where. It is deployed to `~/.config/mise` as a copy. Never add a second set, such as a `mise.toml` in the root, and never link `~/.config/mise` into the checkout: a mistake in the working tree would then break every shell, daemon and agent at once, on the host and in the container.
-- The repositories in `~/proj/work` are working copies. The owner's rule: the dotfiles do everything for the work there to run, and depend on none of it, nor do the T3 workflows. What a daemon, a hook, a link or a bootstrap needs from a repository gets a clone of its own in `[bootstrap.repos]`, apart from where it is developed, and is used from the default path of the tool that reads it.
+- The repositories in `~/proj/work` are working copies. The owner's rule: the dotfiles do everything for the work there to run, and depend on none of it, nor do the T3 workflows. What a daemon, a hook, a link or a bootstrap needs from a repository gets a clone of its own in `[bootstrap.repos]`, at the default path of the tool that reads it, apart from where it is developed.
 - `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`.
 
 ## A Fault Stays Visible
@@ -97,7 +97,7 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - `home/dot-t3/claude-coder/settings.json.tera` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
 - Edit the shared `writer`, `helper` and `docs-writing` instructions in `home/dot-config/mise/parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
-- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `kvokka/t3-workflows`: T3 runs what the clone `~/.local/share/t3-workflows` installs, changes are made in `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
+- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `kvokka/t3-workflows`: T3 runs the clone `~/.t3/workflows`, changes are made in `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
 ## Local Dev Compose
 

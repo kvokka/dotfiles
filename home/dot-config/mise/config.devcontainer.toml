@@ -7,11 +7,11 @@ run = '[ "$(getent passwd root | cut -d: -f7)" = /usr/bin/zsh ] || sudo usermod 
 
 # The workflows of T3 (~/.t3/README.md, "The workflows"). `dotfiles-repos` leaves them out: the owner updates them.
 [bootstrap.repos]
-"~/.local/share/t3-workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
+"~/.t3/workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
 
-# They install themselves where T3 looks for them, and their skills.
+# T3 loads them from that clone. Their script adds the package they import and their skills.
 [bootstrap.hooks.post-tools]
-run = "mise exec bun -- ~/.local/share/t3-workflows/install.sh"
+run = "mise exec bun -- ~/.t3/workflows/install.sh"
 
 [bootstrap.groups.docker]
 system = true
