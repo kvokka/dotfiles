@@ -19,13 +19,13 @@ curl -fsSL https://mise.run | sh
 | --- | --- |
 | Deploy a change, with the diff of each file and a question | `dotfiles-apply` |
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
-| Install what the configs added, after `dotfiles-apply` | `mise bootstrap` |
+| Install what the configs added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
 | See what would change | `mise dot diff` |
 | Remove deployed files whose source is gone | `mise dot apply --prune` |
 
 Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it. With a mistake in the mise files it
-stops and changes nothing. `mise bootstrap` and `mise dot apply` have no such check, and they overwrite a file edited on
-the machine with a warning alone, so run `dotfiles-apply` before them.
+stops and changes nothing. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles have no such check, and they
+overwrite a file edited on the machine with a warning alone.
 
 `dotfiles-apply` can also take an edit made on the machine back into the repository. It hides the files that hold keys,
 which `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
