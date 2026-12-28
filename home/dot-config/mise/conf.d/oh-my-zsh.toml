@@ -1,7 +1,6 @@
-# oh-my-zsh and the plugins it does not bring. Its .gitignore leaves out custom/, so the clones inside it and the
-# files the dotfiles put there do not count as local changes. dotfiles-repos.toml updates them every four hours.
+# oh-my-zsh and the plugins it does not bring. dotfiles-repos.toml updates them every four hours.
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git", depth = 1 }
-"~/.oh-my-zsh/custom/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", depth = 1 }
-"~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", depth = 1 }
-"~/.oh-my-zsh/custom/plugins/claude-code" = { url = "https://github.com/1160054/claude-code-zsh-completion.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/claude-code" = { url = "https://github.com/1160054/claude-code-zsh-completion.git", depth = 1 }

@@ -77,9 +77,10 @@ echo 'mkdir -p "$HOME/.local/bin"; cp "$HOME/release" "$HOME/.local/bin/mise"; v
         self.assertTrue(marker.exists())
         return calls
 
+    # All files go before the bootstrap: a daemon that starts during it finds its settings.
     def test_a_new_machine_gets_the_version_the_config_needs(self):
         calls = self.run_sh(self.checkout / "install.sh", "--skip", "packages")
-        self.assertEqual(calls, [f"dot apply --yes {self.home}/.config/mise", "bootstrap --yes --skip packages", "run bootstrap:atuin"])
+        self.assertEqual(calls, ["dot apply --yes", "bootstrap --yes --skip packages", "run bootstrap:atuin"])
 
     def test_an_old_mise_is_updated_to_the_version_the_config_needs(self):
         self.installed(OLD)
