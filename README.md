@@ -17,7 +17,7 @@ curl -fsSL https://mise.run | sh
 
 | Task | Command |
 | --- | --- |
-| Deploy a change, with the diff of each file and a question | `dotfiles-apply` |
+| Deploy a change, with a question about each file edited on the machine | `dotfiles-apply` |
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
 | Install what the configs added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
 | See what would change | `mise dot diff` |
@@ -27,8 +27,13 @@ Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it.
 stops and changes nothing. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles have no such check, and they
 overwrite a file edited on the machine with a warning alone.
 
-`dotfiles-apply` can also take an edit made on the machine back into the repository. It hides the files that hold keys,
-which `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
+`dotfiles-apply` says nothing about a file that still holds what mise wrote. It asks about a file, or a key in a file an
+application writes too, that was edited since, or that mise has no record of writing. The owner chose this and the keys
+of chezmoi, so that an update asks only about conflicts. Reopen this when mise itself asks about each file.
+
+It can also take the edit back into the repository. After that the edit counts as deployed: if you then discard it in
+`~/.dotfiles`, the next run removes it from the machine without a question. The diff hides the files that hold keys, which
+`mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
 
 ## One set of mise files
 
