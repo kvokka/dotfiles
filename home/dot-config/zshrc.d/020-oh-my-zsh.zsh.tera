@@ -25,7 +25,6 @@ plugins+=(
   terraform
   zoxide
   codex
-  claude-code
   atuin
 )
 
