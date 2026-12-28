@@ -76,6 +76,12 @@ repos:
         entry: python3 tests/test_t3_identity.py
         files: ^(homedir/dot_t3/identity\.mjs|tests/test_t3_identity\.py)$
         pass_filenames: false
+      - id: bootstrap-atuin
+        name: check that the bootstrap of a new container logs in to atuin
+        language: system
+        entry: python3 tests/test_bootstrap_atuin.py
+        files: ^(homedir/dot_config/mise/config\.toml|tests/test_bootstrap_atuin\.py)$
+        pass_filenames: false
       - id: node-shim
         name: check that Bun answers what calls node by name
         language: system

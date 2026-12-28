@@ -103,9 +103,13 @@ run = ["mise run bootstrap:atuin"]
 
 [tasks."bootstrap:atuin"]
 hide = true
+# zsh reads ~/.zshenv, which names the key fnox decrypts with. The bootstrap of a new container starts from `sh`, where
+# neither that name nor the secrets of `fnox activate` are set.
+shell = "zsh -e -c"
 run = """
-[ -n "${ATUIN_KEY:-}" ] && [ -n "${ATUIN_PASSWORD:-}" ] || { echo "skip: no ATUIN_KEY/ATUIN_PASSWORD"; exit 0; }
-atuin status >/dev/null 2>&1 || atuin login -u "${ATUIN_USERNAME:-kvokka}" -p "$ATUIN_PASSWORD" -k "$ATUIN_KEY"
+[ -s "$FNOX_AGE_KEY_FILE" ] || { echo "skip: no key of fnox at '$FNOX_AGE_KEY_FILE'"; exit 0; }
+# atuin takes ATUIN_PASSWORD and ATUIN_ENCRYPTION_KEY from the environment
+atuin status >/dev/null 2>&1 || fnox exec -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
 
 # the plugin itself is managed by chezmoi (~/.oh-my-zsh/custom/plugins/atuin);
 # only the version-specific completions are generated here
