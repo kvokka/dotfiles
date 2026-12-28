@@ -44,10 +44,8 @@ Library/Application\ Support/com.pais.handy/**
 # Codex follows these links from .agents/skills even where Claude settings are skipped.
 !.claude
 !.claude/skills
-{{ range list "grilling" "project-bootstrap" }}
-!.claude/skills/{{ . }}
-!.claude/skills/{{ . }}/**
-{{ end }}
+!.claude/skills/grilling
+!.claude/skills/grilling/**
 {{ end }}
 
 {{ if ne .github_login "kvokka" }}

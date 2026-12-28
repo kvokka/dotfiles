@@ -35,8 +35,8 @@ Linux alone, so only the container has them. Its `docs/` describe them, and this
 
 - **The clone** is `~/proj/work/t3-workflows`. `ru sync` makes it on a new volume. The daemon `t3` names its folder
   `workflows` in `T3CODE_WORKFLOWS` and installs their one package.
-- **The settings** are `~/.config/t3-workflows/settings.toml`: the coder profiles, the owner's language, the key that
-  signs, and the repositories whose issues take commands.
+- **The settings** are `~/.config/t3-workflows/settings.toml`: the coder profiles, the owner's language and the key that
+  signs. No repository takes `/t3` commands on its issues now; the file says how to connect one.
 - **The skills** `epic` and `review-loop` are links into the clone.
 - **The hook `read-only.mjs`** in `codex-coder/config.toml` keeps a Codex session that only reads from writing.
 
@@ -114,7 +114,7 @@ work alone; the workflows run on them.
     of the user's file in `claudeMdExcludes`. Project instructions still reach the workflow and its subagents.
   - Claude's `permissions.deny` removes `Workflow` and `NotebookEdit` from the request by their bare names.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
-    for a chat with the owner (`epic`, `grilling`, `project-bootstrap`, `review-loop`, and Claude's `council`) are
+    for a chat with the owner (`epic`, `grilling`, `review-loop`, and Claude's `council`) are
     off in the profiles: `skillOverrides` for Claude, `[[skills.config]]` for Codex. A description that matches a
     prompt makes Codex read the skill: `epic`'s matches the prompts of an epic's reviewers. Codex's list also turns
     off `t3-workflows`, a skill for writing workflows that lies in `~/.agents/skills` outside chezmoi.
@@ -172,8 +172,7 @@ Leave those pages to it until it returns. The coder reviews the diff, commits an
 Chezmoi renders `docs-writing.md` from the same directory into each client's skills. Claude preloads
 `docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/` even with a
 separate `CODEX_HOME` or when chezmoi skips Claude. Run `python3 tests/test_coder_profiles.py` from
-the source checkout to verify the rendered roles and skills. The skill
-`project-bootstrap` adds a project's own checks.
+the source checkout to verify the rendered roles and skills.
 
 ### Who edits product documentation
 
