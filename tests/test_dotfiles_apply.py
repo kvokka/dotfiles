@@ -56,12 +56,13 @@ class DotApply(unittest.TestCase):
     def read(self, name):
         return (self.home / name).read_text()
 
-    def answer(self, *keys, arguments=()):
-        """Type one key at each question and return what the terminal showed."""
+    def answer(self, *keys, arguments=(), ahead=""):
+        """Type `ahead` at once, then one key at each question or bell, and return what the terminal showed."""
         pid, terminal = pty.fork()
         if pid == 0:
             os.chdir(self.home)
             os.execve(SCRIPT, [str(SCRIPT), *arguments], self.env)
+        os.write(terminal, ahead.encode())
         shown, keys, deadline = "", list(keys), time.monotonic() + 18
         while time.monotonic() < deadline:
             if select.select([terminal], [], [], 0.2)[0]:
@@ -72,9 +73,9 @@ class DotApply(unittest.TestCase):
                 if not data:
                     break
                 shown += data.decode(errors="replace")
-            if keys and shown.count("[q]uit ") > self.asked:
+            if keys and shown.count("[q]uit ") + shown.count("\a") > self.asked:
                 self.asked += 1
-                os.write(terminal, keys.pop(0).encode() + b"\n")
+                os.write(terminal, keys.pop(0).encode())
         os.close(terminal)
         self.status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
         self.assertEqual(keys, [], shown)
@@ -89,6 +90,12 @@ class DotApply(unittest.TestCase):
         self.assertIn("-mine", shown)
         self.assertIn("+one", shown)
         self.assertIn("edited by hand", shown)
+        self.assertEqual((self.read(".one"), self.read(".two"), self.status), ("mine\n", "two\n", 0))
+
+    def test_only_a_single_key_typed_at_the_question_answers_it(self):
+        (self.home / ".one").write_text("mine\n")
+        (self.home / ".two").write_text("mine too\n")
+        self.answer("\x1b[A", "yes", "\n", "n", "Y", ahead="a")
         self.assertEqual((self.read(".one"), self.read(".two"), self.status), ("mine\n", "two\n", 0))
 
     def test_an_edit_is_taken_into_the_repository(self):

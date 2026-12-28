@@ -10,6 +10,8 @@ import os
 import re
 import subprocess
 import sys
+import termios
+import tty
 from pathlib import Path
 
 HOME = str(Path.home())
@@ -146,6 +148,26 @@ def take(change, mise):
     return False
 
 
+def ask():
+    """One key, without Enter. Setting the mode drops what was typed before the question was there to read."""
+    terminal = sys.stdin.fileno()
+    mode = termios.tcgetattr(terminal)
+    try:
+        tty.setcbreak(terminal)
+        print(f"{KEYS} ", end="", flush=True)
+        while True:
+            # An arrow or a pasted word arrives as several bytes at once. Its last byte alone could read as a key.
+            key = os.read(terminal, 1024).lower()
+            if key in (b"", b"\x04"):  # the terminal is gone, or Ctrl-D
+                key = b"q"
+            if key in (b"y", b"n", b"t", b"a", b"q"):
+                print(key.decode())
+                return key.decode()
+            print("\a", end="", flush=True)
+    finally:
+        termios.tcsetattr(terminal, termios.TCSADRAIN, mode)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-C", dest="checkout", type=os.path.abspath, default=f"{HOME}/.dotfiles",
@@ -168,10 +190,7 @@ def main():
             continue
         show(change, mise)
         while True:
-            try:
-                answer = input(f"{KEYS} ").strip().lower()
-            except EOFError:
-                answer = "q"
+            answer = ask()
             if answer == "q":
                 print("nothing was deployed")
                 return 0
