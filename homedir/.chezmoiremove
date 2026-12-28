@@ -17,14 +17,8 @@
 # Remove only the retired role files. Local roles in these directories stay.
 .t3/claude-coder/plugin/agents/expert.md
 .t3/codex-coder/agents/expert.toml
-# Retired workflow modules and prompts. Other files here may belong to local workflows.
-.t3/workflows/lib/epic-qa.mjs
-.t3/workflows/lib/faq.mjs
-.t3/workflows/lib/faq.test.mjs
-.t3/workflows/lib/repo-notes.mjs
-.t3/workflows/epic/qa.md
-.t3/workflows/epic/triage.md
-.t3/workflows/review-loop/faq.md
+# The T3 workflows live in ~/proj/work/t3-workflows. A copy here would run in a T3 that does not name that folder.
+.t3/workflows
 # Retire only known distributions of the former per-profile launcher.
 {{ $launcher := ".t3/codex-coder/bin/codex-trusted" }}
 {{ $file := joinPath .chezmoi.destDir $launcher }}
@@ -43,8 +37,6 @@
 # Keep local replacements, including links, even on a forced apply.
 {{ range $name, $digest := dict
   ".t3/codex-coder/AGENTS.md" "324b1ee710967c8c450366d4514d967ae17e1d26d38f4fe84b9e7c18f02196e2"
-  ".t3/workflows/lib/review-loop-brief.mjs" "2099e38b9d2872a0e308d3f02c7fc25457ef0ba6f6bd59e742139bf658c6f588"
-  ".t3/workflows/review-loop/judge.md" "4596340a278ee5e00090880499dddceb468479fe145d3ba909f83b3b1ae4841b"
 }}
 {{ $file := joinPath $.chezmoi.destDir $name }}
 {{ with lstat $file }}

@@ -1,0 +1,15 @@
+# The T3 workflows of ~/proj/work/t3-workflows on this machine. Its docs/settings.md lists the keys and the defaults.
+[owner]
+# Only what the owner reads as an agent wrote it. Agents write English to each other.
+language = {{ .owner_language | toJson }}
+
+[instances]
+claude = "claude-coder"
+codex = "codex-coder"
+
+[commands]
+# Signs the comments of the runs and seals the input that `/t3 resume` needs.
+identity = "~/.secrets/ssh/kvokka-agent"
+
+[commands.repositories]
+"umum-ai/sandcastle" = "~/proj/work/sandcastle"

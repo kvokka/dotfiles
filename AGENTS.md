@@ -37,12 +37,8 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Steering Agents
 
-- Before recommending or making changes to workflows or project-bootstrap, read [the review record](homedir/dot_t3/workflows/reviews.md) with `Read` or `cat homedir/dot_t3/workflows/reviews.md`. The [reading map](engineering/reading.toml) sets the scope for [Engineering Principles](homedir/dot_t3/README.md#read-before-an-edit). The record holds the owner's decisions and the engineering findings. Give relevant entries to reviewers and implementers. Take an owner decision as given: propose neither its removal nor the alternative it rejected. Record a reasoned rejection there with evidence and a condition for reopening it.
-- Use [`python3 tools/t3-context.py --help`](tools/t3-context.py) to locate workflow code, dependencies, tests, prior decisions and installed differences. Share relevant context when delegating. If a change to workflows, project-bootstrap or coder profiles affects navigation, [update and verify the index](homedir/dot_t3/workflows/README.md#changing-the-workflows) in the same change.
-
-- When the owner asks to apply a new instruction, apply it to both the [workflows](homedir/dot_t3/workflows/) and [project-bootstrap](homedir/dot_claude/skills/project-bootstrap/) in the same change. Check the skill and its templates for both new and existing projects.
 - Give each agent only the instructions it needs. Select them by role, provider and task when building its brief. Keep shared profiles and prompts to rules every recipient needs. A heading or an “if this is your role” still sends the text to everyone. Check what each affected agent actually receives, including subagents.
-- An agent gets an instruction of what to do, not an argument for it: a workflow's prompt, a project's rules. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.
+- An agent gets an instruction of what to do, not an argument for it. Most agents follow it. A rule that matters also gets a stick for the agent that does not: a hook that refuses the act and says in one line what to do instead.
 - Apart from required reading, these hooks are plugins of [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins) (checkout `~/proj/work/kvokka-harness-plugins`), one plugin per concern, for Claude Code and Codex alike; this repository only enables them, e.g. for the T3 coder profiles in `homedir/dot_t3/claude-coder/settings.json.tmpl` and `homedir/dot_t3/codex-coder/modify_private_config.toml`. A request of the owner to make agents do or stop something is read in this direction: the instruction where the agent reads it, and the hook in that repository. A plugin there is general-purpose: it has no tie to a particular workflow or project and takes its settings from where it is called (a project's root, the profile that enables it). Prefer a reusable plugin to a single-purpose one when the abstraction is cheap.
 
 ## Subagents
@@ -53,7 +49,7 @@ This file holds the rules an agent must not miss and points to where the details
 ## Asking The Owner
 
 - Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `homedir/.chezmoitemplates/session.md`.
-- When the owner explains why something behaves as it does, or chooses an option, record it in the same change: the decision, its reason and when to reopen it. It goes next to the behaviour (the README of that part, or the comment at the code). For workflows and project-bootstrap it also goes under [Owner decisions](homedir/dot_t3/workflows/reviews.md#owner-decisions).
+- When the owner explains why something behaves as it does, or chooses an option, record it in the same change: the decision, its reason and when to reopen it. It goes next to the behaviour (the README of that part, or the comment at the code).
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
 
 ## Verification
@@ -65,7 +61,7 @@ This file holds the rules an agent must not miss and points to where the details
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(git): handle empty input`. The scope is optional.
 - The managed Git hooks (`pre-commit` and `commit-msg`) use the repository's `.pre-commit-config.yaml` when present, otherwise `~/.config/pre-commit/pre-commit-config.yaml`.
 - Hooks include `gitleaks protect -v --redact --staged` and `rumdl-fmt`; do not bypass or weaken secret scanning.
-- A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself. The same goes for a trial by hand next to the live workflows. The hook `no-live-repo-in-tests` of `.pre-commit-config.yaml` refuses the names and paths.
+- A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself.
 - Show user-visible changes before and after in the PR and the reply to the owner. Show the fault in an issue. Use the `before-after:before-after` skill for repeatable terminal or browser captures on synthetic data. Plain command output may also be quoted verbatim in fenced code blocks. Show actual screenshots for UI, visual terminal behaviour and rendered GitHub comments. Never switch a shared checkout for a comparison.
 - Review every image for private data before publishing. Keep images on `shots/<branch of the change>` outside the change and embed raw links pinned to the commit (`https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`).
 - A browser or a server started for a trial is stopped before the reply, by the session that started it: `agent-browser --session <name> close`, with the `AGENT_BROWSER_*` variables it was opened with, then `pgrep -a agent-browser` to see it gone.
@@ -91,17 +87,14 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## T3 Code
 
-Read the file of the part a change touches first: `homedir/dot_t3/README.md` (`~/.t3/README.md`: the server, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`), `homedir/dot_t3/workflows/README.md` (what the workflows share), and the `README.md` of `epic/`, `program/` and `review-loop/` next to it.
+Read `homedir/dot_t3/README.md` (`~/.t3/README.md`) first: the server, the workflows, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`.
 
 - Treat [`claude-coder` and `codex-coder`](homedir/dot_t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `homedir/dot_config/mise/config.devcontainer.toml.tmpl`.
 - `homedir/dot_t3/claude-coder/settings.json.tmpl` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- Edit the shared `writer`, `helper` and `docs-writing` instructions in `homedir/.chezmoitemplates/coder/`. See [subagents](homedir/dot_t3/README.md#subagents) for provider settings. Default workflow roles live in `homedir/dot_t3/workflows/lib/sessions.mjs`.
-- Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain. See "Changing the workflows" in `homedir/dot_t3/workflows/README.md`.
-- The workflows (`homedir/dot_t3/workflows/`) change often: their code is the truth, a README may lag behind it. Check a README's claim in the code before relying on it, and bring the README up to date in the same change.
-- The workflows have no backward compatibility at all: code, prompts and documents serve only the latest version. Write no shim, fallback or note for a run of an older version, keep no copy of an old version (a second file, a list of versions), and remove any you find.
-- Before you change a workflow or its `lib/`, read "Changing the workflows" in `homedir/dot_t3/workflows/README.md`: how its tests run, when its `version` is raised, and what becomes of unfinished runs. A change is applied, and the server restarted, only once no run of the workflows is unfinished (`t3 workflow list`): name those runs for the owner.
-- The skills `epic` and `review-loop` start runs from a chat. Edit them in `homedir/dot_claude/skills/`. Codex links to them from `homedir/dot_agents/skills/`, as it does for `project-bootstrap`.
+- Edit the shared `writer`, `helper` and `docs-writing` instructions in `homedir/.chezmoitemplates/coder/`. See [subagents](homedir/dot_t3/README.md#subagents) for provider settings.
+- Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
+- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](homedir/dot_t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
 ## Local Dev Compose
 
