@@ -139,8 +139,9 @@ class Mise:
     def call(self, *arguments, stdout=None, decided=False):
         result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=stdout, stderr=subprocess.PIPE)
         for line in result.stderr.splitlines():
-            # What went well needs no word, nor does an edit the user has just decided on.
-            if not (re.match("mise (dotfiles|files|edits): ", line) or decided and "was edited since mise last wrote it" in line):
+            # What went well needs no word, hooks included, nor does an edit the user has just decided on.
+            progress = re.match(r"mise (dotfiles: |files: |edits: |bootstrap: |\$ )", line)
+            if result.returncode or not (progress or decided and "was edited since mise last wrote it" in line):
                 print(line, file=sys.stderr)
         return result
 
