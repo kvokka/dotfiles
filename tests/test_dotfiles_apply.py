@@ -125,6 +125,15 @@ class DotApply(unittest.TestCase):
         self.answer("y", "q")
         self.assertEqual((self.read(".one"), self.read(".two")), ("mine\n", "mine too\n"))
 
+    def test_a_script_that_became_executable_arrives(self):
+        (self.checkout / "home/dot-one").chmod(0o755)
+        self.assertIn("becomes executable", self.answer("y"))
+        self.assertEqual((self.home / ".one").stat().st_mode & 0o777, 0o755)
+        (self.checkout / "home/dot-one").chmod(0o644)
+        self.asked = 0
+        self.answer("n")
+        self.assertEqual((self.home / ".one").stat().st_mode & 0o777, 0o755)
+
     def test_text_that_looks_like_a_heading_stays_text(self):
         (self.home / ".one").write_text("dotfile differs: ~/.fake\n  missing: ~/.fake\n-- x\n")
         self.answer("n")

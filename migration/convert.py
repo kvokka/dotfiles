@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build the mise layout of the dotfiles from the chezmoi source: convert.py OUTPUT_DIRECTORY
+"""Build the mise layout of the dotfiles from the chezmoi source: convert.py OUTPUT_DIRECTORY [CHECKOUT]
+
+CHECKOUT is the one whose homedir/ is converted, by default the one this file lies in.
 
 The overlay holds what a person wrote for mise; everything else is derived from homedir/, so the layout can be built
 again after any change there. README.md beside this file describes the result.
@@ -12,7 +14,6 @@ import sys
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "homedir"
 OVERLAY = HERE / "overlay"
 
 # homedir/.chezmoiignore as folders: a target below one of these paths goes to that platform alone.
@@ -84,11 +85,11 @@ def parse(name):
     return attributes, "." + name[4:] if name.startswith("dot_") else name
 
 
-def tera(text, name):
+def tera(text, name, data=None):
     for pattern, replacement in TERA:
         text = pattern.sub(replacement, text)
     if "\0" in text:  # the list of zsh plugins becomes plain text
-        plugins = re.findall(r'^  - "([\w-]+)"$', (SOURCE / ".chezmoidata.yaml").read_text(), re.M)
+        plugins = re.findall(r'^  - "([\w-]+)"$', data.read_text(), re.M)
         text = re.sub("\0\n\\{%- endif %\\}", "\n" + "\n".join(f"  {plugin}" for plugin in plugins), text)
     left = re.search(r'\{\{-? *(?:[.$/]|if |end|range|with|template|include|joinPath|eq )[^\n]*|\0', text)
     if left:
@@ -120,14 +121,15 @@ def codex(text, target):
         f'[hooks.state."{{{{ env.HOME }}}}/{target}:{event}:0:0"]\ntrusted_hash = "{digest}"\n' for event, digest in pinned)
 
 
-def convert(out):
+def convert(out, checkout=HERE.parent):
+    homedir = Path(checkout) / "homedir"
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} is not empty")
     shutil.copytree(OVERLAY, out, dirs_exist_ok=True)
     entries = {"home": [], "linux": [], "macos": []}
-    listing = subprocess.run(["git", "-c", "safe.directory=*", "ls-files", "-z", "."], cwd=SOURCE, check=True, capture_output=True)
+    listing = subprocess.run(["git", "-c", "safe.directory=*", "ls-files", "-z", "."], cwd=homedir, check=True, capture_output=True)
     for path in filter(None, listing.stdout.decode().split("\0")):
-        source, parts = SOURCE / path, PurePosixPath(path).parts
+        source, parts = homedir / path, PurePosixPath(path).parts
         if parts[0] == ".chezmoitemplates":
             if parts[-1] != "fnox-get":
                 (out / "parts").mkdir(exist_ok=True)
@@ -161,7 +163,7 @@ def convert(out):
             entries[group].append(f'"~/{target}" = {{ {", ".join(entry)} }}')
         if template:
             file = file.with_name(file.name + ".tera")
-            file.write_text(tera(source.read_text(), path))
+            file.write_text(tera(source.read_text(), path, homedir / ".chezmoidata.yaml"))
         else:
             shutil.copyfile(source, file)
         file.chmod(0o755 if "executable" in attributes else 0o644)
@@ -173,6 +175,6 @@ def convert(out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    convert(Path(sys.argv[1]))
+    convert(*map(Path, sys.argv[1:]))

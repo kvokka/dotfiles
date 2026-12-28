@@ -6,6 +6,7 @@ deploys every machine. The branch is not for merging: it exists to find what bre
 - `convert.py OUTPUT_DIRECTORY` builds the layout. Run it again after `homedir/` changes.
 - `overlay/` holds what has no counterpart in `homedir/`: the configs, the sources of merged files and `dotfiles-apply`.
 - `compare.py` deploys with both tools into the same home, an empty and a used one, and lists the differences.
+- `preview.py` reports what the move would change on this machine and changes nothing.
 - `install.sh` sets up an empty machine. It refuses one that has `~/.dotfiles`.
 
 The workflow [migration](../.github/workflows/migration.yaml) runs the comparison and the installation on Ubuntu and
@@ -23,13 +24,23 @@ A file that differs in a few lines stays in one folder as a template with `{% if
 and daemons are split the same way in `~/.config/mise`: `config.toml`, `config.linux.toml`, `config.macos.toml`.
 `config.devcontainer.toml` adds the daemons of the container.
 
+## Preview the move on a machine
+
+```sh
+trial=$(mktemp -d) && git clone -q --depth 1 -b t3/revisit-mise-dotfiles-migration https://github.com/kvokka/dotfiles.git "$trial" && python3 -B "$trial/migration/preview.py" > ~/.dotfiles/.git/mise-preview-$(uname).md
+```
+
+The report compares the sources in `~/.dotfiles` with the files of the machine. It hides the files that hold keys and
+masks values that look like secrets. In `~/.dotfiles/.git` it stays out of Git, and the container sees the report of
+the host.
+
 ## Known problems
 
 - The installer of mise skips a release younger than a day. After `min_version` is raised to a newer one, a new machine
   needs `MISE_VERSION` with that version, which `install.sh` sets.
 - `dot-` at the start of a source's name becomes a dot, so no script can be named `dot-something`.
-- mise compares the content of a copied file, not its executable bit. A commit that only makes a script executable
-  does not reach a machine that already has the file.
+- mise compares the content of a copied file, not its executable bit. After a commit that only makes a script
+  executable, `mise dot apply` leaves the old file alone. `dotfiles-apply` sets the bit.
 - An entry with `permissions` alone does not reach a folder that the same run creates, and inside a group it takes the
   folder's files out of the group. A `pre-dotfiles` hook makes the private folders instead.
 - The daemons of mise are experimental, and only Linux turns them on. The update of oh-my-zsh runs under pitchfork there
