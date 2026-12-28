@@ -18,7 +18,8 @@ for config in "$checkout"/mise*.toml; do
   mise trust --quiet "$config"
 done
 
-# mise reads the packages, users and repositories of a bootstrap from ~/.config/mise before it deploys files. So this
-# folder goes first, alone: with ~/.oh-my-zsh deployed too, its clone would find the folder taken.
-mise -C "$checkout" dot apply --yes "$HOME/.config/mise"
+# All files go first. mise reads the packages of a bootstrap from ~/.config/mise before it deploys files, and a shell
+# opened during the bootstrap starts the daemons of that folder, which need their own settings by then. The bootstrap
+# writes again what needs a tool it installs.
+mise -C "$checkout" dot apply --yes
 exec mise -C "$checkout" bootstrap --yes "$@"

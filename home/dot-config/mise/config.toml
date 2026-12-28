@@ -110,9 +110,9 @@ run = """
 # atuin takes ATUIN_PASSWORD and ATUIN_ENCRYPTION_KEY from the environment
 atuin status >/dev/null 2>&1 || fnox exec -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
 
-# the plugin itself comes from the dotfiles (~/.oh-my-zsh/custom/plugins/atuin);
+# the plugin itself comes from the dotfiles (~/.config/oh-my-zsh/plugins/atuin);
 # only the version-specific completions are generated here
-d="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/atuin"
+d="$HOME/.config/oh-my-zsh/plugins/atuin"
 mkdir -p "$d"
 atuin gen-completions --shell zsh --out-dir "$d"
 
