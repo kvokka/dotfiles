@@ -134,6 +134,17 @@ class DotApply(unittest.TestCase):
         self.answer("n")
         self.assertEqual((self.home / ".one").stat().st_mode & 0o777, 0o755)
 
+    def test_a_changed_link_is_decided_alone(self):
+        link = self.checkout / "home/dot-link"
+        link.symlink_to("one")
+        self.mise("dot", "apply", "--yes")
+        link.unlink()
+        link.symlink_to("two")
+        (self.home / ".two").write_text("mine too\n")
+        self.assertIn("link differs", self.answer("y", "n"))
+        self.assertEqual(self.asked, 2)
+        self.assertEqual((os.readlink(self.home / ".link"), self.read(".two")), ("two", "mine too\n"))
+
     def test_text_that_looks_like_a_heading_stays_text(self):
         (self.home / ".one").write_text("dotfile differs: ~/.fake\n  missing: ~/.fake\n-- x\n")
         self.answer("n")

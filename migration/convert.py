@@ -24,8 +24,8 @@ LINUX = (
     ".config/zshrc.d/260-t3.zsh", ".config/zshrc.d/950-cg-cmd.zsh", ".gemini", ".t3/zsh",
 )
 MACOS = (".config/gh/hosts.yml", ".docker/config.json", ".orbstack", "Library")
-# Codex links to these from ~/.agents/skills on every platform.
-SHARED = tuple(f".claude/skills/{name}" for name in ("grilling", "project-bootstrap"))
+# Codex links to this from ~/.agents/skills on every platform.
+SHARED = (".claude/skills/grilling",)
 # What mise has no use for.
 DROPPED = (".oh-my-zsh/custom/completions/_chezmoi",)
 # Written by hand in the overlay.

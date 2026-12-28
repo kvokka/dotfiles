@@ -246,7 +246,8 @@ def main():
         report.title("Changed by chezmoi and not by mise")
         found = {c.target for c in changes}
         # A folder has no content: chezmoi reports its permissions, which a hook of mise sets.
-        missed = sorted(name for name in today - found - expected.keys() if not Path(apply.path(name)).is_dir())
+        missed = sorted(name for name in today - found - expected.keys() if not Path(apply.path(name)).is_dir()
+                        and not any(target.startswith(name + "/") for target in found))
         for name in missed:
             change = apply.Change(name)
             if name[2:] in compare.APPLICATION_FILES:

@@ -65,8 +65,14 @@ def parse(text):
         elif match := re.fullmatch(r"  (file type differs: (~?/.*?) is .*)", line):
             change = start(match[2])
             change.lines.append(match[1])
+        elif match := re.fullmatch(r"  (link differs: (~?/.*?): .* \(current\) -> .*)", line):
+            change = start(match[2])
+            change.lines.append(match[1])
         elif line.startswith(("--- ", "+++ ", "  desired directory contents: ")) or not line.strip():
             continue
+        elif header == "~":
+            # A yes to the home folder would deploy everything.
+            sys.exit(f"dotfiles-apply does not know this line of `mise dot diff`: {line.strip()}")
         elif line.startswith("  ") and header:
             change = change or start(header)
             change.lines.append(line.strip())
