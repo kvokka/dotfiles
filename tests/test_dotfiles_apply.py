@@ -31,8 +31,11 @@ class DotApply(unittest.TestCase):
         tools.mkdir()
         (tools / "mise").symlink_to(shutil.which("mise"))
         (tools / "python3").symlink_to(shutil.which("python3"))
-        self.env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "dumb"}
+        self.env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "dumb",
+                    "RUNNER_VERSION": "1"}
         self.source("home/dot-config/mise/config.toml", CONFIG)
+        # The real one hides the sources from a shell that stands among them.
+        shutil.copy(SCRIPT.parents[2] / "dot-config/mise/miserc.toml", self.checkout / "home/dot-config/mise")
         shutil.copytree(self.checkout / "home/dot-config/mise", self.home / ".config/mise")
         self.source("app.toml", 'model = "ours"\n')
         self.source("home/dot-one", "one\n")

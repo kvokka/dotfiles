@@ -110,7 +110,8 @@ class Mise:
     def __init__(self, checkout):
         # mise reads its configs from the checkout: with a mistake in them it stops here, before it deploys them.
         self.env = os.environ | {"MISE_CONFIG_DIR": f"{checkout}/home/dot-config/mise", "MISE_DOTFILES_ROOT": checkout,
-                                 "MISE_TRUSTED_CONFIG_PATHS": checkout}
+                                 "MISE_TRUSTED_CONFIG_PATHS": checkout,
+                                 "MISE_IGNORED_CONFIG_PATHS": ""}  # miserc.toml hides them from other commands
 
     def read(self, *arguments):
         result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=subprocess.PIPE)
