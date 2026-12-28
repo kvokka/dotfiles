@@ -223,7 +223,7 @@ enabled = false
             self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
         self.assertEqual(
             hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
-            {"trusted_hash": "sha256:6b3a9adf36581cf55b86292b87c14366f79ed23bf9652bd56380fecbe1ff6489"},
+            {"trusted_hash": "sha256:bd91553d2594ed7499e401741576e693fe187e5f3ccf62c538fb33f3418801ec"},
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
         claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
@@ -234,49 +234,18 @@ enabled = false
             {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
-    def test_a_start_of_t3_takes_the_skills_of_its_workflows(self):
-        """Runs the daemon's script with stand-ins for all it calls."""
-        daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
-        script = daemons["t3"]["run"].replace("{{ env.HOME }}", str(self.home)).replace("/sys/fs/cgroup", f"{self.home}/none")
-        programs = self.home / "programs"
-        programs.mkdir()
-        for name in ("bun", "fnox", "mise"):
-            (programs / name).write_text(f'#!/bin/sh\necho {name} "$@"\n')
-            (programs / name).chmod(0o755)
-
-        def start():
-            ended = subprocess.run(["sh", "-c", script], cwd=self.home, capture_output=True, text=True, timeout=10,
-                                   env={"HOME": str(self.home), "PATH": f"{programs}:/usr/bin:/bin"})
-            self.assertEqual(ended.stderr, "")
-            self.assertIn("fnox exec -- t3 serve", ended.stdout)
-
-        clients = [self.home / client / "skills" for client in (".claude", ".agents")]
-        for skills in clients:
-            (skills / "own").mkdir(parents=True)
-        start()  # a new volume, before `ru sync`
-        for skills in clients:
-            self.assertEqual([path.name for path in skills.iterdir()], ["own"])
-
-        clone = self.home / "proj/work/t3-workflows"
-        (clone / "workflows").mkdir(parents=True)
-        for skill in ("epic", "review-loop"):
-            (clone / "skills" / skill).mkdir(parents=True)
-            (clone / "skills" / skill / "SKILL.md").write_text("first")
-            (clone / "skills" / skill / "old.md").touch()
-            for skills in clients:
-                (skills / skill).symlink_to(clone / "skills" / skill)  # what an earlier deployment left
-        start()
-        for skill in ("epic", "review-loop"):
-            (clone / "skills" / skill / "SKILL.md").write_text("second")
-            (clone / "skills" / skill / "old.md").unlink()
-            for skills in clients:
-                self.assertEqual((skills / skill / "SKILL.md").read_text(), "first")
-        start()
-        for skills in clients:
-            self.assertEqual({path.name for path in skills.iterdir()}, {"own", "epic", "review-loop"})
-            for skill in ("epic", "review-loop"):
-                self.assertFalse((skills / skill).is_symlink())
-                self.assertEqual([(path.name, path.read_text()) for path in (skills / skill).iterdir()], [("SKILL.md", "second")])
+    def test_nothing_that_runs_here_lies_in_a_working_copy(self):
+        self.dotfiles.deploy()
+        files = [*(self.home / ".config/mise").glob("*.toml"), self.home / ".t3/codex-coder/config.toml",
+                 self.home / ".codex/config.toml"]
+        started = []
+        for config in (tomllib.loads(file.read_text()) for file in files if file.name != "miserc.toml"):
+            started += [json.dumps(config.get(part, {})) for part in ("daemons", "bootstrap", "tasks", "dotfile_groups")]
+            started += [json.dumps(config.get("hooks", {}).get(event, [])) for event in ("PreToolUse", "SessionStart")]
+        for path in (".claude/settings.json", ".t3/claude-coder/settings.json"):
+            started.append(json.dumps(json.loads(self.claude(path)).get("hooks", {})))
+        self.assertTrue(any(".t3/workflows" in text for text in started))
+        self.assertEqual([text for text in started if "/proj/" in text], [])
 
     def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
@@ -286,7 +255,7 @@ enabled = false
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
         self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
 
-        self.assertIn(f"export T3CODE_WORKFLOWS={self.home}/proj/work/t3-workflows/workflows", launch)
+        self.assertIn(f"export T3CODE_WORKFLOWS={self.home}/.t3/workflows/workflows", launch)
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")

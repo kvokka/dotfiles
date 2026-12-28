@@ -184,6 +184,14 @@ class CgCmd(unittest.TestCase):
         self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
         self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)
 
+    def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
+        program = self.home / ".t3/workflows/workflows/bin/sample.sh"
+        program.parent.mkdir(parents=True)
+        program.write_text("echo ran\n")
+        script = self.scripts["no tree"]
+        self.assertEqual(self.run_in(script, "sh ~/.t3/workflows/workflows/bin/sample.sh").stdout, "ran\n")
+        self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.t3/workflows/workflows/bin/sample.sh").stderr)
+
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/commands"
         commands.parent.mkdir(parents=True)
