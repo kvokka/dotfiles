@@ -1,18 +1,20 @@
 # Project installs must skip link repairs in read-only shared tool directories.
-min_version = "2026.12.2"
+min_version = "2026.12.20"
 
 [tools]
 
-"npm:agent-browser" = { version = "latest", allow_builds = ["agent-browser"], postinstall = "agent-browser install" } # its build links the native binary, which then fetches the Chrome it drives
-btop = '1.4'                                                                        # upstream releases linux binaries only, macOS pours the bottle
+"npm:agent-browser" = { version = "latest", allow_builds = [
+  "agent-browser",
+], postinstall = "agent-browser install" } # its build links the native binary, which then fetches the Chrome it drives
+btop = '1.4' # upstream releases linux binaries only, macOS pours the bottle
 opencode = "2"
 codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-nono = "0.84"                                                                       # the sandbox of an agent's command (docker-compose/local-dev/README.md)
-agy = "1"                                                                           # aqua:google-antigravity/antigravity-cli
-ffmpeg = "9.1.0"                                                                    # to the patch: project-video renders a whole film anew with another version
+nono = "0.84" # the sandbox of an agent's command (docker-compose/local-dev/README.md)
+agy = "1" # aqua:google-antigravity/antigravity-cli
+ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 
 "npm:tokscale" = "latest"
 
