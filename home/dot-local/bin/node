@@ -5,19 +5,21 @@
 
 # An app opened from the macOS Dock has a bare PATH, and gets Bun from mise's shims.
 PATH=$PATH:$HOME/.local/share/mise/shims
+# Node reads neither the bunfig.toml nor the .env of the folder it runs in, where a `preload` would run code of that folder.
+bun='bun --config=/dev/null --no-env-file'
 case ${1-} in
-  -v | --version) exec bun --print process.version ;;
+  -v | --version) exec $bun --print process.version ;;
   # Bun ignores the flag and runs the file.
   -c | --check)
     shift
-    exec bun build --no-bundle "$@" >/dev/null
+    exec $bun build --no-bundle "$@" >/dev/null
     ;;
   # Bun prints its help and succeeds.
   --test)
     shift
-    exec bun test "$@"
+    exec $bun test "$@"
     ;;
-  '') if [ -t 0 ]; then exec bun repl; else set -- -; fi ;;
+  '') if [ -t 0 ]; then exec $bun repl; else set -- -; fi ;;
   -* | /*) ;;
   # Bun takes a bare name for a command of its own or a script of package.json.
   *)
@@ -26,4 +28,4 @@ case ${1-} in
     set -- "$script" "$@"
     ;;
 esac
-exec bun --preload "${0%/*}/node-heap-stats.js" "$@"
+exec $bun --preload "${0%/*}/node-heap-stats.js" "$@"
