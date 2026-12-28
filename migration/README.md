@@ -38,6 +38,6 @@ and daemons are split the same way in `~/.config/mise`: `config.toml`, `config.l
 - `mise dot add --changed` also copies old files over newer sources. `dotfiles-apply` takes back one file at a time.
 - `~/.oh-my-zsh` from chezmoi is not a Git clone, and a bootstrap stops at it. Move it away once per machine.
 - An `absent` entry removes files and links, not folders. Run `chezmoi apply` a last time before the move.
-- mise pins a list of Dock applications, while the script of chezmoi removes some and adds others. The trial leaves
-  the Dock alone.
+- mise owns the whole list of Dock applications: one pinned by hand goes at the next bootstrap. An application that is
+  not installed stops the bootstrap.
 - The first bootstrap has no key of fnox. `mise -C ~/.dotfiles dot apply --yes` adds the secrets once the key is there.

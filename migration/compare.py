@@ -29,6 +29,7 @@ EXPECTED = {
     ".oh-my-zsh/custom/completions/_chezmoi": "completions of chezmoi",
     ".config/mise/conf.d": "oh-my-zsh as Git clones, in place of chezmoi's archives",
     ".config/mise/conf.d/oh-my-zsh.toml": "oh-my-zsh as Git clones, in place of chezmoi's archives",
+    ".config/mise/conf.d/dock.toml": "the Dock, in place of a script of chezmoi",
     ".config/mise/conf.d/dotfiles-repos.toml": "oh-my-zsh as Git clones, in place of chezmoi's archives",
     ".config/mise/miserc.toml": "names the folder of the sources",
     ".local/bin/dotfiles-apply": "asks about each file, as chezmoi does",

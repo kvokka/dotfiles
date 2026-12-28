@@ -61,6 +61,11 @@ jobs:
       MISE_GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Stand in for the applications of the Dock, which the skipped packages bring
+        if: runner.os == 'macOS'
+        run: |
+          sed -n 's|^  "\(/Applications/.*\.app\)",$|\1|p' migration/overlay/macos/dot-config/mise/conf.d/dock.toml |
+            while read -r app; do [ -e "$app" ] || { echo "$app"; mkdir -p "$app/Contents"; }; done
       - name: Set up an empty machine
         run: |
           sh migration/install.sh ${{ matrix.skip }}
@@ -80,6 +85,14 @@ jobs:
         run: |
           mise -C ~/.dotfiles bootstrap --yes --skip packages 2>&1 | tee "$RUNNER_TEMP/second"
           grep 'files: all files are applied' "$RUNNER_TEMP/second"
+      - name: The Dock holds the list in its order
+        if: runner.os == 'macOS'
+        run: |
+          sed -n 's|^  "\(/.*\.app\)",$|\1|p' migration/overlay/macos/dot-config/mise/conf.d/dock.toml | sed 's|.*/||' > "$RUNNER_TEMP/declared"
+          defaults read com.apple.dock persistent-apps | sed -n 's|.*"_CFURLString" = "\(.*\)";|\1|p' |
+            sed 's|/$||; s|.*/||; s|%20| |g; s|%28|(|g; s|%29|)|g' > "$RUNNER_TEMP/pinned"
+          diff "$RUNNER_TEMP/declared" "$RUNNER_TEMP/pinned"
+          test "$(defaults read com.apple.dock largesize)" = 128 # from config.macos.toml, beside the list
       - name: The command of the daemon updates oh-my-zsh
         if: runner.os == 'Linux'
         run: mise bootstrap repos update --yes --skip-dirty
