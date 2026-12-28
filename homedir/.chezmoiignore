@@ -26,6 +26,9 @@ Library/Application\ Support/com.pais.handy/**
 .config/lesskey
 .config/mbx/**
 .config/ru/**
+.config/t3-workflows/**
+.agents/skills/epic
+.agents/skills/review-loop
 .config/zshrc.d/260-t3.zsh
 # The limits of an agent's command and of a terminal: the console container only
 # (.config/docker-compose/local-dev/README.md)
@@ -41,7 +44,7 @@ Library/Application\ Support/com.pais.handy/**
 # Codex follows these links from .agents/skills even where Claude settings are skipped.
 !.claude
 !.claude/skills
-{{ range list "epic" "grilling" "project-bootstrap" "review-loop" }}
+{{ range list "grilling" "project-bootstrap" }}
 !.claude/skills/{{ . }}
 !.claude/skills/{{ . }}/**
 {{ end }}

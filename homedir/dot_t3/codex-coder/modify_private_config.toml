@@ -117,6 +117,18 @@ matcher = "mcp__t3_code__t3_mcp_server_update"
 type = "command"
 command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
 
+{{- if eq .chezmoi.os "linux" }}
+
+# Keeps a session of the workflows that only reads from writing. In every other session it lets each tool pass.
+[[hooks.PreToolUse]]
+matcher = "*"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'node "$HOME/proj/work/t3-workflows/workflows/bin/read-only.mjs"'
+timeout = 60
+{{- end }}
+
 # Its shell commands run under nono (NONO_PROFILE in the instance's environment). T3 sends its own developer
 # instructions with a thread, so the session is told by a hook, whose output reaches the model beside them.
 [[hooks.SessionStart]]
@@ -136,9 +148,10 @@ rewrites the file without asking. The projects listed here are trusted on top. *
 hook and its hash with it: `hooks/list` of `codex app-server` gives the new one. */ -}}
 {{- $state := dig "hooks" "state" dict $cur -}}
 {{- $hashes := dict
-      "pre_tool_use" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
-      "session_start" "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55" -}}
-{{- range $event, $hash := $hashes }}{{ $_ := set $state (printf "%s:%s:0:0" (joinPath $.chezmoi.homeDir ".t3/codex-coder/config.toml") $event) (dict "trusted_hash" $hash) }}{{ end -}}
+      "pre_tool_use:0:0" "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
+      "pre_tool_use:1:0" "sha256:6b3a9adf36581cf55b86292b87c14366f79ed23bf9652bd56380fecbe1ff6489"
+      "session_start:0:0" "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55" -}}
+{{- range $event, $hash := $hashes }}{{ $_ := set $state (printf "%s:%s" (joinPath $.chezmoi.homeDir ".t3/codex-coder/config.toml") $event) (dict "trusted_hash" $hash) }}{{ end -}}
 {{- range $hook, $v := $state }}
 {{- if hasPrefix "read-guard@kvokka-harness-plugins:" $hook }}{{ continue }}{{ end }}
 [hooks.state.{{ $hook | quote }}]

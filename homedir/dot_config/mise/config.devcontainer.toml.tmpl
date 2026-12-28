@@ -110,12 +110,12 @@ auto = ["start"]
 # MY_CLI_LLM_PROXY_API_KEY that Codex's `env_key` reads): the daemon misses the
 # shell's `fnox activate`, and t3 takes only PATH from a login shell. A secret
 # added to fnox reaches the agents after `pitchfork restart` of this daemon.
-# fnox keeps FNOX_AGE_KEY_FILE from the command it runs, and the workflows
-# encrypt a run's settings for `/t3 resume` to that SSH identity
-# (~/.t3/workflows/lib/resume-input.mjs), so `env` hands it to the server
-# again. A T3_WORKFLOWS_URL set there the same way is the address the
-# workflows link a run at, where the owner opens T3 at another one than
-# http://localhost:3773.
+# The workflows are the clone ~/proj/work/t3-workflows, which `ru sync` makes and
+# updates; their settings are ~/.config/t3-workflows/settings.toml. The one
+# package they need is installed anew when their lock file is newer, with the
+# Node that repository pins. `watch` leaves the clone out: a restart ends every
+# run whose version the new files no longer define, so the restart after an
+# update is the owner's.
 # T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
 # Docker's seccomp profile refuses the user namespace the sandbox needs (the
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
@@ -131,9 +131,9 @@ auto = ["start"]
 # identity.mjs gives a T3 on a new volume the identity its clients know
 # (~/.t3/README.md, "Environments and new volumes"). Without a saved one, or
 # without the key to it, the server starts all the same, as a new environment.
-# connect-hooks.mjs waits beside it until the server answers, then points the
-# GitHub webhooks of the workflows at it (~/.t3/workflows/README.md, "Commands
-# on an issue"): a new container may have another address.
+# connect-github.mjs waits beside it until the server answers, then points the
+# GitHub webhooks of the workflows at it (docs/connect-commands.md there): a new
+# container may have another address.
 [daemons.t3]
 run = """
 if [ -w /sys/fs/cgroup/cmd ]; then
@@ -143,8 +143,13 @@ export CLAUDE_CODE_SHELL_PREFIX={{ joinPath .chezmoi.homeDir ".config/docker-com
 export ZDOTDIR={{ joinPath .chezmoi.homeDir ".t3/zsh" }}
 export SESSION_HOLD_DIR={{ joinPath .chezmoi.homeDir ".local/state/disk-guard/sessions" }}
 bun {{ joinPath .chezmoi.homeDir ".t3/identity.mjs" }} restore
-(fnox exec -- bun {{ joinPath .chezmoi.homeDir ".t3/workflows/lib/connect-hooks.mjs" }} &)
-exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan
+export T3CODE_WORKFLOWS={{ joinPath .chezmoi.homeDir "proj/work/t3-workflows/workflows" }}
+if [ -d "$T3CODE_WORKFLOWS" ]; then
+  [ "$T3CODE_WORKFLOWS/node_modules/.package-lock.json" -nt "$T3CODE_WORKFLOWS/package-lock.json" ] ||
+    mise -C "$T3CODE_WORKFLOWS/.." exec node -- npm ci --omit=dev --ignore-scripts --prefix "$T3CODE_WORKFLOWS"
+  (fnox exec -- bun "$T3CODE_WORKFLOWS/bin/connect-github.mjs" &)
+fi
+exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
 """
 dir = "~"
 ready_port = 3773

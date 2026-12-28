@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -234,15 +235,6 @@ trusted_content_hash = "content"
         self.assertEqual(refused.returncode, 2)
         self.assertIn("refused", refused.stderr)
 
-    def test_review_record(self):
-        source = self.templates.parent
-        [rule] = tomllib.loads((source / "engineering/reading.toml").read_text())["rules"]
-        self.assertCountEqual(rule["edit"], [
-            "homedir/dot_t3/workflows", "homedir/dot_claude/skills/project-bootstrap",
-        ])
-        self.assertTrue((source / rule["read"]).read_text().strip())
-        self.assertIn(f'({rule["read"]})', (source / "AGENTS.md").read_text())
-
     def test_hook_declaration_and_saved_trust(self):
         home, project = self.home, self.source
 
@@ -273,7 +265,7 @@ command = "exit 2"
             profile["projects"][str(project)], {"trust_level": "untrusted"}
         )
         hooks = profile["hooks"]
-        (group,) = hooks["PreToolUse"]
+        group, *others = hooks["PreToolUse"]
         self.assertEqual(group["matcher"], "mcp__t3_code__t3_mcp_server_update")
         (handler,) = group["hooks"]
         self.assertEqual(handler["type"], "command")
@@ -288,6 +280,14 @@ command = "exit 2"
             {
                 "trusted_hash": "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
             },
+        )
+        if sys.platform == "linux":
+            (reader,) = others
+            self.assertEqual(reader["matcher"], "*")
+            self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
+        self.assertEqual(
+            hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
+            {"trusted_hash": "sha256:6b3a9adf36581cf55b86292b87c14366f79ed23bf9652bd56380fecbe1ff6489"},
         )
         # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
         claude = json.loads(self.chezmoi("cat", "~/.t3/claude-coder/settings.json"))
@@ -308,6 +308,8 @@ command = "exit 2"
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
         self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
+
+        self.assertIn(f"export T3CODE_WORKFLOWS={self.home}/proj/work/t3-workflows/workflows", launch)
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")

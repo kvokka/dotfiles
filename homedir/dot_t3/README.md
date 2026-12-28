@@ -1,8 +1,8 @@
 # ~/.t3
 
 T3 Code's home. chezmoi (kvokka/dotfiles, `homedir/dot_t3/`) writes everything here except the state T3 keeps
-itself. This file describes the server, the coder profiles and the manual steps chezmoi cannot do. The workflows
-have their own, [`workflows/README.md`](workflows/README.md).
+itself. This file describes the server, the coder profiles and the manual steps chezmoi cannot do. The
+[workflows](#the-workflows) are a repository of their own.
 
 ## Layout
 
@@ -14,26 +14,42 @@ have their own, [`workflows/README.md`](workflows/README.md).
   `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
   and the [plugin policy](#codex-plugin-hooks) for this profile.
-- `workflows/`: T3 workflows. T3 loads the top-level `.ts`, `.mts`, `.js` and `.mjs` files; those here are written as
-  `.mjs`. `lib/` holds what they share, and a folder named as a workflow holds its prompts and its README.
-  When removing or renaming a file, compare the installed tree with the source. Local workflows can share these
-  folders. Check the old file against Git and chezmoi's `entryState` before adding its path and SHA-256 to
-  `homedir/.chezmoiremove` so local replacements survive.
 
 ## The server
 
 - **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
-  `fnox exec -- env FNOX_AGE_KEY_FILE="$FNOX_AGE_KEY_FILE" t3 serve --port 3773 --lan`; compose publishes 3773,
+  `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773,
   and a client pairs with `t3 pair`. `fnox exec` gives the server and every agent it starts the secrets of the fnox
-  profile, so a new secret reaches them after `pitchfork restart t3`. `env` hands the server the key file again,
-  which `fnox exec` keeps from the command it runs and the workflows encrypt a run's settings to. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
-  which stops the agent turns under way. A restart also retires every unfinished run of a workflow version the files
-  no longer define ("Changing the workflows" in `workflows/README.md`).
+  profile, so a new secret reaches them after `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
+  which stops the agent turns under way.
 - **Its name** is the container's hostname, which compose sets from `DEV_ENV`
   (`~/.config/docker-compose/local-dev/README.md`, "Several environments").
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
+
+## The workflows
+
+`review-loop`, `epic` and `program` come from [kvokka/t3-workflows](https://github.com/kvokka/t3-workflows). They run on
+Linux alone, so only the container has them. Its `docs/` describe them, and this part says what the dotfiles add.
+
+- **The clone** is `~/proj/work/t3-workflows`. `ru sync` makes it on a new volume. The daemon `t3` names its folder
+  `workflows` in `T3CODE_WORKFLOWS` and installs their one package.
+- **The settings** are `~/.config/t3-workflows/settings.toml`: the coder profiles, the owner's language, the key that
+  signs, and the repositories whose issues take commands.
+- **The skills** `epic` and `review-loop` are links into the clone.
+- **The hook `read-only.mjs`** in `codex-coder/config.toml` keeps a Codex session that only reads from writing.
+
+After the first `ru sync`, start them with `pitchfork restart t3`. For a new version, wait until no run is unfinished.
+A run ends when its version is gone.
+
+```sh
+for state in running waiting paused; do t3 workflow list --status "$state"; done
+ru sync
+pitchfork restart t3
+```
+
+`pitchfork logs t3` then shows `Workflows registered` with the versions.
 
 ## Environments and new volumes
 
@@ -110,7 +126,7 @@ work alone; the workflows run on them.
   (`promptCacheTtl`) and its subagents (`subagentPromptCacheTtl`).
 - **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
   Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
-  and [hand off to CI](workflows/review-loop/README.md#a-round).
+  and hand off to CI.
 - **The limits are the plugin's, by the owner's choice.** Both numbers are the defaults of `context-budget`: the
   profiles set no `CONTEXT_BUDGET_*` variable. For Codex the warning comes after the 272k where its price
   doubles. The owner accepts that gap. Take the plugin's values, propose no lower limit for Codex and do not
@@ -118,8 +134,7 @@ work alone; the workflows run on them.
 - **Short sessions are the owner's choice.** A long session costs more than a new one: Claude's cache expires
   while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
   charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
-  and an epic a new session for each phase of a seam, instead of resuming one that waited. The loop's brief gives
-  each provider its number (`workflows/review-loop/codex.md`, `claude.md`).
+  and an epic a new session for each phase of a seam, instead of resuming one that waited.
 - **No profile names a language.** A session of a workflow writes English for other agents and the owner's
   language only where its brief says so: [the owner's language](#the-owners-language) gives the
   owner's reasons. `claude-coder/settings.json` therefore holds `"language": ""`. Without the key a session takes
@@ -173,10 +188,6 @@ commands and generators can write files without those calls. Use the edit tools 
 
 ### Read before an edit
 
-Before recommending or making changes to workflows or project-bootstrap, read
-[the review record](workflows/reviews.md). The dotfiles repository's `engineering/reading.toml`
-covers both directories.
-
 The main clients and both coder profiles enable [Engineering Principles](https://github.com/kvokka-agent/engineering-principles).
 See `engineering/laws/temporary.md` in the dotfiles repository for the planned marketplace migration.
 [Install the plugin](#manual-steps-once-per-machine) in each client. Without a preset header the first prompt
@@ -185,43 +196,19 @@ selects `interactive`. Native subagents inherit the preset. Only the main client
 
 The owner chose Engineering Principles to check direct edits because its hooks can also credit rules
 delivered at session start. Revisit this choice if the hooks cannot verify delivery for a required file.
-The plugin does not read `engineering/reading.toml`. Follow the reading instructions in the project's `AGENTS.md`.
 
 ## The owner's language
 
-The language belongs to the reader of a text, not to the provider that writes it. A session of a workflow writes
-in the owner's language only what the owner reads as the agent wrote it:
-
-| Text | Prompt |
-| --- | --- |
-| The summary of a loop and of an epic (`done`, `owner`, `details`) | [review-loop/summary.md](workflows/review-loop/summary.md), [epic/summary.md](workflows/epic/summary.md) |
-| A program architect's `note` | [program/milestone.md](workflows/program/milestone.md) |
-| Every `question` of a coder or an architect | [lib/question.md](workflows/lib/question.md) |
-| The `decisions` a plan leaves to the owner | [epic/architect.md](workflows/epic/architect.md), [program/milestone.md](workflows/program/milestone.md) |
-| QA's `report` | [program/qa.md](workflows/program/qa.md) |
-
-Everything else is in English, whatever language the task is in: reports, reviews and their findings, digests,
-plans, tasks, criteria, requests between repositories and the lines of QA's checks. That includes what the owner
-can also read on GitHub (the title and task of an issue or a pull request, a plan and its reviewers' remarks) and
-the sections "For the owner" of a report or a review. A builder's session reads those first, and the summary tells
-the owner what they hold. The frames the workflows' code writes around these texts are in English too.
+A session of a workflow writes in the owner's language only what the owner reads as the agent wrote it, such as
+questions and summaries. Everything else is in English, whatever language the task is in.
 
 The reasons are the owner's. Agents work best in English. An instruction to write another language does not stay
 with one text: it spreads to everything the session passes on, and the work that follows gets worse. A provider's
 setting cannot draw this line: Claude's `language` covers every reply of a session, and Codex has none. So
-[no profile names a language](#the-coder-profiles), and the workflows' prompts name it field by field.
+[no profile names a language](#the-coder-profiles), and the prompts of the workflows name it field by field.
 
-Set the language once for the environment, as `owner_language` in chezmoi's data:
-
-- `homedir/.chezmoidata.yaml` holds the repository's value.
-- For another one, set `data.owner_language` in `~/.config/chezmoi/chezmoi.yaml` and apply.
-
-chezmoi writes the value to `workflows/lib/owner-language.txt`. A run reads the file with its prompts at startup,
-so a change reaches the next run without a restart of the server. Without the file the language is English.
-
-In a prompt, `{{ownerLanguage}}` stands for the value, and [lib/submission.md](workflows/lib/submission.md) holds
-the rule for the rest of a result. Name `{{ownerLanguage}}` in the description of each new field for the owner,
-and nowhere else.
+`owner_language` in `homedir/.chezmoidata.yaml` sets it. For another one on a machine, set `data.owner_language` in
+`~/.config/chezmoi/chezmoi.yaml` and apply. The next run reads it.
 
 ## Manual steps, once per machine
 
