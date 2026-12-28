@@ -1,16 +1,12 @@
 #!/usr/bin/env sh
 
 # $HOME is the `home` volume and outlives the container; the root filesystem is
-# new in every container. A fresh volume gets the dotfiles and a bootstrap from
-# install.sh of the checkout. That had no key for fnox yet, so T3's
-# settings are applied again with the keys fnox holds; its variables are set in
-# ~/.zshenv. A new console container on an old
-# volume (`up --build`, `up --force-recreate`) has lost what the bootstrap put
-# outside $HOME (apt packages, accounts, /etc files): so the console bootstraps
-# once per container, marked outside the volume. `dotfiles-apply` and a restart
-# never bootstrap.
-# Only the console sets DOTFILES_BOOTSTRAP_CONTAINER: the other services wait
-# for the dotfiles (wait-for-ready) and need no system packages.
+# new in every container and has none of what a bootstrap puts outside $HOME (apt
+# packages, accounts, /etc files). So the console bootstraps once per container and
+# marks it outside the volume. On an old volume it leaves the dotfiles alone: the
+# checkout may be in the middle of an edit, and that must not reach a home that
+# works. The other services share the volume and need no system packages: they wait
+# for the console (docker-compose.yml) and leave DOTFILES_BOOTSTRAP_CONTAINER unset.
 bootstrapped=/var/lib/dotfiles-bootstrapped
 
 # A command of an agent and a terminal each run in a cgroup of their own under
@@ -37,14 +33,18 @@ if grep -q '^cgroup /sys/fs/cgroup cgroup2 rw' /proc/mounts; then
   '
 fi
 
-if [ ! -f "$HOME/.local/.dotfiles-applied" ]; then
-  sh "$HOME/.dotfiles/install.sh" &&
-    { zsh -c '"$HOME/.local/bin/mise" -C "$HOME/.dotfiles" dot apply --yes "$HOME/.t3/userdata"' || echo "T3 goes on without the keys of fnox" >&2; } &&
-    touch "$HOME/.local/.dotfiles-applied" &&
+if [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
+  keep=
+  if [ -e "$HOME/.config/mise" ]; then
+    keep="--skip dotfiles"
+  else
+    mkdir -p "$HOME/.config"
+    cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
+  fi
+  # shellcheck disable=SC2086 # an option and its value, or nothing
+  curl -fsSL https://mise.run | sh &&
+    "$HOME/.local/bin/mise" bootstrap --yes $keep &&
     sudo touch "$bootstrapped"
-elif [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
-  # The tasks of the bootstrap call mise by its name.
-  PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/mise" bootstrap --yes && sudo touch "$bootstrapped"
 fi
 
 # # Use this block for mitmproxy, #mitmproxy

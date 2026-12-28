@@ -6,7 +6,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 - This is a dotfiles repo deployed with `mise dotfiles`, not an application package.
 - `home/` goes to every machine, `linux/` and `macos/` to one platform. [Where a file goes](README.md#where-a-file-goes) says how names, templates and merged files work. Edit these sources, not the deployed files under `$HOME`.
-- `mise.toml` and its platform files declare what is deployed. They hold no tools or tasks of the repository: do not invent npm/pytest/go test commands. The tests run as `python3 -B tests/<name>.py`.
+- `home/dot-config/mise` is the one set of mise files: tools, packages, daemons and what is deployed where. It is deployed to `~/.config/mise` as a copy. Never add a second set, such as a `mise.toml` in the root, and never link `~/.config/mise` into the checkout: a mistake in the working tree would then break every shell, daemon and agent at once, on the host and in the container.
 - `origin` is `kvokka/dotfiles`; `kvokka-agent` pushes feature branches there as a collaborator and opens pull requests against `master`. A ruleset refuses deleting or rewriting `master`.
 
 ## A Fault Stays Visible
@@ -23,14 +23,17 @@ This file holds the rules an agent must not miss and points to where the details
 
 - README install command:
   ```sh
-  git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles && sh ~/.dotfiles/install.sh
+  git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles
+  mkdir -p ~/.config && cp -R ~/.dotfiles/home/dot-config/mise ~/.config/
+  curl -fsSL https://mise.run | sh
+  ~/.local/bin/mise bootstrap --yes
   ```
-- The checkout is `~/.dotfiles` on the host and in the devcontainer: the compose file bind-mounts the host's there. Both sides deploy its checked-out branch, so keep `master` checked out there and work on feature branches in a `git worktree`. `mise -C <worktree> dot diff` compares the files of that worktree.
-- Do not run `install.sh`, `mise bootstrap`, `mise dot apply` or `dotfiles-apply` casually: they install tools, deploy dotfiles, and mutate home state. `mise dot diff` prints secrets.
+- The checkout is `~/.dotfiles` on the host and in the devcontainer: the compose file bind-mounts the host's there. Both sides deploy its checked-out branch, so keep `master` checked out there and work on feature branches in a `git worktree`. `dotfiles-apply -C <worktree>` deploys the files of a worktree.
+- Do not run `mise bootstrap`, `mise dot apply` or `dotfiles-apply` casually: they install tools, deploy dotfiles, and mutate home state. `mise dot diff` prints secrets.
 - CI lives in `.github/workflows/ci.yaml`. Push CI runs only on `master` and the `full` tag and is path-filtered (feature branches run through `pull_request`); PR CI is not path-filtered.
-- `install.sh` installs mise, or updates one older than the `min_version` of `mise.toml`, deploys all files and then runs `mise bootstrap`: a shell opened meanwhile starts the daemons, which need their settings by then. Keep every deployed file out of a folder that a bootstrap clones, or this order breaks. Post-tools setup (atuin) lives in the mise `bootstrap` task. An entry whose template runs a tool of `[tools]`, such as fnox, sets `requires_tools = true`.
+- Rely on the order of `mise bootstrap` and its hooks; write no script around it. A shell starts the daemons that `~/.config/mise` declares, so that folder arrives together with the files they read: deploy with `dotfiles-apply` before a bootstrap, and keep every deployed file out of a folder that a bootstrap clones. Post-tools setup (atuin) is the mise task `bootstrap`. An entry whose template runs a tool of `[tools]`, such as fnox, sets `requires_tools = true`. No check for the version of mise: an old one may fail.
 - Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
-- CI light mode passes `--skip packages,user,tools,task` to `install.sh`.
+- CI light mode passes `--skip packages,user,tools,task` to `mise bootstrap`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
 - CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
@@ -47,7 +50,7 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Asking The Owner
 
-- Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `parts/session.md`.
+- Number multiple findings, questions and proposals consistently across replies. Label options A, B, C and give an explicit recommendation with a reason. Accept a number, a choice like `2B` or a free-form comment. Ask only when needed. The user instructions for Claude and Codex share `home/dot-config/mise/parts/session.md`.
 - When the owner explains why something behaves as it does, or chooses an option, record it in the same change: the decision, its reason and when to reopen it. It goes next to the behaviour (the README of that part, or the comment at the code).
 - Whatever you need from the owner (a token, a scope, an access, a decision, a step by hand) comes with where it comes from: the link to the page that issues or shows it, the exact steps or commands, and what it unblocks. The same holds for what a workflow asks the owner: its question links the issue, the pull requests, the diff and the stand it is about. The owner never has to search for what you mean.
 
@@ -91,7 +94,7 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - Treat [`claude-coder` and `codex-coder`](home/dot-t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `home/dot-config/mise/config.devcontainer.toml.tera`.
 - `home/dot-t3/claude-coder/settings.json.tera` must render strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- Edit the shared `writer`, `helper` and `docs-writing` instructions in `parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
+- Edit the shared `writer`, `helper` and `docs-writing` instructions in `home/dot-config/mise/parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
 - The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
@@ -100,8 +103,8 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - `home/dot-config/docker-compose/local-dev/README.md` describes local compose as the devcontainer replacement.
 - The zsh aliases wrap `docker-compose -f "$HOME/.config/docker-compose/local-dev/docker-compose.yml"` through `dc`.
 - Compose entrypoint applies dotfiles in the container, so compose operations are not inspection-only.
-- The entrypoint applies the dotfiles to a fresh `home` volume (its `run_once` script bootstraps), and the `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container on an existing volume, marked by `/var/lib/dotfiles-bootstrapped` outside the volume.
+- The `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container, marked by `/var/lib/dotfiles-bootstrapped` outside the volume. On an old volume it skips the dotfiles. The other services wait for it.
 - In a console container with the cgroup tree, a command of an agent T3 starts (Claude Code, Codex) runs in a cgroup of its own, limited in memory and tasks, and a terminal in one as a whole: a command that runs away is killed alone and reports why on stderr (`cg-cmd`, "A command that runs away" in that README). Do not answer that report by running the command again.
 - `disk-guard` removes unused folders of `/tmp` and holds or kills the session that fills the disk ("A disk that fills up" in that README). Keep nothing in `/tmp` that must outlast a day.
 - Shell commands of `claude-coder` and `codex-coder` run under nono, which refuses every path its profile (`linux/dot-config/nono/profiles/agent-cmd.json`) does not list. A tool or workflow that needs a new path in `~` gets it there, with its reason ("What a command may touch" in that README).
-- The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and the entrypoint runs its `install.sh`. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.
+- The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and the entrypoint bootstraps from it. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.

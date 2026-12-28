@@ -8,11 +8,7 @@ on:
     # The smoke test covers the installation, not every dotfile.
     paths:
     - .github/workflows/**
-    - install.sh
-    - mise*.toml
-    - .miserc.toml
     - home/dot-config/mise/**
-    - linux/dot-config/mise/**
     - home/dot-local/bin/codex-trusted
     - tests/test_codex_trusted.py
   pull_request:
@@ -54,7 +50,10 @@ jobs:
       - name: Install
         run: |
           cp -a "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
-          sh "$HOME/.dotfiles/install.sh" $LIGHT
+          mkdir -p "$HOME/.config"
+          cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
+          curl -fsSL https://mise.run | sh
+          "$HOME/.local/bin/mise" bootstrap --yes $LIGHT
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - run: tree -a -L 2 "$HOME"
@@ -63,7 +62,7 @@ jobs:
         run: |
           mise --version
           mise bootstrap status
-          mise -C "$HOME/.dotfiles" dot status --missing
+          mise dot status --missing
 
       - name: Check the installed Codex launcher and its trust policy
         run: |

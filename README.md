@@ -5,11 +5,13 @@ The dotfiles of one owner, deployed with [mise](https://mise.jdx.dev/dotfiles.ht
 ## Installation
 
 ```bash
-git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles && sh ~/.dotfiles/install.sh
+git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles
+mkdir -p ~/.config && cp -R ~/.dotfiles/home/dot-config/mise ~/.config/
+curl -fsSL https://mise.run | sh
+~/.local/bin/mise bootstrap --yes
 ```
 
-`install.sh` installs mise, writes the files and runs `mise bootstrap` for the packages, tools and system settings.
-Options after its name go to `mise bootstrap`, such as `--skip packages`.
+`mise bootstrap` does the rest: packages, files, tools and system settings.
 
 ## Daily use
 
@@ -17,45 +19,40 @@ Options after its name go to `mise bootstrap`, such as `--skip packages`.
 | --- | --- |
 | Deploy a change, with the diff of each file and a question | `dotfiles-apply` |
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
-| Deploy without questions, as a script does | `mise -C ~/.dotfiles dot apply --yes` |
-| See what would change | `mise -C ~/.dotfiles dot diff` |
-| Install what the configs added | `mise bootstrap` |
-| Remove deployed files whose source is gone | `mise -C ~/.dotfiles dot apply --prune` |
+| Install what the configs added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
+| See what would change | `mise dot diff` |
+| Remove deployed files whose source is gone | `mise dot apply --prune` |
+
+Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it. With a mistake in the mise files it
+stops and changes nothing. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles have no such check, and they
+overwrite a file edited on the machine with a warning alone.
 
 `dotfiles-apply` can also take an edit made on the machine back into the repository. It hides the files that hold keys,
 which `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
 
-## Where a file goes
+## One set of mise files
 
-| Folder | Config | Deployed on |
+`home/dot-config/mise` holds everything mise knows: tools, packages, daemons, and which file goes where. It is deployed
+to `~/.config/mise` like any other folder.
+
+| File | Counts on | Files it deploys |
 | --- | --- | --- |
-| `home/` | `mise.toml` | every machine |
-| `linux/` | `mise.linux.toml` | Linux |
-| `macos/` | `mise.macos.toml` | macOS |
+| `config.toml` | every machine | `home/` |
+| `config.linux.toml` | Linux | `linux/` |
+| `config.macos.toml` | macOS | `macos/` |
+| `config.devcontainer.toml` | the container | none, it adds the daemons |
+
+## Where a file goes
 
 - `dot-` at the start of a name becomes a dot. So no source can have a name that starts with `dot-` itself.
 - A name that ends in `.tera` is a [template](https://mise.jdx.dev/dotfiles/content.html#templates) and needs an entry
-  with `mode = "template"` in the config of its folder. `{% if os() == "macos" %}` covers a file that differs in a few
-  lines. `parts/` holds the text that several templates include.
+  with `mode = "template"` beside its folder. `{% if os() == "macos" %}` covers a file that differs in a few lines.
+  `home/dot-config/mise/parts` holds the text that several templates include.
 - `merge/` holds the keys for files that an application writes too, such as the config of Codex. mise sets these keys and
   leaves the rest. A key that leaves the source leaves the file.
-- `~/.config/mise` splits packages, tools and daemons in the same way: `config.toml`, `config.linux.toml`,
-  `config.macos.toml`. `config.devcontainer.toml` adds the daemons of the container.
-- A private folder needs the hook `pre-dotfiles` in the config of its folder. An entry with `permissions` alone comes too
-  late for a folder that the same run creates.
+- A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the
+  same run creates.
 - mise compares the content of a file and not its executable bit. `dotfiles-apply` sets the bit, `mise dot apply` does not.
-
-### One machine
-
-`mise.local.toml` beside `mise.toml` stays out of Git and sets what is different on a machine:
-
-```toml
-[vars]
-email = "me@example.com"
-personal = "true"
-```
-
-`personal` selects the owner's own keys. By default only the owner's laptop has it, by its host name.
 
 ## Codex plugin hooks
 
@@ -122,7 +119,7 @@ export SUDO_PASSWORD="your_password_here"
 ## Local dev container
 
 `~/.config/docker-compose/local-dev/docker-compose.yml` mounts the host `~/.dotfiles` at the same path inside the
-container, and the entrypoint runs `install.sh` from it on a new volume. Host and container share one checkout: edit it on
+container, and the entrypoint bootstraps from it on a new volume. Host and container share one checkout: edit it on
 either side, run `dotfiles-apply` on the side that should pick the change up. Both sides push to the upstream repository:
 the container as the `kvokka-agent` collaborator, whose rewrite or deletion of `master` the repository ruleset refuses.
 
