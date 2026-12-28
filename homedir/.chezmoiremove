@@ -12,8 +12,10 @@
 .config/zed/heap-stats.js
 # A retired git identity.
 .config/git/config-checkeatrade
-# A former name of the skill project-bootstrap.
+# The skill that sets up projects belongs to the plugin Engineering Principles.
+.agents/skills/project-bootstrap
 .claude/skills/house-rules
+.claude/skills/project-bootstrap
 # Remove only the retired role files. Local roles in these directories stay.
 .t3/claude-coder/plugin/agents/expert.md
 .t3/codex-coder/agents/expert.toml
