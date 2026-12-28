@@ -36,6 +36,12 @@ class Preview(unittest.TestCase):
         config.write_text(f"sourceDir: {checkout}\n{CONFIG}")
         compare.run(self.home, self.tools, "chezmoi", "apply", "--force", "--exclude=externals,scripts")
 
+        # As on a machine with the key: fnox comes from the tools of mise alone, never from PATH.
+        installed = self.home / ".local/share/mise/installs/fnox/1.54.0/bin/fnox"
+        installed.parent.mkdir(parents=True)
+        installed.write_text('#!/bin/sh\n[ "$2" = MY_CLI_LLM_PROXY_API_KEY ] && echo made-up-key\n')
+        installed.chmod(0o755)
+
         with (self.home / ".zshrc").open("a") as zshrc:
             zshrc.write(f"alias mine=true\nexport SOME_TOKEN={TOKEN}\n")
         (self.home / ".local/bin/node").chmod(0o644)
@@ -57,6 +63,8 @@ class Preview(unittest.TestCase):
         stops = sections["Stops the move until it is dealt with"]
         self.assertIn("~/.oh-my-zsh is not a Git clone", stops)
         self.assertIn("custom/mine.zsh is in no source", stops)
+        self.assertIn("MY_CLI_LLM_PROXY_API_KEY: read", sections["Keys of fnox in the templates of mise"])
+        self.assertIn("MY_CLI_PROXY_MANAGEMENT_PASSWORD: NOT READ", sections["Keys of fnox in the templates of mise"])
         self.assertIn("personal: true with chezmoi, false with mise", sections["The machine is described differently"])
 
 

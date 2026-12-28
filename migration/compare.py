@@ -87,12 +87,17 @@ def snapshot(home):
     return found
 
 
+def as_t3_writes(item):
+    """T3 adds `sensitive` to its settings itself. mise pins it too, and chezmoi takes it away at every apply."""
+    return {key: value for key, value in item.items() if (key, value) != ("sensitive", False)}
+
+
 def same(name, one, other):
     """Files that applications write too may differ in layout, never in what they say."""
     if one == other:
         return True
     if name in APPLICATION_FILES:
-        load = tomllib.loads if name.endswith(".toml") else json.loads
+        load = tomllib.loads if name.endswith(".toml") else lambda text: json.loads(text, object_hook=as_t3_writes)
         return one[0] == other[0] and load(one[1].decode()) == load(other[1].decode())
     return False
 

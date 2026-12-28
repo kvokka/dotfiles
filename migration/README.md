@@ -51,4 +51,6 @@ the host.
 - An `absent` entry removes files and links, not folders. Run `chezmoi apply` a last time before the move.
 - mise owns the whole list of Dock applications: one pinned by hand goes at the next bootstrap. An application that is
   not installed stops the bootstrap.
+- `exec()` finds a tool of mise in its data folder alone. Where fnox does not answer, a template goes on without the
+  key and says nothing, so `preview.py` checks each key.
 - The first bootstrap has no key of fnox. `mise -C ~/.dotfiles dot apply --yes` adds the secrets once the key is there.

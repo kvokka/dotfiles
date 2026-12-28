@@ -39,6 +39,13 @@ def mask(text):
     return text
 
 
+def hide(line):
+    """The name in a line and whether it has a value."""
+    match = re.match(r"""([+-])(\s*["']?[\w.-]{1,60}["']?\s*[:=])?\s*(.*)""", line)
+    sign, name, value = match.groups()
+    return f"{sign}{name or ''} {'<empty>' if not value.strip(' ,;\"' + chr(39)) else '<a value>'}"
+
+
 def load(loader):
     from importlib.util import module_from_spec, spec_from_loader
     sys.dont_write_bytecode = True
@@ -63,7 +70,8 @@ class Report:
     def diff(self, change, secret):
         print(f"### {change.target}\n")
         if change.target.startswith(secret):
-            print("Holds a secret, not shown.\n")
+            print("Holds a secret. The lines that differ, without their values:\n")
+            print("\n".join(["```diff", *(hide(line) for line in change.lines if line[:1] in "+-"), "```", ""]))
             return
         gone, come = (sorted(line[1:] for line in change.lines if line[:1] == sign and line[1:].strip()) for sign in "-+")
         if gone and gone == come:
@@ -78,7 +86,8 @@ class Machine:
 
     def __init__(self, folder):
         self.folder, self.layout, self.errors = folder, folder / "layout", []
-        self.env = os.environ | {f"MISE_{kind}_DIR": str(folder / kind.lower()) for kind in ("DATA", "STATE", "CACHE")}
+        # The tools stay where they are: a template that calls fnox finds it there and nowhere else.
+        self.env = os.environ | {f"MISE_{kind}_DIR": str(folder / kind.lower()) for kind in ("STATE", "CACHE")}
         self.env |= {"MISE_TRUSTED_CONFIG_PATHS": str(self.layout), "NO_COLOR": "1", "MISE_YES": "0"}
         self.env.pop("MISE_ENV", None)  # of the shell; miserc.toml of the new config sets it
         self.state = folder / "chezmoistate.boltdb"
@@ -100,6 +109,11 @@ class Machine:
     def mise(self, *arguments):
         return self.run("mise", "-C", str(self.layout), *arguments)
 
+    def plan(self, *skip):
+        # It would write wrappers of commands beside the tools.
+        return self.run("mise", "-C", str(self.layout), "bootstrap", "--dry-run", "--skip", ",".join(skip),
+                        env=self.env | {"MISE_DATA_DIR": str(self.folder / "data")})
+
     def chezmoi(self, *arguments):
         return self.run("chezmoi", "--persistent-state", str(self.state), "--cache", str(self.folder / "chezmoi"),
                         *arguments)
@@ -115,6 +129,32 @@ class Machine:
             config.write_text(config.read_text().replace(str(home), str(HOME)))
         self.env |= {"MISE_CONFIG_DIR": str(home / ".config/mise")}
         self.env["MISE_TRUSTED_CONFIG_PATHS"] += f":{home}"
+
+
+def keys(machine):
+    """Whether a template reads each key of fnox. One it cannot read renders as if fnox had none."""
+    names = sorted({name for file in machine.layout.rglob("*.tera") for name in re.findall(r"fnox get (\w+)", file.read_text())})
+    target = machine.folder / "keys"
+    (machine.layout / "keys.tera").write_text("".join(
+        f'{name} {{{{ exec(command="fnox get {name} </dev/null 2>/dev/null || true") | length }}}}\n' for name in names))
+    (machine.layout / "mise.local.toml").write_text(f'[dotfiles]\n"{target}" = {{ source = "keys.tera", mode = "template" }}\n')
+    found = dict(re.findall(r"^\+(\w+) (\d+)$", machine.mise("dot", "diff", str(target)), re.M))
+    return [f"{name}: {'read' if int(found.get(name, 0)) else 'NOT READ, what needs it goes without'}" for name in names]
+
+
+def said(value, path=""):
+    """What a JSON or TOML file says, one entry per value."""
+    if isinstance(value, dict):
+        return {k: v for name, item in value.items() for k, v in said(item, f"{path}{name} / ").items()}
+    return {path.removesuffix(" / "): json.dumps(value, ensure_ascii=False, sort_keys=True)}
+
+
+def in_content(name, text):
+    """What chezmoi would change in a file it shares with an application, apart from the order."""
+    parse = tomllib.loads if name.endswith(".toml") else json.loads
+    old, new = said(parse(Path(HOME, name[2:]).read_text())), said(parse(text))
+    return [f"{sign}{key} = {value}" for key in sorted(old.keys() | new.keys()) if old.get(key) != new.get(key)
+            for sign, value in (("-", old.get(key)), ("+", new.get(key))) if value is not None]
 
 
 def blockers(machine):
@@ -178,7 +218,7 @@ def main():
         # mise ends its plan at these, and the report names them already.
         left_out = [part for part, sign in (("repos", "Git clone"), ("macos-defaults", "list of the Dock"))
                     if any(sign in stop for stop in stops)]
-        plan = machine.mise("bootstrap", "--dry-run", "--skip", ",".join(["tools", *left_out]))
+        plan = machine.plan("tools", *left_out)
         expected = {f"~/{name}": why for name, why in compare.EXPECTED.items()}
         expected["~/.cache/terraform/plugin-cache/.keep"] = "made by mise today too"
 
@@ -187,6 +227,9 @@ def main():
         report.items(stops)
         report.title("The machine is described differently")
         report.items(data_differences(machine))
+
+        report.title("Keys of fnox in the templates of mise")
+        report.items(keys(machine))
 
         mine = [c for c in changes if c.target in edited]
         report.title("Changed since chezmoi wrote them, by hand or by an application: the first apply would overwrite this")
@@ -206,6 +249,13 @@ def main():
         missed = sorted(name for name in today - found - expected.keys() if not Path(apply.path(name)).is_dir())
         for name in missed:
             change = apply.Change(name)
+            if name[2:] in compare.APPLICATION_FILES:
+                change.lines = in_content(name, machine.chezmoi("cat", apply.path(name)))
+                if change.lines:
+                    report.diff(change, apply.SECRET)
+                else:
+                    print(f"### {name}\n\nOnly the order.\n")
+                continue
             text = machine.chezmoi("diff", "--no-pager", "--color=false", "--use-builtin-diff", apply.path(name))
             change.lines = [line for line in text.splitlines() if not re.match(r"diff --git |index |--- |\+\+\+ ", line)]
             report.diff(change, apply.SECRET)

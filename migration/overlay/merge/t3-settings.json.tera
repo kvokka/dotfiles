@@ -52,7 +52,7 @@
       "displayName": "Codex coder",
       "usageAccess": "allowed",
       "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/codex-trusted"},
-      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd"}]
+      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd", "sensitive": false}]
     }
   },
   "textGenerators": {

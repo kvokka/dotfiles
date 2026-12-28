@@ -159,6 +159,8 @@ def convert(out, checkout=HERE.parent):
         if "private" in attributes:
             entry = entry or ['mode = "copy"']
             entry.append('permissions = "0600"')
+        if template and "fnox-get" in source.read_text():
+            entry.append("requires_tools = true")  # a new machine has no fnox before
         if entry:
             entries[group].append(f'"~/{target}" = {{ {", ".join(entry)} }}')
         if template:
