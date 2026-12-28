@@ -114,7 +114,8 @@ auto = ["start"]
 # package they need is installed anew when their lock file is newer, with the
 # Node that repository pins. `watch` leaves the clone out: a restart ends every
 # run whose version the new files no longer define, so the restart after an
-# update is the owner's.
+# update is the owner's. Each start copies their skills for Claude and Codex:
+# a copy stays at the version the server runs when `ru sync` moves the clone.
 # T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
 # Docker's seccomp profile refuses the user namespace the sandbox needs (the
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
@@ -147,6 +148,11 @@ if [ -d "$T3CODE_WORKFLOWS" ]; then
   [ "$T3CODE_WORKFLOWS/node_modules/.package-lock.json" -nt "$T3CODE_WORKFLOWS/package-lock.json" ] ||
     mise -C "$T3CODE_WORKFLOWS/.." exec node -- npm ci --omit=dev --ignore-scripts --prefix "$T3CODE_WORKFLOWS"
   (fnox exec -- bun "$T3CODE_WORKFLOWS/bin/connect-github.mjs" &)
+  for skill in epic review-loop; do
+    for skills in ~/.claude/skills ~/.agents/skills; do
+      rm -rf "$skills/$skill" && cp -R "$T3CODE_WORKFLOWS/../skills/$skill" "$skills/"
+    done
+  done
 fi
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 fnox exec -- t3 serve --port 3773 --lan
 """

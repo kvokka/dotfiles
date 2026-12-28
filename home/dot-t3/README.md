@@ -37,7 +37,9 @@ Linux alone, so only the container has them. Its `docs/` describe them, and this
   `workflows` in `T3CODE_WORKFLOWS` and installs their one package.
 - **The settings** are `~/.config/t3-workflows/settings.toml`: the coder profiles, the owner's language and the key that
   signs. No repository takes `/t3` commands on its issues now; the file says how to connect one.
-- **The skills** `epic` and `review-loop` are links into the clone.
+- **The skills** `epic` and `review-loop` are copies that the daemon `t3` makes from the clone at each start, for Claude and
+  Codex. The owner chose this over `[skills]` of mise, which updates them apart from the workflows the server runs.
+  Reopen it when mise can take them from the clone without failing where there is none.
 - **The hook `read-only.mjs`** in `codex-coder/config.toml` keeps a Codex session that only reads from writing.
 
 After the first `ru sync`, start them with `pitchfork restart t3`. For a new version, wait until no run is unfinished.

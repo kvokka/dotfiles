@@ -234,6 +234,50 @@ enabled = false
             {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
         )
 
+    def test_a_start_of_t3_takes_the_skills_of_its_workflows(self):
+        """Runs the daemon's script with stand-ins for all it calls."""
+        daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
+        script = daemons["t3"]["run"].replace("{{ env.HOME }}", str(self.home)).replace("/sys/fs/cgroup", f"{self.home}/none")
+        programs = self.home / "programs"
+        programs.mkdir()
+        for name in ("bun", "fnox", "mise"):
+            (programs / name).write_text(f'#!/bin/sh\necho {name} "$@"\n')
+            (programs / name).chmod(0o755)
+
+        def start():
+            ended = subprocess.run(["sh", "-c", script], cwd=self.home, capture_output=True, text=True, timeout=10,
+                                   env={"HOME": str(self.home), "PATH": f"{programs}:/usr/bin:/bin"})
+            self.assertEqual(ended.stderr, "")
+            self.assertIn("fnox exec -- t3 serve", ended.stdout)
+
+        clients = [self.home / client / "skills" for client in (".claude", ".agents")]
+        for skills in clients:
+            (skills / "own").mkdir(parents=True)
+        start()  # a new volume, before `ru sync`
+        for skills in clients:
+            self.assertEqual([path.name for path in skills.iterdir()], ["own"])
+
+        clone = self.home / "proj/work/t3-workflows"
+        (clone / "workflows").mkdir(parents=True)
+        for skill in ("epic", "review-loop"):
+            (clone / "skills" / skill).mkdir(parents=True)
+            (clone / "skills" / skill / "SKILL.md").write_text("first")
+            (clone / "skills" / skill / "old.md").touch()
+            for skills in clients:
+                (skills / skill).symlink_to(clone / "skills" / skill)  # what an earlier deployment left
+        start()
+        for skill in ("epic", "review-loop"):
+            (clone / "skills" / skill / "SKILL.md").write_text("second")
+            (clone / "skills" / skill / "old.md").unlink()
+            for skills in clients:
+                self.assertEqual((skills / skill / "SKILL.md").read_text(), "first")
+        start()
+        for skills in clients:
+            self.assertEqual({path.name for path in skills.iterdir()}, {"own", "epic", "review-loop"})
+            for skill in ("epic", "review-loop"):
+                self.assertFalse((skills / skill).is_symlink())
+                self.assertEqual([(path.name, path.read_text()) for path in (skills / skill).iterdir()], [("SKILL.md", "second")])
+
     def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
