@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Deploy the dotfiles, asking about each file whose content would change: dotfiles-apply [-C WORKTREE] [TARGET...]
+"""Deploy the dotfiles, asking only about a file that was edited on this machine: dotfiles-apply [-C WORKTREE] [TARGET...]
 
-mise itself asks once for all files and shows no diff. A new file and a changed executable bit need no question. Runs in a terminal;
-a script calls `mise dot apply --yes`. Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
+mise itself asks once for all files and shows no diff. Here a file that still holds what mise wrote is updated without a
+word, and the keys are those of chezmoi. Runs in a terminal; a script calls `mise dot apply --yes`.
+Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import subprocess
 import sys
 import termios
+import tomllib
 import tty
 from pathlib import Path
 
@@ -18,7 +22,7 @@ HOME = str(Path.home())
 # mise prints the values of these in its diff.
 SECRET = ("~/.t3/userdata/secrets/", "~/Library/Application Support/com.pais.handy/", "~/.config/gh/hosts.yml",
           "~/.docker/config.json")
-KEYS = "[y]es  [n]o  [t]ake my edit into the repository  [a]ll the rest  [q]uit"
+KEYS = "[d]iff  [o]verwrite  [a]ll-overwrite  [s]kip  [t]ake my edit into the repository  [q]uit"
 
 
 class Change:
@@ -29,6 +33,14 @@ class Change:
     @property
     def force(self):
         return any("--force" in line or line.startswith("file type differs") for line in self.lines)
+
+    @property
+    def merged(self):
+        return bool(self.source) and self.source.startswith("merge:")
+
+    @property
+    def bit_alone(self):
+        return self.executable is not None and len(self.lines) == 1
 
 
 def parse(text):
@@ -116,22 +128,94 @@ class Mise:
                                  "MISE_IGNORED_CONFIG_PATHS": ""}  # miserc.toml hides them from other commands
 
     def read(self, *arguments):
-        result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=subprocess.PIPE)
+        result = self.call(*arguments, stdout=subprocess.PIPE)
         if result.returncode:
             sys.exit(1)
         return result.stdout
 
-    def run(self, *arguments):
-        return subprocess.run([*self.command, *arguments], env=self.env).returncode == 0
+    def run(self, *arguments, decided=False):
+        return self.call(*arguments, decided=decided).returncode == 0
+
+    def call(self, *arguments, stdout=None, decided=False):
+        result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=stdout, stderr=subprocess.PIPE)
+        for line in result.stderr.splitlines():
+            # What went well needs no word, nor does an edit the user has just decided on.
+            if not (re.match("mise (dotfiles|files|edits): ", line) or decided and "was edited since mise last wrote it" in line):
+                print(line, file=sys.stderr)
+        return result
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def leaves(node, at=()):
+    """The keys of a file, each with its value spelled as mise spells it for the digest."""
+    if isinstance(node, dict) and (node or not at):
+        return {key: value for name, child in node.items() for key, value in leaves(child, (*at, name)).items()}
+    return {at: json.dumps(node, ensure_ascii=False, separators=(",", ":"), sort_keys=True, default=str)}
+
+
+def patched(text, lines):
+    """The text after the hunks of its diff."""
+    old, new, at = text.split("\n"), [], 0
+    for line in lines:
+        if hunk := re.match(r"@@ -(\d+)(,0)?", line):
+            start = int(hunk[1]) - (0 if hunk[2] else 1)
+            new += old[at:start]
+            at = start
+        elif line.startswith("+"):
+            new.append(line[1:])
+        elif not line.startswith("\\"):
+            new += [old[at]] if line[:1] in (" ", "") else []
+            at += 1
+    return "\n".join(new + old[at:])
+
+
+class Records:
+    """What mise wrote on this machine. mise tells an edit by these files too, but its output names neither an edited
+    template nor a file it has no record of. Whatever is not found here is asked about, never overwritten in silence."""
+
+    def __init__(self):
+        self.files, self.keys = {}, {}  # target -> what it held, target -> {(key, digest of its value)}
+        for file in Path(HOME, ".local/state/mise/dotfiles").rglob("*.toml"):
+            record = tomllib.loads(file.read_text())
+            for entry in (record, *record.get("paths", ()), *record.get("links", ())):
+                held = entry.get("digest") or entry.get("content_digest") or entry.get("link_text")
+                if held:
+                    self.files.setdefault(entry["target"], set()).add(held)
+            for key in record.get("keys", ()):
+                self.keys.setdefault(record["target"], set()).add((tuple(key["path"]), key["digest"]))
+
+    def untouched(self, change):
+        target = path(change.target)
+        if change.merged:
+            return self.keys_untouched(target, change.lines)
+        if os.path.islink(target):
+            held = os.readlink(target)
+        elif os.path.isfile(target):
+            held = digest(Path(target).read_bytes())
+        else:
+            return False
+        return held in self.files.get(target, ())
+
+    def keys_untouched(self, target, lines):
+        """Whether each value the merge replaces or removes is one that mise wrote."""
+        read = json.loads if target.endswith(".json") else tomllib.loads
+        try:
+            text = Path(target).read_text()
+            old, new = leaves(read(text)), leaves(read(patched(text, lines)))
+        except ValueError:  # another format, or a file that is broken
+            return False
+        lost = {(key, digest(value.encode())) for key, value in old.items() if new.get(key) != value}
+        return lost <= self.keys.get(target, set())
 
 
 def path(target):
     return HOME + target[1:] if target.startswith("~") else target
 
 
-def show(change, mise):
-    edited = "edited since mise last wrote" in mise.read("apply", "--dry-run", path(change.target))
-    print(f"\n\033[1m{change.target}\033[0m" + ("  (edited by hand)" if edited else ""))
+def show(change):
     if change.target.startswith(SECRET):
         print("  its content holds a secret and is not shown")
         return
@@ -143,7 +227,8 @@ def show(change, mise):
 def take(change, mise):
     """A copied file goes back whole. What mise renders or merges has no single place to go back to."""
     if change.source and not re.search(r"\.tera$|^\w+:", change.source):
-        return mise.run("add", "--yes", path(change.target))
+        # Without --no-apply it deploys the whole group of the file, over the edits in the other files.
+        return mise.run("add", "--yes", "--no-apply", path(change.target))
     print(f"  mise builds this file: put the edit into its source by hand ({change.source or 'its entry in the config of mise'})")
     return False
 
@@ -160,7 +245,7 @@ def ask():
             key = os.read(terminal, 1024).lower()
             if key in (b"", b"\x04"):  # the terminal is gone, or Ctrl-D
                 key = b"q"
-            if key in (b"y", b"n", b"t", b"a", b"q"):
+            if key in (b"d", b"o", b"a", b"s", b"t", b"q"):
                 print(key.decode())
                 return key.decode()
             print("\a", end="", flush=True)
@@ -180,26 +265,28 @@ def main():
     mise = Mise(options.checkout)
     changes = parse(mise.read("diff", *options.target))
     add_modes(changes, options.checkout, options.target)
-    chosen, skipped, everything = [], 0, False
+    records = Records()
+    chosen, everything = [], False
     for change in changes:
-        bit_alone = change.executable is not None and len(change.lines) == 1
-        if bit_alone:
-            print(f"{change.target} {change.lines[0]}")
-        if change.new or bit_alone or everything:
+        if change.new or change.bit_alone or everything or records.untouched(change):
             chosen.append(change)
             continue
-        show(change, mise)
+        known = path(change.target) in (records.keys if change.merged else records.files)
+        print(f"\033[1m{change.target}\033[0m " + ("has changed since mise last wrote it" if known else
+                                                   "differs, and mise has no record of writing it"))
         while True:
             answer = ask()
+            if answer == "d":
+                show(change)
             if answer == "q":
                 print("nothing was deployed")
                 return 0
             if answer == "t" and take(change, mise):
+                chosen.append(change)  # the same content now, so this only updates the record of mise
                 break
-            if answer == "n":
-                skipped += 1
+            if answer == "s":
                 break
-            if answer in ("y", "a"):
+            if answer in ("o", "a"):
                 chosen.append(change)
                 everything = answer == "a"
                 break
@@ -207,13 +294,17 @@ def main():
     for force in (False, True):
         targets = [path(change.target) for change in chosen if change.force is force]
         if targets:
-            done = mise.run("apply", "--yes", *(["--force"] if force else []), *targets) and done
+            done = mise.run("apply", "--yes", *(["--force"] if force else []), *targets, decided=True) and done
     for change in chosen:
         if change.executable is not None and done:
             file = Path(path(change.target))
             mode = file.stat().st_mode & 0o777
             file.chmod(mode | 0o111 if change.executable else mode & ~0o111)
-    print(f"{len(chosen)} deployed, {skipped} left as they are" if done else "mise did not deploy everything, see above")
+    if not done:
+        print("mise did not deploy everything, see above")
+    elif not mise.read("diff", *options.target):
+        # A file that was in place already gets its record from this, so its next update needs no question.
+        done = mise.run("apply", "--yes", *options.target)
     return 0 if done else 1
 
 
