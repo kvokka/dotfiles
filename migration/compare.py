@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 # What the tools and this script leave in a home beside the dotfiles.
-IGNORED = (".dotfiles", ".cache", ".local/share/mise", ".local/state")
+IGNORED = (".dotfiles", ".cache", "Library/Caches", ".local/share/mise", ".local/state")
 EXPECTED = {
     ".config/gh": "chezmoi creates the folder of a file it ignores",
     ".docker": "chezmoi creates the folder of a file it ignores",
