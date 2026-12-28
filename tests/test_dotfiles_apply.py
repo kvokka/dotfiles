@@ -11,11 +11,10 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "home/dot-local/bin/dotfiles-apply"
-CONFIG = """[settings]
-dotfiles.root = "{{ config_root }}"
-[dotfile_groups.home]
+CONFIG = """[dotfile_groups.home]
 mode = "copy"
 dot_prefix = true
+exclude = ["/dot-config/mise"]
 [dotfile_groups.home.entries]
 "~/.rendered" = { mode = "template" }
 "~/.t3/userdata/secrets/key" = { mode = "copy", permissions = "0600" }
@@ -34,13 +33,14 @@ class DotApply(unittest.TestCase):
         (tools / "mise").symlink_to(shutil.which("mise"))
         (tools / "python3").symlink_to(shutil.which("python3"))
         self.env = {"HOME": str(self.home), "PATH": f"{tools}:/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "dumb"}
-        self.source("mise.toml", CONFIG)
+        self.source("home/dot-config/mise/config.toml", CONFIG)
+        (self.home / ".config").mkdir()
+        (self.home / ".config/mise").symlink_to(self.checkout / "home/dot-config/mise")
         self.source("app.toml", 'model = "ours"\n')
         self.source("home/dot-one", "one\n")
         self.source("home/dot-two", "two\n")
         self.source("home/dot-rendered.tera", "on {{ os() }}\n")
         self.source("home/dot-t3/userdata/secrets/key", "made-up-new\n")
-        self.mise("trust", "--quiet", str(self.checkout / "mise.toml"))
         self.mise("dot", "apply", "--yes")
 
     def source(self, name, text):
@@ -49,18 +49,18 @@ class DotApply(unittest.TestCase):
         file.write_text(text)
 
     def mise(self, *command):
-        subprocess.run(["mise", "-C", self.checkout, *command], env=self.env, cwd=self.home, check=True,
+        subprocess.run(["mise", *command], env=self.env, cwd=self.home, check=True,
                        capture_output=True, timeout=20)
 
     def read(self, name):
         return (self.home / name).read_text()
 
-    def answer(self, *keys):
+    def answer(self, *keys, arguments=()):
         """Type one key at each question and return what the terminal showed."""
         pid, terminal = pty.fork()
         if pid == 0:
             os.chdir(self.home)
-            os.execve(SCRIPT, [str(SCRIPT)], self.env)
+            os.execve(SCRIPT, [str(SCRIPT), *arguments], self.env)
         shown, keys, deadline = "", list(keys), time.monotonic() + 18
         while time.monotonic() < deadline:
             if select.select([terminal], [], [], 0.2)[0]:
@@ -143,6 +143,13 @@ class DotApply(unittest.TestCase):
         self.assertIn("link differs", self.answer("y", "n"))
         self.assertEqual(self.asked, 2)
         self.assertEqual((os.readlink(self.home / ".link"), self.read(".two")), ("two", "mine too\n"))
+
+    def test_a_worktree_deploys_its_own_files(self):
+        worktree = self.home / "worktree"
+        shutil.copytree(self.checkout, worktree, symlinks=True)
+        (worktree / "home/dot-one").write_text("from the worktree\n")
+        self.answer("y", arguments=("-C", str(worktree)))
+        self.assertEqual(self.read(".one"), "from the worktree\n")
 
     def test_text_that_looks_like_a_heading_stays_text(self):
         (self.home / ".one").write_text("dotfile differs: ~/.fake\n  missing: ~/.fake\n-- x\n")

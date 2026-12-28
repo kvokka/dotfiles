@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy the dotfiles, asking about each file whose content would change: dotfiles-apply [-C CHECKOUT] [TARGET...]
+"""Deploy the dotfiles, asking about each file whose content would change: dotfiles-apply [-C WORKTREE] [TARGET...]
 
 mise itself asks once for all files and shows no diff. A new file and a changed executable bit need no question. Runs in a terminal;
 a script calls `mise dot apply --yes`. Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
@@ -105,17 +105,22 @@ def add_modes(changes, checkout, targets=()):
 
 
 class Mise:
-    def __init__(self, checkout):
-        self.command = ["mise", "-C", checkout, "dot"]
+    command = ["mise", "dot"]
+
+    def __init__(self, worktree):
+        self.env = os.environ.copy()
+        if worktree:  # the configs and the files of that worktree, in place of ~/.dotfiles
+            self.env |= {"MISE_CONFIG_DIR": f"{worktree}/home/dot-config/mise", "MISE_DOTFILES_ROOT": worktree,
+                         "MISE_TRUSTED_CONFIG_PATHS": worktree}
 
     def read(self, *arguments):
-        result = subprocess.run([*self.command, *arguments], text=True, stdout=subprocess.PIPE)
+        result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=subprocess.PIPE)
         if result.returncode:
             sys.exit(1)
         return result.stdout
 
     def run(self, *arguments):
-        return subprocess.run([*self.command, *arguments]).returncode == 0
+        return subprocess.run([*self.command, *arguments], env=self.env).returncode == 0
 
 
 def path(target):
@@ -137,21 +142,21 @@ def take(change, mise):
     """A copied file goes back whole. What mise renders or merges has no single place to go back to."""
     if change.source and not re.search(r"\.tera$|^\w+:", change.source):
         return mise.run("add", "--yes", path(change.target))
-    print(f"  mise builds this file: put the edit into its source by hand ({change.source or 'its entry in mise.toml'})")
+    print(f"  mise builds this file: put the edit into its source by hand ({change.source or 'its entry in the config of mise'})")
     return False
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-C", dest="checkout", default=f"{HOME}/.dotfiles", help="default: ~/.dotfiles")
+    parser.add_argument("-C", dest="worktree", type=os.path.abspath, help="deploy this worktree of ~/.dotfiles")
     parser.add_argument("target", nargs="*", help="only these files or folders")
     options = parser.parse_args()
     if not sys.stdin.isatty():
         print("dotfiles-apply asks questions and needs a terminal; a script calls `mise dot apply --yes`", file=sys.stderr)
         return 2
-    mise = Mise(options.checkout)
+    mise = Mise(options.worktree)
     changes = parse(mise.read("diff", *options.target))
-    add_modes(changes, options.checkout, options.target)
+    add_modes(changes, options.worktree or f"{HOME}/.dotfiles", options.target)
     chosen, skipped, everything = [], 0, False
     for change in changes:
         bit_alone = change.executable is not None and len(change.lines) == 1

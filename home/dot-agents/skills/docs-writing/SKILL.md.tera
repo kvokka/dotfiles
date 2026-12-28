@@ -1,1 +1,1 @@
-{% include "parts/docs-writing.md" -%}
+{% include "../../../parts/docs-writing.md" -%}

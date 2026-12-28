@@ -3,4 +3,4 @@ description = "Delegate what needs less judgement than yours - collecting facts,
 model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
 developer_instructions = '''
-{% include "parts/helper.md" %}'''
+{% include "../../../parts/helper.md" %}'''

@@ -236,8 +236,8 @@ enabled = false
 
     def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
-        daemons = tomllib.loads(self.dotfiles.deploy(".config/mise/config.devcontainer.toml"))["daemons"]
-        launch = daemons["t3"]["run"].splitlines()
+        daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
+        launch = daemons["t3"]["run"].replace("{{ env.HOME }}", str(self.home)).splitlines()
         self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
         self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
         self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)

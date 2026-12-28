@@ -72,6 +72,62 @@ tokei = "15.0.0"
 [dotfiles]
 "~/.cache/terraform/plugin-cache/.keep" = { content = "" }
 
+[vars]
+name = "kvokka"
+email = "kvokka@yahoo.com"
+github_login = "kvokka"
+# Whether the machine is the owner's own and uses the owner's keys. config.macos.toml says yes: the one Mac is theirs.
+personal = "false"
+owner_language = "Русский"
+proxy_host = "https://p01--cpa--vyz4vtzxq2zw.code.run"
+proxy_url = "https://p01--cpa--vyz4vtzxq2zw.code.run/v1"
+
+# A shell opened during a bootstrap starts the daemons of this folder. So all files are in place before the packages,
+# which take minutes. The bootstrap itself deploys what needs a tool it installs.
+[bootstrap.hooks.pre-packages]
+run = "{{ mise_bin }} dot apply --yes"
+
+# Private folders are made before the files. An entry with `permissions` alone does not do it: mise skips the folder
+# when the same run creates it, and inside a group such an entry would take the whole folder out of the group.
+[bootstrap.hooks.pre-dotfiles]
+run = "install -d -m 700 ~/.ssh ~/.t3/userdata ~/.t3/userdata/secrets"
+
+# oh-my-zsh and the plugins it does not bring. `dotfiles-repos` in the config of each platform updates them every four hours.
+[bootstrap.repos]
+"~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", depth = 1 }
+"~/.config/oh-my-zsh/plugins/claude-code" = { url = "https://github.com/1160054/claude-code-zsh-completion.git", depth = 1 }
+
+[dotfile_groups.home]
+mode = "copy"
+dot_prefix = true
+exclude = ["/dot-config/mise"] # ~/.config/mise is a link to it
+
+[dotfile_groups.home.entries]
+# Files an application writes too: mise sets the keys of the source and leaves the rest.
+"~/.codex/config.toml/shared" = { source = "../merge/codex.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
+"~/.t3/codex-coder/config.toml/shared" = { source = "../merge/codex-coder.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
+# These read fnox, so a bootstrap writes them after it has installed the tools.
+"~/.t3/userdata/settings.json/shared" = { source = "../merge/t3-settings.json.tera", merge = true, prune = true, template = "tera", requires_tools = true }
+"~/.t3/userdata/secrets/text-generator-Y3VzdG9t-YXBpS2V5.bin" = { source = "../merge/t3-text-generator-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
+"~/.t3/userdata/secrets/usage-limit-source-Y2xpcHJveHk.bin" = { source = "../merge/t3-usage-limit-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
+"~/.agents/skills/docs-writing/SKILL.md" = { mode = "template" }
+"~/.codex/AGENTS.md" = { mode = "template" }
+"~/.codex/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
+"~/.config/git/config" = { mode = "template" }
+"~/.config/zed/settings.json" = { mode = "copy", permissions = "0600" }
+"~/.config/zshrc.d/010-env.zsh" = { mode = "template" }
+"~/.config/zshrc.d/020-oh-my-zsh.zsh" = { mode = "template" }
+"~/.ssh/config" = { mode = "template", permissions = "0600" }
+"~/.t3/claude-coder/plugin/agents/helper.md" = { mode = "template" }
+"~/.t3/claude-coder/plugin/agents/writer.md" = { mode = "template" }
+"~/.t3/claude-coder/settings.json" = { mode = "template" }
+"~/.t3/codex-coder/agents/helper.toml" = { mode = "template" }
+"~/.t3/codex-coder/agents/writer.toml" = { mode = "template" }
+"~/.t3/codex-coder/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
+"~/.zshenv" = { mode = "template" }
+
 [settings]
 
 minimum_release_age = "3d"
@@ -88,7 +144,7 @@ npm.package_manager = "bun"
 
 idiomatic_version_file_enable_tools = ["python", "ruby"]
 
-trusted_config_paths = ["~/.dotfiles", "~/proj/active", "~/proj/work"]
+trusted_config_paths = ["~/proj/active", "~/proj/work"]
 
 [settings.pipx]
 uvx = true
@@ -98,7 +154,7 @@ uv_venv_auto = "source"
 
 [tasks.bootstrap]
 description = "Global mise bootstrap"
-run = ["mise run bootstrap:atuin"]
+depends = ["bootstrap:atuin"]
 
 [tasks."bootstrap:atuin"]
 hide = true

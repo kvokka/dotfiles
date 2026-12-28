@@ -9,4 +9,4 @@ skills:
 disallowedTools: Agent
 ---
 
-{% include "parts/writer.md" -%}
+{% include "../../../parts/writer.md" -%}

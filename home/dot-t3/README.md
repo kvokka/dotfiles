@@ -8,7 +8,7 @@ itself. This file describes the server, the coder profiles and the manual steps.
 
 - `userdata/`: T3's settings and themes. T3 rewrites `settings.json` itself, so mise
   merges the pinned keys of `merge/t3-settings.json.tera` into the current file. The text generator's `baseUrl` and the usage limit source's `url`
-  come from `[vars]` of the dotfiles' `mise.toml`: T3 expands no variables in its settings. Its secrets are files of
+  come from `[vars]` of `~/.config/mise/config.toml`: T3 expands no variables in its settings. Its secrets are files of
   `userdata/secrets`; mise writes those of the proxy from fnox.
 - `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
   `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
@@ -206,8 +206,7 @@ with one text: it spreads to everything the session passes on, and the work that
 setting cannot draw this line: Claude's `language` covers every reply of a session, and Codex has none. So
 [no profile names a language](#the-coder-profiles), and the prompts of the workflows name it field by field.
 
-`owner_language` in the dotfiles' `mise.toml` sets it. For another one on a machine, set it under `[vars]` in
-`mise.local.toml` and apply. The next run reads it.
+`owner_language` under `[vars]` in `~/.config/mise/config.toml` sets it. The next run after an apply reads it.
 
 ## Manual steps, once per machine
 

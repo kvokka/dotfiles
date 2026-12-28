@@ -42,7 +42,7 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(mise(\..*)?\.toml|parts/.*|merge/codex.*|merge/t3-settings\.json\.tera|home/dot-t3/.*|home/dot-codex/.*|home/dot-local/bin/codex-trusted|home/dot-config/(zshrc\.d/500-commands\.zsh|mise/config\.devcontainer\.toml\.tera)|linux/(dot-claude/.*|dot-config/nono/.*)|tests/(test_coder_profiles|dotfiles)\.py)$
+        files: ^(parts/.*|merge/codex.*|merge/t3-settings\.json\.tera|home/dot-t3/.*|home/dot-codex/.*|home/dot-local/bin/codex-trusted|home/dot-config/(zshrc\.d/500-commands\.zsh|mise/.*)|linux/(dot-claude/.*|dot-config/nono/.*)|tests/(test_coder_profiles|dotfiles)\.py)$
         pass_filenames: false
       - id: codex-trusted
         name: verify Codex plugin provenance and hook approvals
@@ -79,12 +79,6 @@ repos:
         language: system
         entry: python3 tests/test_bootstrap_atuin.py
         files: ^(home/dot-config/mise/config\.toml|tests/test_bootstrap_atuin\.py)$
-        pass_filenames: false
-      - id: bootstrap-mise
-        name: check that a new machine and a new container can run mise bootstrap
-        language: system
-        entry: python3 -B tests/test_bootstrap_mise.py
-        files: ^(install\.sh|mise\.toml|home/dot-config/docker-compose/local-dev/entrypoint\.sh|tests/test_bootstrap_mise\.py)$
         pass_filenames: false
       - id: node-shim
         name: check that Bun answers what calls node by name

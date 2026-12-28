@@ -1,1 +1,1 @@
-{% include "parts/session.md" -%}
+{% include "../../../parts/session.md" -%}

@@ -1,2 +1,0 @@
-# Loads mise.linux.toml or mise.macos.toml beside mise.toml. mise reads this file before the config files.
-auto_env = true

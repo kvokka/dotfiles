@@ -48,6 +48,12 @@ run = "exec fnox exec -- tokscale submit"
 dir = "~"
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
+# A clone somebody edited is skipped with a warning; without the flag it would stop the update of all of them.
+[daemons.dotfiles-repos]
+run = "exec mise bootstrap repos update --yes --skip-dirty"
+dir = "~"
+cron = { schedule = "0 0 */4 * * *", retrigger = "finish" }
+
 # mbx collects old builds only after a build of its own. This does it on a day without one too.
 [daemons.mbx-gc]
 run = "exec mbx gc"
@@ -99,6 +105,21 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:libxfixes3" = "latest"
 "apt:libxrandr2" = "latest"
 "apt:bpftrace" = "latest"              # nono-denials
+
+[bootstrap.hooks.pre-dotfiles]
+run = "install -d -m 700 ~/.gemini"
+
+[dotfile_groups.linux]
+mode = "copy"
+dot_prefix = true
+
+[dotfile_groups.linux.entries]
+"~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
+"~/.config/lesskey" = { mode = "template", remove_empty = true }
+"~/.claude/CLAUDE.md" = { mode = "template" }
+"~/.claude/skills/docs-writing/SKILL.md" = { mode = "template" }
+"~/.config/ru/config" = { mode = "template" }
+"~/.config/t3-workflows/settings.toml" = { mode = "template" }
 
 [settings]
 experimental = true # `mise daemons`

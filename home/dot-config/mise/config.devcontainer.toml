@@ -44,9 +44,9 @@ mode = "0755"
 
 [bootstrap.files."/etc/ssh/sshd_config.d/devcontainer.conf"]
 content = """
-AllowUsers {{ vars.username }}
+AllowUsers ubuntu
 PasswordAuthentication no
-AuthorizedKeysFile .secrets/ssh/{{ vars.github_login }}-agent.pub
+AuthorizedKeysFile .secrets/ssh/kvokka-agent.pub
 """
 owner = "root"
 group = "root"
@@ -70,12 +70,11 @@ auto = ["start"]
 # supervisor's environment. Keys enter it on first use (`AddKeysToAgent` in
 # ~/.ssh/config). The socket path is fixed, so a socket left by the previous
 # container is removed before the agent binds it.
-{% set sshAuthSock = env.HOME ~ "/.ssh/agent.sock" -%}
 [env]
-SSH_AUTH_SOCK = "{{ sshAuthSock }}"
+SSH_AUTH_SOCK = "{{ env.HOME }}/.ssh/agent.sock"
 
 [daemons.ssh-agent]
-run = "rm -f {{ sshAuthSock }}; exec ssh-agent -D -a {{ sshAuthSock }}"
+run = "rm -f {{ env.HOME }}/.ssh/agent.sock; exec ssh-agent -D -a {{ env.HOME }}/.ssh/agent.sock"
 dir = "~"
 retry = true
 auto = ["start"]

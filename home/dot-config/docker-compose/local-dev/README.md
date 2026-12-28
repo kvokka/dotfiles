@@ -3,17 +3,17 @@
 The devcontainer replacement.
 
 The host `~/.dotfiles` is bind-mounted at `~/.dotfiles` inside the container,
-and `entrypoint.sh` runs `install.sh` from it: the container applies the same
+and `entrypoint.sh` bootstraps from it: the container applies the same
 checkout the host does and clones nothing. It is mounted outside `~/.local` on purpose: docker creates
 the parent directories of a nested bind mount inside the `home` volume as
 root, which would break mise writing to `~/.local/bin` and `~/.local/share`.
 
 The `home` volume outlives the container, the root filesystem does not. A
-fresh volume gets the dotfiles and a `mise bootstrap` from `install.sh`. A new `console` container on an existing volume
+fresh volume gets a `mise bootstrap`, the dotfiles included. A new `console` container on an existing volume
 (`dcupb`, `up --force-recreate`) runs `mise bootstrap` once more for the apt
 packages, accounts and `/etc` files it lost: the marker
 `/var/lib/dotfiles-bootstrapped` lives in the container, so a restart or
-`dotfiles-apply` does not repeat it. Only `console` sets
+`dotfiles-apply` does not repeat it. The bootstrap overwrites dotfiles edited in the container. Only `console` sets
 `DOTFILES_BOOTSTRAP_CONTAINER`; `dcr` turns it off for its throwaway
 container.
 

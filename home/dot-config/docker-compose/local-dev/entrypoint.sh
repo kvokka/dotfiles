@@ -1,14 +1,13 @@
 #!/usr/bin/env sh
 
 # $HOME is the `home` volume and outlives the container; the root filesystem is
-# new in every container. A fresh volume gets the dotfiles and a bootstrap from
-# install.sh of the checkout. That had no key for fnox yet, so T3's
+# new in every container. A fresh volume is bootstrapped from the checkout, the
+# dotfiles included. That had no key for fnox yet, so T3's
 # settings are applied again with the keys fnox holds; its variables are set in
 # ~/.zshenv. A new console container on an old
 # volume (`up --build`, `up --force-recreate`) has lost what the bootstrap put
 # outside $HOME (apt packages, accounts, /etc files): so the console bootstraps
-# once per container, marked outside the volume. `dotfiles-apply` and a restart
-# never bootstrap.
+# once per container, marked outside the volume. A restart never bootstraps.
 # Only the console sets DOTFILES_BOOTSTRAP_CONTAINER: the other services wait
 # for the dotfiles (wait-for-ready) and need no system packages.
 bootstrapped=/var/lib/dotfiles-bootstrapped
@@ -38,13 +37,13 @@ if grep -q '^cgroup /sys/fs/cgroup cgroup2 rw' /proc/mounts; then
 fi
 
 if [ ! -f "$HOME/.local/.dotfiles-applied" ]; then
-  sh "$HOME/.dotfiles/install.sh" &&
-    { zsh -c '"$HOME/.local/bin/mise" -C "$HOME/.dotfiles" dot apply --yes "$HOME/.t3/userdata"' || echo "T3 goes on without the keys of fnox" >&2; } &&
+  curl -fsSL https://mise.run | sh &&
+    "$HOME/.local/bin/mise" bootstrap --yes --from https://github.com/kvokka/dotfiles.git --from-dir "$HOME/.dotfiles" --config-dir home/dot-config/mise &&
+    { zsh -c '"$HOME/.local/bin/mise" dot apply --yes "$HOME/.t3/userdata"' || echo "T3 goes on without the keys of fnox" >&2; } &&
     touch "$HOME/.local/.dotfiles-applied" &&
     sudo touch "$bootstrapped"
 elif [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
-  # The tasks of the bootstrap call mise by its name.
-  PATH="$HOME/.local/bin:$PATH" "$HOME/.local/bin/mise" bootstrap --yes && sudo touch "$bootstrapped"
+  "$HOME/.local/bin/mise" bootstrap --yes && sudo touch "$bootstrapped"
 fi
 
 # # Use this block for mitmproxy, #mitmproxy

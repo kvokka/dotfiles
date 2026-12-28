@@ -27,6 +27,7 @@ adopt = true
 "brew-cask:orbstack" = "latest"
 "brew-cask:vlc" = "latest"
 "brew-cask:firefox" = "latest"
+"brew-cask:brave-browser" = "latest"
 "brew-cask:google-chrome" = "latest"
 "brew-cask:transmission" = "latest"
 "brew-cask:veracrypt" = "latest"               # pulls the macfuse cask, which needs a kernel extension approval
@@ -48,7 +49,21 @@ auth       sufficient     pam_tid.so
 mode = "644"
 replace = true
 
+# The Dock, in order. mise takes away an application pinned by hand, and stops the bootstrap when one of these is
+# missing, so each comes with macOS or stands among the packages.
 [bootstrap.macos.dock]
+apps = [
+  "/Applications/Zed.app",
+  "/Applications/T3 Code (Beta).app",
+  "/Applications/Safari.app",
+  "/Applications/Telegram.app",
+  "/Applications/Ghostty.app",
+  "/Applications/Google Chrome.app",
+  "/Applications/Firefox.app",
+  "/System/Applications/TextEdit.app",
+  "/Applications/VeraCrypt.app",
+  "/Applications/Brave Browser.app",
+]
 autohide = false
 orientation = "bottom"
 largesize = 128
@@ -88,3 +103,27 @@ ForceSuppressed = 0
 
 [bootstrap.hooks.post-defaults]
 run = "killall Dock 2>/dev/null || true"
+
+# launchd, because the daemons of mise are experimental and only Linux turns them on.
+# A clone somebody edited is skipped with a warning; without the flag it would stop the update of all of them.
+[bootstrap.macos.launchd.agents.dotfiles-repos]
+program = "~/.local/bin/mise"
+args = ["bootstrap", "repos", "update", "--yes", "--skip-dirty"]
+start_interval = 14400
+environment = { PATH = "/usr/bin:/bin" }
+stdout_path = "~/Library/Logs/dotfiles-repos.log"
+stderr_path = "~/Library/Logs/dotfiles-repos.log"
+
+[vars]
+personal = "true"
+
+[bootstrap.hooks.pre-dotfiles]
+run = "install -d -m 700 ~/.orbstack"
+
+[dotfile_groups.macos]
+mode = "copy"
+dot_prefix = true
+
+[dotfile_groups.macos.entries]
+"~/.orbstack/vmconfig.json" = { mode = "copy", permissions = "0600" }
+"~/Library/Application Support/com.pais.handy/settings_store.json" = { mode = "template", requires_tools = true }
