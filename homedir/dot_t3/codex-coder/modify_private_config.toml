@@ -88,10 +88,6 @@ name = "grilling"
 enabled = false
 
 [[skills.config]]
-name = "project-bootstrap"
-enabled = false
-
-[[skills.config]]
 name = "engineering-principles:project-bootstrap"
 enabled = false
 

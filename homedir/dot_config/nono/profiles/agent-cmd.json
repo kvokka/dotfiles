@@ -54,7 +54,7 @@
       "$HOME/.claude/plugins/data",
       // buildx locks and writes its state for every build. The logins of docker (~/.docker/config.json) stay closed.
       "$HOME/.docker/buildx",
-      "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm", "$HOME/.local/state/sandcastle"
+      "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm"
     ],
     "read_file": [
       // The plugin cache of tofu and terraform.
