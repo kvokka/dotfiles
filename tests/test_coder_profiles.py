@@ -14,6 +14,8 @@ from pathlib import Path
 from dotfiles import REPOSITORY, Dotfiles
 
 CLAUDE = (".claude/settings.json", ".t3/claude-coder/settings.json")
+# The main Codex goes to Linux alone.
+CODEX = (".codex", ".t3/codex-coder") if sys.platform == "linux" else (".t3/codex-coder",)
 
 class CoderProfile(unittest.TestCase):
     def setUp(self):
@@ -36,17 +38,13 @@ class CoderProfile(unittest.TestCase):
             config.write_text(previous)
         return tomllib.loads(self.dotfiles.deploy(f"{folder}/config.toml"))
 
-    def test_chat_instructions_stay_out_of_workflow_profiles(self):
+    def test_no_client_gets_instructions_for_all_projects(self):
         self.dotfiles.deploy()
-        chat = self.home / ".claude/CLAUDE.md"
-        self.assertTrue((self.home / ".codex/AGENTS.md").read_text().strip())
-        if sys.platform == "linux":
-            self.assertEqual(chat.read_text(), (self.home / ".codex/AGENTS.md").read_text())
+        for file in (".claude/CLAUDE.md", ".codex/AGENTS.md", ".t3/codex-coder/AGENTS.md"):
+            self.assertFalse((self.home / file).exists(), file)
         settings = json.loads((self.home / ".t3/claude-coder/settings.json").read_text())
-        self.assertEqual(settings["claudeMdExcludes"], [str(chat)])
         # An absent key would take the language of the user's settings.
         self.assertEqual(settings["language"], "")
-        self.assertFalse((self.home / ".t3/codex-coder/AGENTS.md").exists())
         self.assertTrue(os.access(self.home / ".local/bin/codex-trusted", os.X_OK))
 
     def test_codex_command_forwards_the_home_and_arguments(self):
@@ -85,7 +83,7 @@ class CoderProfile(unittest.TestCase):
         capture = "before-after:before-after"
         for path in CLAUDE:
             settings = json.loads(self.claude(path))
-            self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertIs(settings["enabledPlugins"][plugin], "claude-coder" in path)
             self.assertTrue(settings["enabledPlugins"][principles])
             self.assertTrue(settings["enabledPlugins"][hold])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
@@ -93,7 +91,7 @@ class CoderProfile(unittest.TestCase):
             repositories.add(source["repo"])
             for skill in owner_skills:
                 self.assertEqual(settings["skillOverrides"].get(skill) == "off", "claude-coder" in path)
-            self.assertEqual(settings["enabledPlugins"][report], path == ".claude/settings.json")
+            self.assertIs(settings["enabledPlugins"][report], False)
             self.assertNotIn(retired, settings["enabledPlugins"])
             self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
@@ -106,12 +104,12 @@ model = "chosen-in-codex"
 trusted_hash = "keep"
 trusted_content_hash = "content"
 """
-        for scope in (".codex", ".t3/codex-coder"):
+        for scope in CODEX:
             profile = self.codex(scope, previous)
             self.assertNotEqual(profile["model"], "chosen-in-codex")
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
-            wanted = {principles, report, hold, "t3-run-card@loop-manager"} if scope == ".codex" else {
+            wanted = {principles, hold} if scope == ".codex" else {
                 principles, hold, *(f"{name}@kvokka-harness-plugins" for name in (
                     "context-budget", "shell-tools", "gate-guard", "writer-guard",
                 )),
@@ -133,26 +131,31 @@ trusted_content_hash = "content"
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
             self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
-            self.assertEqual(profile["plugins"].get(report, {}).get("enabled", False), scope == ".codex")
+            self.assertFalse(profile["plugins"].get(report, {}).get("enabled", False))
             disabled = {s.get("name") for s in profile.get("skills", {}).get("config", []) if not s["enabled"]}
             self.assertTrue(disabled.isdisjoint(("before-after", capture)))
             for skill in owner_skills:
                 self.assertEqual(skill in disabled, scope == ".t3/codex-coder")
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
-    def test_video_plugins_stay_in_the_chat(self):
+    def test_chat_plugins_stay_out_of_the_workflow_profiles(self):
         chat, coder = (
             json.loads(self.claude(path))["enabledPlugins"]
             for path in CLAUDE
         )
-        for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@kvokka-harness-plugins"):
-            self.assertIs(chat[plugin], True)
-        # Claude lays the profile over the user's settings: a plugin the profile does not name comes from there.
+        # Claude lays the profile over the user's settings: a plugin the profile does not name comes from there. The owner
+        # turns these on for a chat.
+        for name in ("project-video", "hyperframes", "user-report"):
+            self.assertIs(chat[f"{name}@kvokka-harness-plugins"], False)
+            self.assertIs(coder[f"{name}@kvokka-harness-plugins"], False)
         self.assertEqual({p for p, on in (chat | coder).items() if on}, {p for p, on in coder.items() if on})
 
         workflow = self.codex(".t3/codex-coder")
         self.assertFalse([name for name in workflow["plugins"] if name.startswith(("project-video@", "hyperframes@"))])
         self.assertNotIn("hyperframes", workflow["marketplaces"])
+
+    @unittest.skipUnless(sys.platform == "linux", "the main Codex goes to Linux alone")
+    def test_codex_gets_the_release_of_hyperframes_that_project_video_names(self):
         profile = self.codex(".codex")
         for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@hyperframes"):
             self.assertIs(profile["plugins"][plugin]["enabled"], True)
@@ -232,8 +235,7 @@ enabled = false
 
     def test_nothing_that_runs_here_lies_in_a_working_copy(self):
         self.dotfiles.deploy()
-        files = [*(self.home / ".config/mise").glob("*.toml"), self.home / ".t3/codex-coder/config.toml",
-                 self.home / ".codex/config.toml"]
+        files = [*(self.home / ".config/mise").glob("*.toml"), *(self.home / scope / "config.toml" for scope in CODEX)]
         started = []
         for config in (tomllib.loads(file.read_text()) for file in files if file.name != "miserc.toml"):
             started += [json.dumps(config.get(part, {})) for part in ("daemons", "bootstrap", "tasks", "dotfile_groups")]

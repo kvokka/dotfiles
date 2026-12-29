@@ -116,7 +116,8 @@ dot_prefix = true
 [dotfile_groups.linux.entries]
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }
-"~/.claude/CLAUDE.md" = { mode = "template" }
+"~/.codex/config.toml/shared" = { source = "../merge/codex.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
+"~/.codex/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.config/ru/config" = { mode = "template" }
 "~/.config/t3-workflows/settings.toml" = { mode = "template" }
 

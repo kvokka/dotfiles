@@ -48,18 +48,14 @@
   },
   "enabledPlugins": {
     "engineering-principles@engineering-principles": true,
-    "before-after@kvokka-harness-plugins": true,
-    "decision-form@kvokka-harness-plugins": true,
-    "grill-me-gently@kvokka-harness-plugins": true,
-    "hyperframes@kvokka-harness-plugins": true,
-    "project-video@kvokka-harness-plugins": true,
+    "before-after@kvokka-harness-plugins": false,
+    "hyperframes@kvokka-harness-plugins": false,
+    "project-video@kvokka-harness-plugins": false,
     "session-hold@kvokka-harness-plugins": true,
-    "user-report@kvokka-harness-plugins": true,
+    "user-report@kvokka-harness-plugins": false,
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,
-    "telemetry@builtin": false,
-    "t3-run-card@loop-manager": false,
-    "loop-manager@loop-manager": false
+    "telemetry@builtin": false
   },
   "extraKnownMarketplaces": {
     "engineering-principles": {
@@ -73,13 +69,6 @@
       "source": {
         "source": "github",
         "repo": "kvokka/kvokka-harness-plugins"
-      },
-      "autoUpdate": true
-    },
-    "loop-manager": {
-      "source": {
-        "source": "github",
-        "repo": "kvokka/loop-manager"
       },
       "autoUpdate": true
     },
@@ -105,11 +94,6 @@
     "cc-plugin-agents-md@builtin": {
       "options": {
         "instructionFiles": "claude-md-or-agents-md"
-      }
-    },
-    "t3-run-card@loop-manager": {
-      "options": {
-        "auto_open": true
       }
     }
   },

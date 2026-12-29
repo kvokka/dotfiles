@@ -42,7 +42,7 @@ repos:
         name: check workflow instructions and Codex hook trust
         language: system
         entry: python3 tests/test_coder_profiles.py
-        files: ^(merge/codex.*|merge/t3-settings\.json\.tera|home/dot-t3/.*|home/dot-codex/.*|home/dot-local/bin/codex-trusted|home/dot-config/(zshrc\.d/500-commands\.zsh|mise/.*)|linux/(dot-claude/.*|dot-config/nono/.*)|tests/(test_coder_profiles|dotfiles)\.py)$
+        files: ^(merge/codex.*|merge/t3-settings\.json\.tera|home/dot-t3/.*|home/dot-local/bin/codex-trusted|home/dot-config/(zshrc\.d/500-commands\.zsh|mise/.*)|linux/(dot-(claude|codex)/.*|dot-config/nono/.*)|tests/(test_coder_profiles|dotfiles)\.py)$
         pass_filenames: false
       - id: codex-trusted
         name: verify Codex plugin provenance and hook approvals
