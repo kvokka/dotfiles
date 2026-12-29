@@ -21,7 +21,6 @@ curl -fsSL https://mise.run | sh
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
 | Install what the configs added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
 | See what would change | `mise dot diff` |
-| Remove deployed files whose source is gone | `mise dot apply --prune` |
 
 Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it. With a mistake in the mise files it
 stops and changes nothing. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles have no such check, and they
@@ -34,6 +33,11 @@ of chezmoi, so that an update asks only about conflicts. Reopen this when mise i
 It can also take the edit back into the repository. After that the edit counts as deployed: if you then discard it in
 `~/.dotfiles`, the next run removes it from the machine without a question. The diff hides the files that hold keys, which
 `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
+
+`dotfiles-apply` removes a deployed file whose source is gone and names it. mise finds these in its record of what it wrote, so a file
+of your own stays, and so does one edited since. A file of yours that already held the same content counts as deployed.
+Nothing is removed while an edit is skipped, for a single target or with `-C`. The owner chose removal without a
+question, because mise keeps what was edited. Reopen this if it removes a file somebody still needed.
 
 ## One set of mise files
 
