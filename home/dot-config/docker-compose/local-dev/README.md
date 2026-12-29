@@ -136,16 +136,20 @@ stays, apart from the caches below.
 - `~/.config/docker-compose/local-dev/disk-guard --dry-run` lists what a cleaning
   would remove now, `--dry-run 3` what lies unused for 3 hours. `pitchfork logs disk-guard` has what went and
   whom it told, held or killed. The limits are at the top of the script.
+
 - `cg-cmd` puts the session into the name of a command's cgroup and gives each
   session its own `TMPDIR`, `/tmp/agents/<session>`. By both the guard tells who
   takes the space. What a session writes elsewhere counts for 10 minutes. A
   session without a command in that time is not blamed: nobody would answer.
+
 - A terminal is never killed, and an agent started in one is neither told, held
   nor killed.
+
 - The guard leaves its word in `~/.local/state/disk-guard/sessions`. The plugin
   [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold)
   passes it to the agent. Without the plugin a session is neither told nor held.
   The rest works.
+
 - Once a week the package caches are pruned, after 30 minutes in which no agent
   started a command and none was at work, and with no install running. A busy
   week goes without.
@@ -157,6 +161,7 @@ stays, apart from the caches below.
 
   The dotfiles install neither npm, pnpm nor aube. The owner wants what they
   leave cleaned all the same, since side projects and passing tools bring them.
+
 - Without the cgroup tree nothing is killed and no cache is pruned.
 
 The owner chose this on 2026-12-27, after agents had put 70 GB into `/tmp` in half

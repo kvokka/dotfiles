@@ -1,0 +1,99 @@
+/// The hooks of this repository alone. hk adds the global ones of home/dot-config/hk/config.pkl to them.
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+/// Its tests make repositories of their own, so they start without the Git variables of the commit.
+local test = new Step { clean_git_env = true }
+
+steps {
+  ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
+  // Comments and trailing commas are allowed: the applications here read JSONC.
+  ["check_json"] {
+    glob = "**/*.json"
+    check = "bun tests/check-json5.mjs {{files}}"
+  }
+  ["check_toml"] {
+    glob = "**/*.toml"
+    exclude = "home/dot-config/mise/miserc.toml" // a template
+    check = "python3 -B home/dot-config/hk/check-syntax.py {{files}}"
+  }
+  ["max_lines"] {
+    types = List("text")
+    check = "tests/max-lines.sh {{files}}"
+  }
+  ["rumdl_format"] = Builtins.rumdl_format
+
+  // Workflow instructions and Codex hook trust.
+  ["test_coder_profiles"] = (test) {
+    glob = List(
+      "merge/codex*", "merge/t3-settings.json.tera", "home/dot-t3/**", "home/dot-local/bin/codex-trusted",
+      "home/dot-config/zshrc.d/500-commands.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
+      "linux/dot-codex/**", "linux/dot-config/nono/**", "tests/test_coder_profiles.py", "tests/dotfiles.py"
+    )
+    check = "python3 -B tests/test_coder_profiles.py"
+  }
+  // The provenance of Codex plugins and the approvals of their hooks.
+  ["test_codex_trusted"] = (test) {
+    glob = List("home/dot-local/bin/codex-trusted", "tests/test_codex_trusted.py")
+    check = "python3 -B tests/test_codex_trusted.py"
+  }
+  // cg-cmd confines a command with nono (Linux).
+  ["test_cg_cmd"] = (test) {
+    glob = List(
+      "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/agent-cmd.json",
+      "linux/dot-config/mbx/config.toml", "tests/test_cg_cmd.py"
+    )
+    check = "python3 -B tests/test_cg_cmd.py"
+  }
+  // What disk-guard removes, whom it holds and which command it kills (Linux).
+  ["test_disk_guard"] = (test) {
+    glob = List("linux/dot-config/docker-compose/local-dev/disk-guard", "tests/test_disk_guard.py")
+    check = "python3 -B tests/test_disk_guard.py"
+  }
+  // The log of what nono refused.
+  ["test_nono_denials"] = (test) {
+    glob = List("linux/dot-config/docker-compose/local-dev/nono-denials", "tests/test_nono_denials.py")
+    check = "python3 -B tests/test_nono_denials.py"
+  }
+  // A T3 on a new volume gets the identity saved for its environment.
+  ["test_t3_identity"] = (test) {
+    glob = List("home/dot-t3/identity.mjs", "tests/test_t3_identity.py")
+    check = "python3 -B tests/test_t3_identity.py"
+  }
+  // The bootstrap of a new container logs in to atuin.
+  ["test_bootstrap_atuin"] = (test) {
+    glob = List("home/dot-config/mise/config.toml", "tests/test_bootstrap_atuin.py")
+    check = "python3 -B tests/test_bootstrap_atuin.py"
+  }
+  // Bun answers what calls node by name.
+  ["test_node_shim"] = (test) {
+    glob = List(
+      "home/dot-local/bin/node", "home/dot-local/bin/node-heap-stats.js", "home/dot-config/zed/npm",
+      "tests/test_node_shim.py"
+    )
+    check = "python3 -B tests/test_node_shim.py"
+  }
+  // Which environment the dc commands act on.
+  ["test_local_dev"] = (test) {
+    glob = List(
+      "home/dot-config/zshrc.d/100-aliases.zsh", "home/dot-config/docker-compose/local-dev/docker-compose.yml",
+      "tests/test_local_dev.py"
+    )
+    check = "python3 -B tests/test_local_dev.py"
+  }
+  // dotfiles-apply asks about each file.
+  ["test_dotfiles_apply"] = (test) {
+    glob = List("home/dot-local/bin/dotfiles-apply", "tests/test_dotfiles_apply.py")
+    check = "python3 -B tests/test_dotfiles_apply.py"
+  }
+  // A new container bootstraps once.
+  ["test_entrypoint"] = (test) {
+    glob = List("home/dot-config/docker-compose/local-dev/entrypoint.sh", "tests/test_entrypoint.py")
+    check = "python3 -B tests/test_entrypoint.py"
+  }
+  // The Git hooks hold with real commits, and the parsers of the global set refuse what they should.
+  ["test_git_hooks"] = (test) {
+    glob = List("home/dot-config/hk/**", "home/dot-config/git/hooks/**", "home/dot-config/mise/conf.d/hooks.toml", "tests/test_git_hooks.py")
+    check = "python3 -B tests/test_git_hooks.py"
+  }
+}

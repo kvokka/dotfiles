@@ -80,6 +80,8 @@ if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
       ~/.local/state/pnpm ~/.cargo/{agent,git,registry}; do
       [[ -d $dir ]] || mkdir -p "$dir" || exit 1
     done
+    # The checkout may be missing on a machine that mounts none.
+    [[ ! -d ~/.dotfiles/.git ]] || mkdir -p ~/.dotfiles/.git/hk || exit 1
     for lock in ~/.cargo/.package-cache{,-mutate}; do
       [[ -f $lock ]] || : >> "$lock" || exit 1
     done

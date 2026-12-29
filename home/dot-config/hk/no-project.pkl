@@ -1,0 +1,3 @@
+/// Stands in for the `hk.pkl` of a repository that has none: without one hk checks nothing. hk adds config.pkl to it.
+/// config.pkl itself can't stand in: where ~ is kept in Git, hk would look for the files of its steps below ~/.config/hk.
+amends "hk:/Config.pkl"

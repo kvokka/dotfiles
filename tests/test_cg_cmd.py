@@ -103,6 +103,8 @@ class CgCmd(unittest.TestCase):
                     self.assertIn("Permission denied", result.stderr)
                     self.assertNotIn("synthetic", result.stdout)
                 self.assertEqual(self.run_in(script, "cd ~/.dotfiles/.claude/worktrees/a && echo x > f").returncode, 0)
+                # The patches hk keeps while the hooks of a commit run.
+                self.assertEqual(self.run_in(script, "echo x > ~/.dotfiles/.git/hk/patch").returncode, 0)
                 # The working folder of a command opens nothing by itself.
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 

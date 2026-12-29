@@ -50,6 +50,7 @@ to `~/.config/mise` like any other folder.
 | `config.linux.toml` | Linux | `linux/` |
 | `config.macos.toml` | macOS | `macos/` |
 | `config.devcontainer.toml` | the container | none, it adds the daemons |
+| `conf.d/hooks.toml` | every machine and the CI of the projects | none, it holds the tools of the [Git hooks](#git-hooks) |
 
 ## Where a file goes
 
@@ -61,6 +62,36 @@ to `~/.config/mise` like any other folder.
 - A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the
   same run creates.
 - mise compares the content of a file and not its executable bit. `dotfiles-apply` sets the bit, `mise dot apply` does not.
+
+## Git hooks
+
+[hk](https://hk.jdx.dev) checks every commit of every repository on the machine:
+
+- `home/dot-config/hk/config.pkl` holds the hooks for all of them. hk adds the `hk.pkl` of a repository to it by itself.
+- `home/dot-config/mise/conf.d/hooks.toml` holds the tools these hooks run. mise adds the tools of the project.
+- `home/dot-config/git/hooks` is the `core.hooksPath` of Git. It starts hk through mise, also in a repository without an
+  `hk.pkl`, which hk alone would leave unchecked.
+
+So a project declares only what the global set lacks: the hook in its `hk.pkl` and the tool in its `mise.toml`.
+
+```pkl
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+steps {
+  ["ruff"] = Builtins.ruff
+}
+```
+
+A step or a tool of the same name replaces the global one. That is how a project narrows a hook, for example with an
+`exclude` for its test data. `hk check --all` runs both sets over the whole tree, `hk fix --all` also repairs it.
+
+CI gets the same global set from this repository: `HK_CONFIG_DIR` names the folder of `config.pkl`, and
+`MISE_GLOBAL_CONFIG_FILE` names `hooks.toml`.
+
+The owner chose what is in the global set: links and prose stay out, since the checks of each project read them, and so
+do ruff, rumdl and the limit of lines, whose rules differ by project. Repositories that still have only a
+`.pre-commit-config.yaml` get the global set alone. The owner accepted that their own hooks no longer run on a commit.
 
 ## Codex plugin hooks
 

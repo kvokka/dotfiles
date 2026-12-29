@@ -36,6 +36,7 @@ This file holds the rules an agent must not miss and points to where the details
 - The owner's rule: everything in JavaScript or TypeScript uses Bun by default. Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
 - CI light mode passes `--skip packages,user,tools,task` to `mise bootstrap`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
+- `.github/workflows/hooks.yaml` runs both sets of Git hooks, the tests among them, on every file when a pull request opens or leaves draft.
 - CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
 ## Steering Agents
@@ -59,13 +60,14 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## Verification
 
-- Repo-local pre-commit config is `.pre-commit-config.yaml`; run hooks with:
+- The hooks of this repository are in `hk.pkl`; hk adds the global ones of `home/dot-config/hk/config.pkl` ([Git hooks](README.md#git-hooks)). Run both sets as they are in the checkout:
   ```sh
-  prek run
+  HK_CONFIG_DIR=$PWD/home/dot-config/hk hk check --all
   ```
+- A hook that every repository needs goes to the global set and its tool to `home/dot-config/mise/conf.d/hooks.toml`, which holds `[tools]` alone: the CI of the projects reads both files, so moving or renaming one breaks it.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(git): handle empty input`. The scope is optional.
-- The managed Git hooks (`pre-commit` and `commit-msg`) use the repository's `.pre-commit-config.yaml` when present, otherwise `~/.config/pre-commit/pre-commit-config.yaml`.
-- Hooks include `gitleaks protect -v --redact --staged` and `rumdl-fmt`; do not bypass or weaken secret scanning.
+- The managed Git hooks (`pre-commit` and `commit-msg`) run hk through mise with the deployed global set.
+- Hooks include `gitleaks` and `rumdl_format`; do not bypass or weaken secret scanning.
 - A test never uses a live repository, of this machine or of GitHub: not its files, its path, its name, its issues or the ids of its runs, and not through a constant of the code that names one (the test puts its own in its place). It makes the repositories it needs in a temporary folder, named `o/<name>`, and plays GitHub and T3 itself.
 - Show user-visible changes before and after in the PR and the reply to the owner. Show the fault in an issue. Use the `before-after:before-after` skill (its plugin is off in the main clients: enable it first) for repeatable terminal or browser captures on synthetic data. Plain command output may also be quoted verbatim in fenced code blocks. Show actual screenshots for UI, visual terminal behaviour and rendered GitHub comments. Never switch a shared checkout for a comparison.
 - Review every image for private data before publishing. Keep images on `shots/<branch of the change>` outside the change and embed raw links pinned to the commit (`https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`).
@@ -77,7 +79,7 @@ This file holds the rules an agent must not miss and points to where the details
 - `dot-` in a source name and the suffix `.tera` are semantic, and so is the executable bit of a script. Preserve them when moving or adding files. An entry with `permissions` alone in a group takes the whole folder out of the group: a private folder belongs to the hook `pre-dotfiles`.
 - Several `.json` files are intentionally JSONC/JSON5-like. For example, `linux/dot-config/nono/profiles/agent-cmd.json` contains comments. Do not normalize these to strict JSON unless explicitly asked.
 - A managed config of a third-party tool carries only the values that differ from the tool's defaults, never a copy of its default or generated config. Check each key against the tool's source or docs, and leave out any key that equals its default. A default value is kept only when the tool would otherwise rewrite the file itself; a comment next to it names the reason.
-- A file holds at most 500 lines; a longer one is split by what it holds, a module or a section per concern. The hook `max-lines` of `.pre-commit-config.yaml` checks it.
+- A file holds at most 500 lines; a longer one is split by what it holds, a module or a section per concern. The hook `max_lines` of `hk.pkl` checks it.
 - Scripts, hooks and tasks call a tool directly. Never check whether it is installed (`command -v`, a fallback to a shim path, a wrapper that skips when it is missing): mise installs every tool before a task runs, or fails with its own error. Likewise, use a tool's own output format (e.g. `--format markdown`) rather than re-rendering its JSON.
 - Comments describe the setup as it is and why. They never say where or when something was fixed or broken: no upstream issue numbers, release versions, "fixed on main", "until X ships" or "the first run showed". That history belongs in the commit and PR message. Once a fix is in and works, drop the note.
 - A document, a comment or a prompt carries no label of the state it describes: no version or tag of the thing it documents ("the code, version 10", "as of v2"), no count of the items it goes on to list ("three options:", "the four hooks"). The text says what is there now: the version is in the code and the count is the list. A label of this kind tells a reader nothing and is one more place to edit with every change, which no search finds. A version is named only where behaviour depends on it (a tool whose older release lacks what we use), at the one place that enforces it.

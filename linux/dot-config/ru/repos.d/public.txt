@@ -3,3 +3,4 @@ kvokka/pp_sql
 kvokka/kvokka-harness-plugins
 kvokka/neo-grep
 kvokka/t3-workflows
+kvokka/gh-workflows

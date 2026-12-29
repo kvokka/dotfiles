@@ -176,8 +176,10 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
 1. **The text generator's API key and the management key of the usage limit source**: mise writes them to
    `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). Where fnox
    cannot give them, the apply goes on without them: enter them in T3's Settings.
+
 2. **T3 Connect**, once for each environment: `t3 connect`, then `bun ~/.t3/identity.mjs save`, and commit the fnox
    config it names ([Environments and new volumes](#environments-and-new-volumes)).
+
 3. **The plugins of `claude-coder`**: Claude loads the plugins its `settings.json` enables from `~/.claude/plugins`,
    shared with the main Claude profile. Add any missing marketplaces.
 
