@@ -79,6 +79,7 @@ class GitHooks(unittest.TestCase):
             ("a.xml: mismatched tag", {"a__xml": "<a><b></a>\n"}),
             ("SC2086", {"a__sh": "#!/bin/sh\necho $1\n"}),
             ("github-pat", {"a__txt": f"token = {secret}\n"}),
+            ("Private keys detected", {"id_rsa": "-----BEGIN RSA " + "PRIVATE KEY-----\nsample\n"}),
         ):
             with self.subTest(reason):
                 self.git("rm", "-rqf", "--ignore-unmatch", ".")

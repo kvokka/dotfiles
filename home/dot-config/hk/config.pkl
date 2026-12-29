@@ -29,7 +29,8 @@ steps {
     glob = List("**/*.yaml", "**/*.yml")
     check = "ryl check --enable key-duplicates {{files}}"
   }
-  ["detect_private_key"] = Builtins.detect_private_key
+  // On every file: hk does not count one that begins as a key does among the text files.
+  ["detect_private_key"] = (Builtins.detect_private_key) { types = null }
   ["forbid_submodules"] = Builtins.forbid_submodules
   // The staged changes. A scan of the folder would read ignored files too. CI scans the commits of the pull request.
   ["gitleaks"] = (Builtins.gitleaks) { scan = "staged" }
