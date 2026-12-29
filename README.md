@@ -56,7 +56,6 @@ to `~/.config/mise` like any other folder.
 - `dot-` at the start of a name becomes a dot. So no source can have a name that starts with `dot-` itself.
 - A name that ends in `.tera` is a [template](https://mise.jdx.dev/dotfiles/content.html#templates) and needs an entry
   with `mode = "template"` beside its folder. `{% if os() == "macos" %}` covers a file that differs in a few lines.
-  `home/dot-config/mise/parts` holds the text that several templates include.
 - `merge/` holds the keys for files that an application writes too, such as the config of Codex. mise sets these keys and
   leaves the rest. A key that leaves the source leaves the file.
 - A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the

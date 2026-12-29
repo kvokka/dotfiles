@@ -107,10 +107,6 @@ dot_prefix = true
 "~/.config/zshrc.d/010-env.zsh" = { mode = "template" }
 "~/.config/zshrc.d/020-oh-my-zsh.zsh" = { mode = "template" }
 "~/.ssh/config" = { mode = "template", permissions = "0600" }
-"~/.t3/claude-coder/plugin/agents/helper.md" = { mode = "template" }
-"~/.t3/claude-coder/plugin/agents/writer.md" = { mode = "template" }
-"~/.t3/codex-coder/agents/helper.toml" = { mode = "template" }
-"~/.t3/codex-coder/agents/writer.toml" = { mode = "template" }
 "~/.t3/codex-coder/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.zshenv" = { mode = "template" }
 

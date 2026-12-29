@@ -58,9 +58,6 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."dcg@kvokka-harness-plugins"]
-enabled = false
-
 [plugins."context-budget@kvokka-harness-plugins"]
 enabled = true
 
@@ -71,10 +68,7 @@ enabled = true
 enabled = true
 
 [plugins."gate-guard@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."writer-guard@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 # The owner's skills of ~/.agents/skills that are made for a chat with them: a session of a workflow starts no run
 # and interviews nobody, and a skill it reads by its name alone costs it a call and the skill's text.

@@ -1,9 +1,7 @@
 {# T3 rewrites this file with every change in its settings. The keys here are pinned; the rest stays as T3 wrote it.
 
    T3 keeps a secret field in a file of userdata/secrets and writes only a mask here; it reads the file only while the
-   field holds the mask. So the mask is pinned when fnox has the key.
-
-   T3 expands "~" in the --settings of launchArgs, which it reads itself, but passes --plugin-dir to Claude as it is. -#}
+   field holds the mask. So the mask is pinned when fnox has the key. -#}
 {% set file = env.HOME ~ "/.t3/userdata/settings.json" -%}
 {% if file is file %}{% set current = read_json(path=file) %}{% else %}{% set current = {} %}{% endif -%}
 {% set codex_hidden = ["gpt-5.5", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-astra"] -%}
@@ -45,7 +43,7 @@
       "driver": "claudeAgent",
       "displayName": "Claude coder",
       "usageAccess": "allowed",
-      "config": {"launchArgs": "--settings ~/.t3/claude-coder/settings.json --plugin-dir {{ env.HOME }}/.t3/claude-coder/plugin"}
+      "config": {"launchArgs": "--settings ~/.t3/claude-coder/settings.json"}
     },
     "codex-coder": {
       "driver": "codex",
