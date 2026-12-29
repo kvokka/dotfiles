@@ -1,9 +1,7 @@
 # CODEX_HOME of the T3 provider instance codex-coder.
 model = "gpt-6.3-astra"
-model_context_window = 600_000
+model_context_window = 400_000
 model_reasoning_effort = "high"
-# Compact after the context-budget warning at 300k and before its emergency stop at 460k.
-model_auto_compact_token_limit = 420_000
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 web_search = "cached"
@@ -56,9 +54,6 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."before-after@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."context-budget@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."session-hold@kvokka-harness-plugins"]

@@ -56,7 +56,6 @@
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": false,
     "user-report@kvokka-harness-plugins": false,
-    "context-budget@kvokka-harness-plugins": true,
     "session-hold@kvokka-harness-plugins": true,
     "gate-guard@kvokka-harness-plugins": false
   },
@@ -91,7 +90,7 @@
   "skipDangerousModePermissionPrompt": true,
   "awaySummaryEnabled": false,
   "theme": "dark-ansi",
-  "autoCompactWindow": 633000,
+  "autoCompactWindow": 600000,
   "promptCacheTtl": "5m",
   "subagentPromptCacheTtl": "5m"
 }
