@@ -126,7 +126,7 @@ trusted_content_hash = "content"
             self.assertEqual(profile["hooks"]["state"][keep], {
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
-            self.assertTrue(profile["plugins"][plugin]["enabled"])
+            self.assertIs(profile["plugins"][plugin]["enabled"], scope == ".t3/codex-coder")
             self.assertTrue(profile["plugins"][principles]["enabled"])
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
@@ -158,7 +158,7 @@ trusted_content_hash = "content"
     def test_codex_gets_the_release_of_hyperframes_that_project_video_names(self):
         profile = self.codex(".codex")
         for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@hyperframes"):
-            self.assertIs(profile["plugins"][plugin]["enabled"], True)
+            self.assertIs(profile["plugins"][plugin]["enabled"], False)
         market = profile["marketplaces"]["hyperframes"]
         self.assertRegex(market["ref"], r"^v\d")
         self.assertEqual(market["sparse_paths"], [".agents", ".codex-plugin", "skills"])

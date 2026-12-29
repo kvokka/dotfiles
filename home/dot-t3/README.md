@@ -89,11 +89,9 @@ The owner's decisions:
 work alone; the workflows run on them.
 
 - **Plugins:** both enable [Engineering Principles](#read-before-an-edit) and selected plugins from
-  `kvokka/kvokka-harness-plugins`. Only main Codex
-  enables `decision-form` and `grill-me-gently` for questions to the owner and `project-video` with the skills of
-  `hyperframes` for films about a project. By the owner's choice main Claude has neither plugin for questions, and keeps
-  `before-after`, `user-report`, `project-video` and `hyperframes` installed but off until a chat needs one. Main Codex
-  keeps `user-report` off too.
+  `kvokka/kvokka-harness-plugins`. By the owner's choice the main clients
+  have no plugin for questions, and keep `before-after`, `user-report` and `project-video` with the skills of
+  `hyperframes` installed but off until a chat needs one.
   `claude-coder` runs on top of the user's settings, so it turns off each plugin the owner may enable there and it
   must not get.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
@@ -264,9 +262,9 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
    CODEX_HOME=~/.t3/codex-coder codex plugin add session-hold@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
-   `grill-me-gently` and `project-video` there too. Codex installs no dependencies: add
-   `hyperframes@hyperframes` for `project-video`. An apply keeps it at the release `project-video` is tested with.
+   For main Codex, run the same commands without the `CODEX_HOME` override. Add `user-report` and
+   `project-video` there too. Codex installs no dependencies: add `hyperframes@hyperframes` for `project-video`. An apply
+   keeps it at the release `project-video` is tested with, and turns off again all of these and `before-after`.
    Check [hook trust](#codex-plugin-hooks) after installation.
 
 ## Check the coder profiles

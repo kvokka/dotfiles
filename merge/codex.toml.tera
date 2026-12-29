@@ -59,7 +59,6 @@ plugins = true # required for claude plugins
 remote_plugin = false
 default_mode_request_user_input = true # required for kvokka/codex-cli
 memories = false
-enable_mcp_apps = true # renders the form of decision-form
 
 [agents]
 max_threads = 15
@@ -78,16 +77,10 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."before-after@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."decision-form@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."grill-me-gently@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."project-video@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."session-hold@kvokka-harness-plugins"]
 enabled = true
@@ -102,7 +95,7 @@ ref = "{{ release }}"
 sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
 
 [plugins."hyperframes@hyperframes"]
-enabled = true
+enabled = false
 
 # T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
 # MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
