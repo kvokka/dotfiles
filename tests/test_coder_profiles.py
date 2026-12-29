@@ -98,7 +98,7 @@ trusted_content_hash = "content"
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
             wanted = {principles, hold} if scope == ".codex" else {
-                principles, hold, *(f"{name}@kvokka-harness-plugins" for name in ("context-budget", "shell-tools")),
+                principles, hold, "context-budget@kvokka-harness-plugins",
             }
             self.assertEqual(set(trusted), wanted)
             for plugin_id, pin in trusted.items():
