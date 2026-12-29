@@ -65,7 +65,7 @@ This file holds the rules an agent must not miss and points to where the details
   ```sh
   HK_CONFIG_DIR=$PWD/home/dot-config/hk hk check --all
   ```
-- A hook that every repository needs goes to the global set and its tool to `home/dot-config/mise/conf.d/hooks.toml`, which holds `[tools]` alone: the CI of the projects reads both files, so moving or renaming one breaks it.
+- A hook that every repository needs goes to the global set and its tool to `home/dot-config/mise/conf.d/hooks.toml`, which holds `[tools]` alone: the CI of the projects reads both files, so moving or renaming one breaks it. A command that a project calls itself, such as `check-markers`, never goes there: the project declares it in its own `mise.toml`.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), e.g. `fix(git): handle empty input`. The scope is optional.
 - The managed Git hooks (`pre-commit` and `commit-msg`) run hk through mise with the deployed global set.
 - Hooks include `gitleaks` and `rumdl_format`; do not bypass or weaken secret scanning.
