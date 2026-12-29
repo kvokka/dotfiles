@@ -1,0 +1,54 @@
+/// The Git hooks of every repository. hk adds them to the `hk.pkl` of a project, whose step of the same name replaces
+/// the one here. So a project declares only what it has of its own, and its CI adds this file by `HK_CONFIG_DIR`.
+/// Prose and links stay out of the hooks: the checks of a project read them.
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local syntax = "python3 -B \"${HK_CONFIG_DIR:-$HOME/.config/hk}/check-syntax.py\" {{files}}"
+
+fail_fast = false
+
+steps {
+  ["actionlint"] = Builtins.actionlint
+  ["check_added_large_files"] = Builtins.check_added_large_files
+  ["check_json"] {
+    glob = "**/*.json"
+    check = syntax
+  }
+  ["check_merge_conflict"] = Builtins.check_merge_conflict
+  ["check_shebang_scripts_are_executable"] = Builtins.check_shebang_scripts_are_executable
+  ["check_toml"] {
+    glob = "**/*.toml"
+    check = syntax
+  }
+  ["check_xml"] {
+    glob = "**/*.xml"
+    check = syntax
+  }
+  ["check_yaml"] {
+    glob = List("**/*.yaml", "**/*.yml")
+    check = "ryl check --enable key-duplicates {{files}}"
+  }
+  ["detect_private_key"] = Builtins.detect_private_key
+  ["forbid_submodules"] = Builtins.forbid_submodules
+  // The staged changes. A scan of the folder would read ignored files too. CI scans the commits of the pull request.
+  ["gitleaks"] = (Builtins.gitleaks) { scan = "staged" }
+  ["hadolint"] = Builtins.hadolint
+  ["mixed_line_ending"] = Builtins.mixed_line_ending
+  ["newlines"] = Builtins.newlines
+  ["python_debug_statements"] = Builtins.python_debug_statements
+  // Without its patches: quotes around a variable that is split on purpose change what the script does.
+  ["shellcheck"] = (Builtins.shellcheck) {
+    check_diff = null
+    check_after_diff = false
+  }
+  ["trailing_whitespace"] = Builtins.trailing_whitespace
+}
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      ["conventional_commit"] = Builtins.check_conventional_commit
+    }
+  }
+}

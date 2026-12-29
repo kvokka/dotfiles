@@ -107,7 +107,7 @@ if [ -n "$dir" ] && git --no-optional-locks -C "$dir" rev-parse --git-dir >/dev/
   [ "$behind" -gt 0 ] && git_txt="$git_txt $DOWN$behind"
   [ "$dirty" -gt 0 ] && git_txt="$git_txt $I_DIRTY $dirty"
   [ -n "$worktree" ] && git_txt="$git_txt $I_TREE $worktree"
-  [ -n "$pr_num" ] && { [ "$pr_kind" = "mr" ] && git_txt="$git_txt !$pr_num" || git_txt="$git_txt #$pr_num"; }
+  [ -n "$pr_num" ] && { [ "${pr_kind:-}" = "mr" ] && git_txt="$git_txt !$pr_num" || git_txt="$git_txt #$pr_num"; }
   lseg "$git_bg" "$FG_ON_LIGHT" "$git_txt "
 fi
 

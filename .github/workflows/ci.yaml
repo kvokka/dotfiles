@@ -41,7 +41,7 @@ jobs:
             # shell alone, and installs only the tools the smoke test runs.
             # `task` is skipped with `tools`: the `bootstrap` task runs through
             # `mise run`, which first installs every tool the config lists.
-            echo "LIGHT=--skip packages,user,tools,task" >> "$GITHUB_ENV"
+            echo "LIGHT=--skip=packages,user,tools,task" >> "$GITHUB_ENV"
             echo "::notice::Running LIGHT installation (push the 'full' tag for the complete run)"
           fi
 
@@ -53,7 +53,7 @@ jobs:
           mkdir -p "$HOME/.config"
           cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
           curl -fsSL https://mise.run | sh
-          "$HOME/.local/bin/mise" bootstrap --yes $LIGHT
+          "$HOME/.local/bin/mise" bootstrap --yes ${LIGHT:+"$LIGHT"}
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - run: tree -a -L 2 "$HOME"
