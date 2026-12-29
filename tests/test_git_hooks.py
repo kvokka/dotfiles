@@ -65,6 +65,10 @@ class GitHooks(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(self.git("show", "HEAD:a.txt"), "text\nend\n")
 
+    def test_a_home_kept_in_git_has_the_hooks_too(self):
+        self.git("init", "-q", str(self.home), cwd=self.home)
+        self.refused('duplication of key "a"', a__yaml="a: 1\na: 2\n")
+
     def test_broken_files_are_refused(self):
         secret = "ghp_" + "9aB3dE5fG7hJ1kL2mN4pQ6rS8tU0vW1xY3zA"
         for reason, files in (
