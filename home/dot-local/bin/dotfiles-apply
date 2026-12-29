@@ -2,7 +2,8 @@
 """Deploy the dotfiles, asking only about a file that was edited on this machine: dotfiles-apply [-C WORKTREE] [TARGET...]
 
 mise itself asks once for all files and shows no diff. Here a file that still holds what mise wrote is updated without a
-word, and the keys are those of chezmoi. Runs in a terminal; a script calls `mise dot apply --yes`.
+word, and the keys are those of chezmoi. Once everything of ~/.dotfiles is in place, it removes the files mise deployed
+whose source is gone. Runs in a terminal; a script calls `mise dot apply --yes`.
 Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
 """
 
@@ -139,8 +140,8 @@ class Mise:
     def call(self, *arguments, stdout=None, decided=False):
         result = subprocess.run([*self.command, *arguments], env=self.env, text=True, stdout=stdout, stderr=subprocess.PIPE)
         for line in result.stderr.splitlines():
-            # What went well needs no word, hooks included, nor does an edit the user has just decided on.
-            progress = re.match(r"mise (dotfiles: |files: |edits: |bootstrap: |\$ )", line)
+            # What went well needs no word, hooks included, nor does an edit the user has just decided on. A removal does.
+            progress = re.match(r"mise (dotfiles: |files: (?!removed )|edits: |bootstrap: |\$ )", line)
             if result.returncode or not (progress or decided and "was edited since mise last wrote it" in line):
                 print(line, file=sys.stderr)
         return result
@@ -305,7 +306,10 @@ def main():
         print("mise did not deploy everything, see above")
     elif not mise.read("diff", *options.target):
         # A file that was in place already gets its record from this, so its next update needs no question.
-        done = mise.run("apply", "--yes", *options.target)
+        # mise prunes only with an apply of everything, so this waits until no skipped edit is left to overwrite. A
+        # worktree may lack files that ~/.dotfiles deploys.
+        whole = not options.target and options.checkout == parser.get_default("checkout")
+        done = mise.run("apply", "--yes", *(["--prune"] if whole else options.target))
     return 0 if done else 1
 
 

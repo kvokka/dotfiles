@@ -236,6 +236,31 @@ class DotApply(unittest.TestCase):
         self.answer(arguments=("-C", str(worktree)))
         self.assertEqual(self.read(".one"), "from the worktree\n")
 
+    def test_only_a_file_mise_wrote_is_removed_with_its_source(self):
+        self.source("home/dot-config/old/deployed", "deployed\n")
+        self.source("home/dot-config/old/edited", "deployed\n")
+        self.answer()
+        (self.home / ".config/old/own").write_text("mine\n")
+        (self.home / ".config/old/edited").write_text("mine\n")
+        shutil.rmtree(self.checkout / "home/dot-config/old")
+        self.assertIn("removed ~/.config/old/deployed", self.answer())
+        self.assertEqual({file.name for file in (self.home / ".config/old").iterdir()}, {"own", "edited"})
+        self.assertEqual((self.answer(), self.status), ("", 0))
+
+    def test_nothing_is_removed_before_the_whole_checkout_is_in_place(self):
+        worktree = self.home / "worktree"
+        shutil.copytree(self.checkout, worktree, symlinks=True)
+        (worktree / "home/dot-two").unlink()
+        self.answer(arguments=("-C", str(worktree)))
+        (self.checkout / "home/dot-two").unlink()
+        self.answer(arguments=(str(self.home / ".rendered"),))
+        (self.home / ".one").write_text("mine\n")
+        self.answer("s")
+        self.assertEqual((self.read(".one"), self.read(".two")), ("mine\n", "two\n"))
+        self.asked = 0
+        self.answer("o")
+        self.assertFalse((self.home / ".two").exists())
+
     def test_text_that_looks_like_a_heading_stays_text(self):
         (self.home / ".one").write_text("dotfile differs: ~/.fake\n  missing: ~/.fake\n-- x\n")
         self.answer("d", "s")
