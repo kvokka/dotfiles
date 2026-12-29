@@ -3,6 +3,7 @@
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -78,8 +79,12 @@ esac
         self.assertEqual(ended.stdout, "installing\nwaited\nexec -it console zsh\n")
         self.assertIn("still being set up", ended.stderr)
         self.assertNotIn("did not finish", ended.stderr)
-        with self.assertRaises(ProcessLookupError):  # the log is followed no longer
-            os.kill(int((self.home / "logs.pid").read_text()), 0)
+        # The log is followed no longer. dce ends the program without waiting for it.
+        pid, deadline = int((self.home / "logs.pid").read_text()), time.monotonic() + 10
+        with self.assertRaises(ProcessLookupError):
+            while time.monotonic() < deadline:
+                os.kill(pid, 0)
+                time.sleep(0.02)
 
     def test_dce_says_that_the_bootstrap_failed_and_opens_the_shell(self):
         ended = self.dce(setting_up=False, bootstrapped=False)
