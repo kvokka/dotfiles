@@ -87,11 +87,24 @@ A step or a tool of the same name replaces the global one. That is how a project
 `exclude` for its test data. `hk check --all` runs both sets over the whole tree, `hk fix --all` also repairs it.
 
 CI gets the same global set from this repository: `HK_CONFIG_DIR` names the folder of `config.pkl`, and
-`MISE_GLOBAL_CONFIG_FILE` names `hooks.toml`.
+`MISE_GLOBAL_CONFIG_FILE` names `hooks.toml`. The [shared workflow](https://github.com/kvokka/gh-workflows#git-hooks) does
+that for every project from a pinned commit. This repository calls it with the commit under test, so a pull request that
+changes the global set is checked with the changed one.
 
 The owner chose what is in the global set: links and prose stay out, since the checks of each project read them, and so
 do ruff, rumdl and the limit of lines, whose rules differ by project. Repositories that still have only a
 `.pre-commit-config.yaml` get the global set alone. The owner accepted that their own hooks no longer run on a commit.
+
+## Updates of the tools
+
+[Renovate](renovate.json) opens the pull requests: one for the tools of the Git hooks, one for the other mise tools, each
+major version apart. It keeps the short versions, leaves `latest` alone and waits as long for a release as mise does
+(`minimum_release_age` in `config.toml`). What it shares with the other repositories is in the
+[preset](https://github.com/kvokka/gh-workflows#renovate-preset).
+
+The owner chose Renovate alone for updates and vulnerabilities, without another scanner. It reports no advisory for a tool
+of the Git hooks: neither OSV as Renovate reads it nor the alerts of GitHub cover programs from GitHub releases. Such a
+tool gets a fix as an ordinary update. Reopen the choice when Renovate covers them or an advisory was missed.
 
 ## Codex plugin hooks
 

@@ -36,7 +36,7 @@ This file holds the rules an agent must not miss and points to where the details
 - The owner's rule: everything in JavaScript or TypeScript uses Bun by default. Bun is the one JavaScript runtime and package manager here: call `bun`, never `npm`, `npx` or `pnpm`. `node` is [a shim over it](home/dot-local/bin/node) for the tools of others. A project that needs the real Node or pnpm pins it in its own mise configuration.
 - CI light mode passes `--skip packages,user,tools,task` to `mise bootstrap`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
-- `.github/workflows/hooks.yaml` runs both sets of Git hooks, the tests among them, on every file when a pull request opens or leaves draft.
+- `.github/workflows/hooks.yaml` runs both sets of Git hooks, the tests among them, on every file when a pull request opens or leaves draft. A program that a test needs and `hooks.toml` lacks goes to `tests/prepare.sh`.
 - CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
 ## Steering Agents

@@ -9,47 +9,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: hooks-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
-
 jobs:
   hooks:
-    if: github.event_name == 'push' || github.event.pull_request.draft == false
-    timeout-minutes: 15
-    runs-on: ubuntu-latest
-    env:
-      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-      HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      # The global hooks of this checkout, not of a deployed copy.
-      HK_CONFIG_DIR: ${{ github.workspace }}/home/dot-config/hk
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ env.HEAD }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: jdx/mise-action@v5.7.1
-        with:
-          install: false
-
-      - name: Install what the hooks and the tests run
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq zsh
-          MISE_GLOBAL_CONFIG_FILE="$PWD/home/dot-config/mise/conf.d/hooks.toml" mise install
-          cp -R home/dot-config/mise ~/.config/mise
-          mise install bun fnox nono oh-my-posh rumdl
-
-      - name: Run the global hooks and those of this repository on every file
-        run: hk check --all --no-fail-fast
-
-      - name: Check the commit messages
-        if: ${{ !cancelled() }}
-        run: hk run commit-msg --from-ref "$BASE" --to-ref "$HEAD"
-
-      - name: Scan each commit for secrets
-        if: ${{ !cancelled() }}
-        run: hk util gitleaks-commits --from-ref="$BASE" --to-ref="$HEAD" -- gitleaks git --redact --verbose --no-banner
+    uses: kvokka/gh-workflows/.github/workflows/git-hooks.yml@0c47e8ad8ba8bc49426ce2d5b4b9a81cd22e211a # main
+    with:
+      # The global hooks of the commit under test, not of the one that the shared workflow pins.
+      dotfiles: ${{ github.event.pull_request.head.sha || github.sha }}
+      prepare: tests/prepare.sh

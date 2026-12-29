@@ -91,6 +91,11 @@ steps {
     glob = List("home/dot-config/docker-compose/local-dev/entrypoint.sh", "tests/test_entrypoint.py")
     check = "python3 -B tests/test_entrypoint.py"
   }
+  // Renovate reads every file with tools and waits as long for a release as mise does.
+  ["test_renovate"] = (test) {
+    glob = List("renovate.json", "home/dot-config/mise/**", "tests/test_renovate.py")
+    check = "python3 -B tests/test_renovate.py"
+  }
   // The Git hooks hold with real commits, and the parsers of the global set refuse what they should.
   ["test_git_hooks"] = (test) {
     glob = List("home/dot-config/hk/**", "home/dot-config/git/hooks/**", "home/dot-config/mise/conf.d/hooks.toml", "tests/test_git_hooks.py")
