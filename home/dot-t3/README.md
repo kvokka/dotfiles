@@ -171,10 +171,10 @@ Give it the audience, scope and diff. For example, “Check the new export flag 
 user guide and reference, then verify the changed example. Report any mismatch.” The writer works in the same checkout.
 Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.
 
-mise renders `docs-writing.md` from the same folder into each client's skills. Claude preloads
-`docs-writing` from `~/.claude/skills/` on Linux. Codex discovers it in `~/.agents/skills/` even with a
-separate `CODEX_HOME` or on macOS, which gets no Claude settings. Run `python3 tests/test_coder_profiles.py` from
-the source checkout to verify the rendered roles and skills.
+The owner chose [Engineering Principles](#read-before-an-edit) as the only source of writing rules, because a skill of
+our own repeated and contradicted it. The plugin gives the writer its documentation law, which links the guides.
+Reopen this if the writer stops receiving that law. Run `python3 tests/test_coder_profiles.py` from the source
+checkout to verify the rendered roles.
 
 ### Who edits product documentation
 
@@ -298,7 +298,7 @@ Check both Claude profiles. Expect `engineering-principles`, `before-after` and 
 ```
 
 Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
-in the agent tool and `before-after:before-after` and `docs-writing` in the skills. In the interactive
+in the agent tool and `before-after:before-after` in the skills. In the interactive
 session open `/hooks` and verify that `engineering-principles` and `writer-guard` are enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.

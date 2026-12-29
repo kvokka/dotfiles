@@ -62,21 +62,17 @@ class CoderProfile(unittest.TestCase):
         )
         self.assertEqual(output.splitlines(), [str(self.home / "custom"), "exec", "two words"])
 
-    def test_shared_roles_and_writer_skill(self):
+    def test_shared_roles(self):
         shared = REPOSITORY / "home/dot-config/mise/parts"
         for role in ("helper", "writer"):
             instructions = (shared / f"{role}.md").read_text()
             claude = self.dotfiles.deploy(f".t3/claude-coder/plugin/agents/{role}.md")
             codex = self.dotfiles.deploy(f".t3/codex-coder/agents/{role}.toml")
-            metadata, body = claude.split("\n---\n\n", 1)
+            _, body = claude.split("\n---\n\n", 1)
             self.assertEqual(body, instructions)
             self.assertEqual(tomllib.loads(codex)["developer_instructions"], instructions)
-            self.assertEqual("  - docs-writing" in metadata, role == "writer")
             self.assertNotIn("before-after", claude)
             self.assertNotIn("before-after", codex)
-        for app in ("agents", "claude") if sys.platform == "linux" else ("agents",):
-            skill = self.dotfiles.deploy(f".{app}/skills/docs-writing/SKILL.md")
-            self.assertEqual(skill, (shared / "docs-writing.md").read_text())
 
     def test_chat_and_workflow_plugins(self):
         plugin = "before-after@kvokka-harness-plugins"

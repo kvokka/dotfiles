@@ -117,7 +117,6 @@ dot_prefix = true
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }
 "~/.claude/CLAUDE.md" = { mode = "template" }
-"~/.claude/skills/docs-writing/SKILL.md" = { mode = "template" }
 "~/.config/ru/config" = { mode = "template" }
 "~/.config/t3-workflows/settings.toml" = { mode = "template" }
 
