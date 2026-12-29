@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Installs what the tests in hk.pkl run and the tools of the global hooks lack. The Git hooks workflow calls it, and its
+# next steps find the tools on PATH.
+set -euo pipefail
+
+tools=(bun fnox nono oh-my-posh rumdl)
+sudo apt-get update -q
+sudo apt-get install -yq zsh
+# The workflow makes the global hooks the only global layer of mise. These tools are in the other files of its folder, and
+# mise ignores that folder inside the checkout (miserc.toml).
+unset MISE_GLOBAL_CONFIG_FILE
+export MISE_CONFIG_DIR=$RUNNER_TEMP/mise
+cp -R home/dot-config/mise "$MISE_CONFIG_DIR"
+mise install "${tools[@]}"
+mise bin-paths "${tools[@]}" >> "$GITHUB_PATH"
