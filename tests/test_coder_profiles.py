@@ -97,10 +97,7 @@ trusted_content_hash = "content"
             self.assertNotEqual(profile["model"], "chosen-in-codex")
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
-            wanted = {principles, hold} if scope == ".codex" else {
-                principles, hold, "context-budget@kvokka-harness-plugins",
-            }
-            self.assertEqual(set(trusted), wanted)
+            self.assertEqual(set(trusted), {principles, hold})
             for plugin_id, pin in trusted.items():
                 source, number = pin.split("#")
                 self.assertRegex(number, r"^[1-9][0-9]*$")

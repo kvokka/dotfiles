@@ -123,13 +123,10 @@ work alone; the workflows run on them.
   comma is enough) and runs the session on the user settings alone.
 - **Claude's prompt cache** lasts five minutes for cheaper writes, both for the main session
   (`promptCacheTtl`) and its subagents (`subagentPromptCacheTtl`).
-- **Context limits.** The `context-budget` plugin warns at 300k tokens and stops a session at 460k.
-  Codex starts automatic compaction at 420k. A loop's coder uses the warning to commit a checkpoint
-  and hand off to CI.
-- **The limits are the plugin's, by the owner's choice.** Both numbers are the defaults of `context-budget`: the
-  profiles set no `CONTEXT_BUDGET_*` variable. For Codex the warning comes after the 272k where its price
-  doubles. The owner accepts that gap. Take the plugin's values, propose no lower limit for Codex and do not
-  ask the owner about it.
+- **Context limits, by the owner's choice:** 600k tokens for Claude (`autoCompactWindow`) and 400k for Codex
+  (`model_context_window`). Each harness decides by itself when to compact within its limit: no plugin warns or
+  stops a session, and Codex gets no compaction threshold of its own. The limit of Codex lies past the 272k where
+  its price doubles. The owner accepts that: propose no lower one.
 - **Short sessions are the owner's choice.** A long session costs more than a new one: Claude's cache expires
   while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
   charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
