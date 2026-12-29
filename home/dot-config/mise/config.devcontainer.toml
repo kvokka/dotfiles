@@ -87,15 +87,16 @@ dir = "~"
 retry = true
 auto = ["start"]
 
-# Logs what nono refused to the agents' commands (docker-compose/local-dev/README.md,
-# "What was refused").
+# Logs what nono refused to the agents' commands
+# (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "What was refused").
 [daemons.nono-denials]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/nono-denials"
 dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
-# Keeps the agents from filling the disk (docker-compose/local-dev/README.md, "A disk that fills up").
+# Keeps the agents from filling the disk
+# (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "A disk that fills up").
 [daemons.disk-guard]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"
 dir = "~"
@@ -122,7 +123,7 @@ auto = ["start"]
 # kernel has no AppArmor, so `t3 browser setup` does not help), and the
 # container is the boundary instead.
 # Where the container has the cgroup tree of entrypoint.sh (the compose files;
-# ~/.config/docker-compose/local-dev/README.md, "A command that runs away"),
+# ~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "A command that runs away"),
 # the server puts itself into `main`: the supervisor that starts it may itself
 # have been started by a command of an agent or in a terminal, inside the
 # limits of that one's cgroup. With the tree or without it, the agents it starts

@@ -76,7 +76,7 @@ steps {
   // Which environment the dc commands act on.
   ["test_local_dev"] = (test) {
     glob = List(
-      "home/dot-config/zshrc.d/100-aliases.zsh", "home/dot-config/docker-compose/local-dev/docker-compose.yml",
+      "macos/dot-config/zshrc.d/110-local-dev.zsh", "macos/dot-config/docker-compose/local-dev/docker-compose.yml",
       "tests/test_local_dev.py"
     )
     check = "python3 -B tests/test_local_dev.py"
@@ -88,7 +88,7 @@ steps {
   }
   // A new container bootstraps once.
   ["test_entrypoint"] = (test) {
-    glob = List("home/dot-config/docker-compose/local-dev/entrypoint.sh", "tests/test_entrypoint.py")
+    glob = List("macos/dot-config/docker-compose/local-dev/entrypoint.sh", "tests/test_entrypoint.py")
     check = "python3 -B tests/test_entrypoint.py"
   }
   // Renovate reads every file with tools and waits as long for a release as mise does.

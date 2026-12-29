@@ -21,7 +21,7 @@ itself. This file describes the server, the coder profiles and the manual steps.
   profile, so a new secret reaches them after `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
   which stops the agent turns under way.
 - **Its name** is the container's hostname, which compose sets from `DEV_ENV`
-  (`~/.config/docker-compose/local-dev/README.md`, "Several environments").
+  (`~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "Several environments").
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
@@ -102,9 +102,9 @@ work alone; the workflows run on them.
   makes no worktrees for its subagents.
 - **Shell commands of both run under nono** (`NONO_PROFILE` in the `env` of `claude-coder/settings.json` and in the
   `environment` of `codex-coder`): what is open to them, how to enable it for another instance and the owner's reasons
-  are in `~/.config/docker-compose/local-dev/README.md`, "What a command may touch". A `SessionStart` hook of each
-  profile tells the session what a refusal means. Workflow steps outside nono reuse dependencies
-  cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
+  are in `~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "What a command may touch".
+  A `SessionStart` hook of each profile tells the session what a refusal means. Workflow steps outside nono reuse
+  dependencies cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
   bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files. Codex
   excludes registry tokens and Rust home paths from the snapshot it loads inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each

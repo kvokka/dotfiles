@@ -2,6 +2,12 @@
 
 The devcontainer replacement.
 
+These files and the `dc` commands (`zshrc.d/110-local-dev.zsh`) go to macOS
+alone, the host of the container. What the container runs of its own (`cg-cmd`,
+`disk-guard`, `nono-denials`) is in the folder `linux` of the dotfiles and reads
+this page in the mounted checkout. The owner chose this to keep what goes to
+every machine short. Reopen this when a Linux machine is to be the host.
+
 The host `~/.dotfiles` is bind-mounted at `~/.dotfiles` inside the container,
 and `entrypoint.sh` bootstraps from it: the container applies the same
 checkout the host does and clones nothing. It is mounted outside `~/.local` on purpose: docker creates

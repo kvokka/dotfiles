@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 
-# The variables DEV_* come from `dc` and `dcenv` (zshrc.d/100-aliases.zsh). They
+# The variables DEV_* come from `dc` and `dcenv` (zshrc.d/110-local-dev.zsh). They
 # choose the environment (README.md, "Several environments").
 name: local-dev${DEV_SUFFIX:-}
 
