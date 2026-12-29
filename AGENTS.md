@@ -37,6 +37,7 @@ This file holds the rules an agent must not miss and points to where the details
 - CI light mode passes `--skip packages,user,tools,task` to `mise bootstrap`.
 - Full CI runs on the workflow_dispatch input `full` and on a push of the `full` tag.
 - `.github/workflows/hooks.yaml` runs both sets of Git hooks, the tests among them, on every file when a pull request opens or leaves draft. A program that a test needs and `hooks.toml` lacks goes to `tests/prepare.sh`.
+- `.github/workflows/laws-and-docs.yaml` comments on a pull request with the changes to `engineering/` and the known vulnerabilities of the tools. It never blocks ([Updates of the tools](README.md#updates-of-the-tools)).
 - CI checks the bootstrap and that every dotfile is in place, compares the installed `~/.local/bin/codex-trusted` with its source, and runs `tests/test_codex_trusted.py`.
 
 ## Steering Agents
