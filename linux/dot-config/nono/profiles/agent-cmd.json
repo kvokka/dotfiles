@@ -1,6 +1,7 @@
 // What a shell command of a coding agent may touch: cg-cmd runs it under `nono wrap` with this profile
-// (~/.config/docker-compose/local-dev/README.md, "What a command may touch"). nono grants neither ~ nor
-// ~/.local/state whole and refuses a deny inside a granted folder, so every folder is listed. It skips a missing one.
+// (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "What a command may touch").
+// nono grants neither ~ nor ~/.local/state whole and refuses a deny inside a granted folder, so every folder is listed.
+// It skips a missing one.
 {
   "meta": { "name": "agent-cmd", "version": "1.0.0" },
   "extends": "default",

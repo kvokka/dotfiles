@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ENTRYPOINT = Path(__file__).resolve().parents[1] / "home/dot-config/docker-compose/local-dev/entrypoint.sh"
+ENTRYPOINT = Path(__file__).resolve().parents[1] / "macos/dot-config/docker-compose/local-dev/entrypoint.sh"
 
 
 class Entrypoint(unittest.TestCase):

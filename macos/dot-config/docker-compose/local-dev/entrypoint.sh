@@ -10,7 +10,7 @@
 bootstrapped=/var/lib/dotfiles-bootstrapped
 
 # A command of an agent and a terminal each run in a cgroup of their own under
-# `cmd` (cg-cmd, next to this file in the dotfiles); everything else lives in
+# `cmd` (cg-cmd, in the folder `linux` of the dotfiles); everything else lives in
 # `main`: PID 1 and what it starts, T3, the agents (docker puts an exec next to
 # PID 1). The kernel lets a cgroup hand controllers to its children only while
 # it holds no process itself, hence the move out of the root. The groups under

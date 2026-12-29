@@ -104,7 +104,7 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 
 ## Local Dev Compose
 
-- `home/dot-config/docker-compose/local-dev/README.md` describes local compose as the devcontainer replacement.
+- `macos/dot-config/docker-compose/local-dev/README.md` describes local compose as the devcontainer replacement.
 - The zsh aliases wrap `docker-compose -f "$HOME/.config/docker-compose/local-dev/docker-compose.yml"` through `dc`.
 - Compose entrypoint applies dotfiles in the container, so compose operations are not inspection-only.
 - The `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container, marked by `/var/lib/dotfiles-bootstrapped` outside the volume. On an old volume it skips the dotfiles. The other services wait for it.
