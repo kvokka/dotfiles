@@ -58,7 +58,6 @@
     "user-report@kvokka-harness-plugins": false,
     "context-budget@kvokka-harness-plugins": true,
     "session-hold@kvokka-harness-plugins": true,
-    "shell-tools@kvokka-harness-plugins": true,
     "gate-guard@kvokka-harness-plugins": false
   },
   "extraKnownMarketplaces": {
