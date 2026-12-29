@@ -34,10 +34,10 @@ It can also take the edit back into the repository. After that the edit counts a
 `~/.dotfiles`, the next run removes it from the machine without a question. The diff hides the files that hold keys, which
 `mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
 
-`dotfiles-apply` removes a deployed file whose source is gone and names it. mise finds these in its record of what it wrote, so a file
-of your own stays, and so does one edited since. A file of yours that already held the same content counts as deployed.
-Nothing is removed while an edit is skipped, for a single target or with `-C`. The owner chose removal without a
-question, because mise keeps what was edited. Reopen this if it removes a file somebody still needed.
+`dotfiles-apply` removes a deployed file whose source is gone and names it. mise finds these in its record of what it
+wrote, so a file of your own stays, and so does one edited since. A file of yours that already held the same content
+counts as deployed. Nothing is removed while an edit is skipped, for a single target or with `-C`. The owner chose
+removal without a question, because mise keeps what was edited. Reopen this if it removes a file somebody still needed.
 
 ## One set of mise files
 
