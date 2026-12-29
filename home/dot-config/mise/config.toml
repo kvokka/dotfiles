@@ -103,7 +103,6 @@ dot_prefix = true
 "~/.t3/userdata/settings.json/shared" = { source = "../merge/t3-settings.json.tera", merge = true, prune = true, template = "tera", requires_tools = true }
 "~/.t3/userdata/secrets/text-generator-Y3VzdG9t-YXBpS2V5.bin" = { source = "../merge/t3-text-generator-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
 "~/.t3/userdata/secrets/usage-limit-source-Y2xpcHJveHk.bin" = { source = "../merge/t3-usage-limit-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
-"~/.agents/skills/docs-writing/SKILL.md" = { mode = "template" }
 "~/.codex/AGENTS.md" = { mode = "template" }
 "~/.codex/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.config/git/config" = { mode = "template" }
