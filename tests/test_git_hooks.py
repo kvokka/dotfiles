@@ -85,6 +85,15 @@ class GitHooks(unittest.TestCase):
                 self.git("rm", "-rqf", "--ignore-unmatch", ".")
                 self.refused(reason, **files)
 
+    def test_a_commit_without_changed_files_passes(self):
+        self.assertEqual(self.commit(a__txt="text\n")[0], 0)
+        for options in (["--amend", "-m", "fix: Another title"], ["--allow-empty", "-m", "chore: Release 1.0.0"]):
+            with self.subTest(options[0]):
+                result = subprocess.run(["git", "commit", *options], cwd=self.repo, env=self.env, text=True,
+                                        capture_output=True, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.git("log", "-1", "--format=%s"), options[-1] + "\n")
+
     def test_a_project_adds_its_hooks_and_replaces_one_by_name(self):
         code, output = self.commit(hk__pkl=OWN, a__json="{not json\n")
         self.assertEqual(code, 0, output)
