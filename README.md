@@ -102,9 +102,11 @@ major version apart. It keeps the short versions, leaves `latest` alone and wait
 (`minimum_release_age` in `config.toml`). What it shares with the other repositories is in the
 [preset](https://github.com/kvokka/gh-workflows#renovate-preset).
 
-The owner chose Renovate alone for updates and vulnerabilities, without another scanner. It reports no advisory for a tool
-of the Git hooks: neither OSV as Renovate reads it nor the alerts of GitHub cover programs from GitHub releases. Such a
-tool gets a fix as an ordinary update. Reopen the choice when Renovate covers them or an advisory was missed.
+A comment on each pull request lists the known vulnerabilities of all these tools and of the actions, as `mise audit`
+reports them. The [shared workflow](https://github.com/kvokka/gh-workflows#laws-and-documentation) writes it, together with
+the changes to the laws and decisions in `engineering/`. The owner chose that it informs and never blocks, and that no
+scanner is added beside what mise and Renovate have. Renovate itself reports no advisory for a program from GitHub
+releases. Reopen the choice when an advisory was missed.
 
 ## Codex plugin hooks
 
