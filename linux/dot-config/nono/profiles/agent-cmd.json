@@ -68,7 +68,7 @@
       // `fnox list` names the owner's keys. Their values are encrypted there, and the key that opens them stays closed.
       "$HOME/.config/fnox/config.toml",
       "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc",
-      "$HOME/.cargo/env", "$HOME/.claude/CLAUDE.md", "$HOME/.claude/settings.json", "$HOME/.codex/AGENTS.md", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
+      "$HOME/.cargo/env", "$HOME/.claude/settings.json", "$HOME/.codex/config.toml", "$HOME/.t3/README.md"
     ],
     // Claude keeps the memory of each command, and the secrets in it, out of core dumps.
     "allow_file": ["/proc/self/coredump_filter", "$HOME/.cargo/.package-cache", "$HOME/.cargo/.package-cache-mutate"],

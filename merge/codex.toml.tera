@@ -59,7 +59,6 @@ plugins = true # required for claude plugins
 remote_plugin = false
 default_mode_request_user_input = true # required for kvokka/codex-cli
 memories = false
-enable_mcp_apps = true # renders the form of decision-form
 
 [agents]
 max_threads = 15
@@ -78,24 +77,16 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."before-after@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."decision-form@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."grill-me-gently@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."project-video@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."session-hold@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."user-report@kvokka-harness-plugins"]
-enabled = true
-
-
+enabled = false
 
 [marketplaces.hyperframes]
 source_type = "git"
@@ -104,17 +95,7 @@ ref = "{{ release }}"
 sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
 
 [plugins."hyperframes@hyperframes"]
-enabled = true
-
-[marketplaces."loop-manager"]
-source_type = "git"
-source = "https://github.com/kvokka/loop-manager.git"
-
-[plugins."loop-manager@loop-manager"]
-enabled = true
-
-[plugins."t3-run-card@loop-manager"]
-enabled = true
+enabled = false
 
 # T3 gives its agents t3_mcp_server_update, by which one adds an MCP server to every agent of the environment. The
 # MCP servers are the owner's (pitchfork daemons), so the tool is refused; T3 replaces disabled_tools of its server.
@@ -127,9 +108,6 @@ command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers
 
 # Codex adds its own entries to these tables.
 [projects."{{ env.HOME }}/proj/work"]
-trust_level = "trusted"
-
-[projects."{{ env.HOME }}/proj/work/loop-manager"]
 trust_level = "trusted"
 
 [projects."{{ env.HOME }}/.dotfiles"]

@@ -1,6 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "claudeMdExcludes": ["{{ env.HOME }}/.claude/CLAUDE.md"],
   "cleanupPeriodDays": 99999,
   "worktree": { "baseRef": "head" },
   "env": {
@@ -55,8 +54,6 @@
     "before-after@kvokka-harness-plugins": true,
     "telemetry@builtin": false,
     "dcg@kvokka-harness-plugins": false,
-    "decision-form@kvokka-harness-plugins": false,
-    "grill-me-gently@kvokka-harness-plugins": false,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": false,
     "user-report@kvokka-harness-plugins": false,

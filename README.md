@@ -75,7 +75,7 @@ run `~/.local/bin/codex-trusted` with your usual Codex arguments. It needs Pytho
 3.11 or newer on Unix, the native `codex` on PATH or in `CODEX_TRUSTED_REAL`, and
 GitHub CLI with read access to the pinned repositories.
 
-Each Codex home has a private `trusted-marketplaces.toml`. The [main profile](home/dot-codex/trusted-marketplaces.toml)
+Each Codex home has a private `trusted-marketplaces.toml`. The [main profile](linux/dot-codex/trusted-marketplaces.toml)
 and [coder profile](home/dot-t3/codex-coder/trusted-marketplaces.toml)
 have separate lists. Each entry authorizes all enabled hooks of one
 `plugin@marketplace`, including new commands. Review who can publish to

@@ -89,10 +89,10 @@ The owner's decisions:
 work alone; the workflows run on them.
 
 - **Plugins:** both enable [Engineering Principles](#read-before-an-edit) and selected plugins from
-  `kvokka/kvokka-harness-plugins`. Only the main clients
-  enable `decision-form` and `grill-me-gently` for questions to the owner, `user-report` for reports in the owner's chat
-  and, by the owner's choice, `project-video` with the skills of `hyperframes` for films about a project.
-  `claude-coder` runs on top of the user's settings, so it names each plugin enabled there and turns off the ones it
+  `kvokka/kvokka-harness-plugins`. By the owner's choice the main clients
+  have no plugin for questions, and keep `before-after`, `user-report` and `project-video` with the skills of
+  `hyperframes` installed but off until a chat needs one.
+  `claude-coder` runs on top of the user's settings, so it turns off each plugin the owner may enable there and it
   must not get.
   `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
   or writing about a deletion. An unattended session has no one to ask.
@@ -111,9 +111,8 @@ work alone; the workflows run on them.
   excludes registry tokens and Rust home paths from the snapshot it loads inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
-  - The owner's chat instructions stay in `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md`. Codex uses a separate
-    `CODEX_HOME` without an `AGENTS.md`. Claude shares the user's settings, so a template renders the absolute path
-    of the user's file in `claudeMdExcludes`. Project instructions still reach the workflow and its subagents.
+  - By the owner's choice no client has instructions for all projects (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
+    what an agent must know stands in the `AGENTS.md` of the project. `claude-coder` would read the file of Claude too.
   - Claude's `permissions.deny` removes `Workflow` and `NotebookEdit` from the request by their bare names.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
     for a chat with the owner (`epic`, `grilling`, `review-loop`, and Claude's `council`) are
@@ -227,8 +226,8 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
 
    Use `claude plugin list --json --available` to check installed and available plugins. Refresh the
    catalog and install missing plugins listed in `enabledPlugins`.
-   Install `before-after` and `session-hold` once at user scope. Both the main client and
-   `claude-coder` enable them. T3's `--settings` selects a profile within that installation.
+   Install `before-after` and `session-hold` once at user scope. `claude-coder` enables both, the main client
+   `session-hold` alone. T3's `--settings` selects a profile within that installation.
 
    ```sh
    claude plugin install --scope user engineering-principles@engineering-principles
@@ -237,11 +236,10 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
    claude plugin install --scope user session-hold@kvokka-harness-plugins
    ```
 
-   Only the main client enables `grill-me-gently`, `user-report` and `project-video`. Claude installs `decision-form` with
-   `grill-me-gently` and `hyperframes` with `project-video`.
+   `user-report` and `project-video` serve the main client, which keeps them off. Claude installs `hyperframes` with
+   `project-video`. `claude plugin enable` turns one on, and the next apply turns it off again.
 
    ```sh
-   claude plugin install --scope user grill-me-gently@kvokka-harness-plugins
    claude plugin install --scope user user-report@kvokka-harness-plugins
    claude plugin install --scope user project-video@kvokka-harness-plugins
    ```
@@ -264,11 +262,10 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
    CODEX_HOME=~/.t3/codex-coder codex plugin add session-hold@kvokka-harness-plugins
    ```
 
-   For main Codex, run the same commands without the `CODEX_HOME` override. Add `decision-form`,
-   `grill-me-gently`, `user-report` and `project-video` there too. Codex installs no dependencies: add
-   `hyperframes@hyperframes` for `project-video`. An apply keeps it at the release `project-video` is tested with.
+   For main Codex, run the same commands without the `CODEX_HOME` override. Add `user-report` and
+   `project-video` there too. Codex installs no dependencies: add `hyperframes@hyperframes` for `project-video`. An apply
+   keeps it at the release `project-video` is tested with, and turns off again all of these and `before-after`.
    Check [hook trust](#codex-plugin-hooks) after installation.
-   Automatic reports work only in Codex inside T3.
 
 ## Check the coder profiles
 
@@ -282,8 +279,8 @@ Check on the host before relying on a workflow. If installation fails after a re
 and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.agents/plugins/marketplace.json).
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
-Check both Claude profiles. Expect `engineering-principles`, `before-after` and `session-hold` enabled in each and
-`writer-guard` enabled only with T3's settings. Check the inline agents `coder:helper` and
+Check both Claude profiles. Expect `engineering-principles` and `session-hold` enabled in each,
+`before-after` and `writer-guard` only with T3's settings. Check the inline agents `coder:helper` and
 `coder:writer` and the capture skill in the component inventories.
 
 ```sh
