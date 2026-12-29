@@ -1,0 +1,47 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>kvokka/gh-workflows"],
+  "mise": {
+    "managerFilePatterns": ["/^home/dot-config/mise/.+\\.toml$/"]
+  },
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "matchManagers": ["mise"],
+      "groupName": "mise tools"
+    },
+    {
+      "description": "Apart from the other tools: the CI of every project runs these",
+      "matchFileNames": ["home/dot-config/mise/conf.d/hooks.toml"],
+      "groupName": "tools of the Git hooks"
+    },
+    {
+      "description": "`minimum_release_age_excludes` of home/dot-config/mise/config.toml",
+      "matchDepNames": ["opencode", "claude", "codex", "aqua:openai/codex", "github:pingdotgg/t3code", "agy"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Neither has versions that npm would accept: the releases of tmux have two numbers, the pin of Rust is the major alone",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["tmux", "rust"],
+      "versioning": "semver-coerced"
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["biome"],
+      "extractVersion": "^@biomejs/biome@(?<version>.+)$"
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["codex"],
+      "extractVersion": "^rust-v(?<version>.+)$"
+    },
+    {
+      "description": "The data in the volume needs a dump and a restore by hand",
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}

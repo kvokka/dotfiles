@@ -95,6 +95,17 @@ The owner chose what is in the global set: links and prose stay out, since the c
 do ruff, rumdl and the limit of lines, whose rules differ by project. Repositories that still have only a
 `.pre-commit-config.yaml` get the global set alone. The owner accepted that their own hooks no longer run on a commit.
 
+## Updates of the tools
+
+[Renovate](renovate.json) opens the pull requests: one for the tools of the Git hooks, one for the other mise tools, each
+major version apart. It keeps the short versions, leaves `latest` alone and waits as long for a release as mise does
+(`minimum_release_age` in `config.toml`). What it shares with the other repositories is in the
+[preset](https://github.com/kvokka/gh-workflows#renovate-preset).
+
+The owner chose Renovate alone for updates and vulnerabilities, without another scanner. It reports no advisory for a tool
+of the Git hooks: neither OSV as Renovate reads it nor the alerts of GitHub cover programs from GitHub releases. Such a
+tool gets a fix as an ordinary update. Reopen the choice when Renovate covers them or an advisory was missed.
+
 ## Codex plugin hooks
 
 The dotfiles install [codex-trusted](home/dot-local/bin/codex-trusted) at
