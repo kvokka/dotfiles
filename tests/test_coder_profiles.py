@@ -60,18 +60,6 @@ class CoderProfile(unittest.TestCase):
         )
         self.assertEqual(output.splitlines(), [str(self.home / "custom"), "exec", "two words"])
 
-    def test_shared_roles(self):
-        shared = REPOSITORY / "home/dot-config/mise/parts"
-        for role in ("helper", "writer"):
-            instructions = (shared / f"{role}.md").read_text()
-            claude = self.dotfiles.deploy(f".t3/claude-coder/plugin/agents/{role}.md")
-            codex = self.dotfiles.deploy(f".t3/codex-coder/agents/{role}.toml")
-            _, body = claude.split("\n---\n\n", 1)
-            self.assertEqual(body, instructions)
-            self.assertEqual(tomllib.loads(codex)["developer_instructions"], instructions)
-            self.assertNotIn("before-after", claude)
-            self.assertNotIn("before-after", codex)
-
     def test_chat_and_workflow_plugins(self):
         plugin = "before-after@kvokka-harness-plugins"
         principles = "engineering-principles@engineering-principles"
@@ -110,9 +98,7 @@ trusted_content_hash = "content"
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
             wanted = {principles, hold} if scope == ".codex" else {
-                principles, hold, *(f"{name}@kvokka-harness-plugins" for name in (
-                    "context-budget", "shell-tools", "gate-guard", "writer-guard",
-                )),
+                principles, hold, *(f"{name}@kvokka-harness-plugins" for name in ("context-budget", "shell-tools")),
             }
             self.assertEqual(set(trusted), wanted)
             for plugin_id, pin in trusted.items():

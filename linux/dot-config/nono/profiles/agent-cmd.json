@@ -31,7 +31,7 @@
       "$HOME/.dotfiles",
       "$HOME/.local/bin", "$HOME/.local/share/kvokka-harness-plugins", "$HOME/.local/share/mise", "$HOME/.local/share/pnpm", "$HOME/.local/share/uv", "$HOME/.local/share/vale",
       "$HOME/.oh-my-zsh", "$HOME/.config/oh-my-zsh", "$HOME/.rustup", "$HOME/go",
-      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/agents", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
+      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
       "$HOME/.t3/runtime", "$HOME/.t3/tools", "$HOME/.t3/zsh",
       // The server runs this code outside the sandbox. The hook of codex-coder and the skills call its programs.
       "$HOME/.t3/workflows",

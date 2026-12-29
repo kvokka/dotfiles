@@ -53,15 +53,13 @@
     "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": true,
     "telemetry@builtin": false,
-    "dcg@kvokka-harness-plugins": false,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": false,
     "user-report@kvokka-harness-plugins": false,
     "context-budget@kvokka-harness-plugins": true,
     "session-hold@kvokka-harness-plugins": true,
     "shell-tools@kvokka-harness-plugins": true,
-    "gate-guard@kvokka-harness-plugins": true,
-    "writer-guard@kvokka-harness-plugins": true
+    "gate-guard@kvokka-harness-plugins": false
   },
   "extraKnownMarketplaces": {
     "engineering-principles": {

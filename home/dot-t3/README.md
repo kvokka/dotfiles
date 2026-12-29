@@ -10,10 +10,8 @@ itself. This file describes the server, the coder profiles and the manual steps.
   merges the pinned keys of `merge/t3-settings.json.tera` into the current file. The text generator's `baseUrl` and the usage limit source's `url`
   come from `[vars]` of `~/.config/mise/config.toml`: T3 expands no variables in its settings. Its secrets are files of
   `userdata/secrets`; mise writes those of the proxy from fnox.
-- `claude-coder/` holds the Claude provider settings and subagents. T3 passes `settings.json` to Claude with
-  `--settings` and the absolute path of `plugin/` with `--plugin-dir`. T3 expands `~` only in `--settings`.
-- `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml`, the subagent roles in `agents/`,
-  and the [plugin policy](#codex-plugin-hooks) for this profile.
+- `claude-coder/` holds the Claude provider settings. T3 passes `settings.json` to Claude with `--settings`.
+- `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml` and the [plugin policy](#codex-plugin-hooks) for this profile.
 
 ## The server
 
@@ -94,8 +92,8 @@ work alone; the workflows run on them.
   `hyperframes` installed but off until a chat needs one.
   `claude-coder` runs on top of the user's settings, so it turns off each plugin the owner may enable there and it
   must not get.
-  `dcg` judges a command by its words, so it can block a session from cleaning up its own files and containers
-  or writing about a deletion. An unattended session has no one to ask.
+  `gate-guard` is off in both coder profiles by the owner's choice, so no hook keeps a coder from running the whole
+  suites that the gate runs between its sessions.
   A variable a plugin reads goes in the `env` of `claude-coder/settings.json`, or in the instance's `environment` for
   Codex.
 - **A subagent's worktree** is Claude's own, in `.claude/worktrees/` of the main checkout. It starts at the commit of
@@ -144,47 +142,13 @@ work alone; the workflows run on them.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
-
-### Subagents
-
-Edit each role's instructions once in `home/dot-config/mise/parts/` of the dotfiles. The templates in
-`claude-coder/plugin/agents/` and `codex-coder/agents/` select the model and provider settings.
-Keep the `opus` and `sonnet` aliases in Claude Code profiles and subagents so Claude Code
-chooses the release. Pin a version there only if the alias stops selecting the intended release.
-Leave the model out of Codex's `spawn_agent` call. Claude's agents run in the
-background (`background: true`). Their caller checks their work before committing.
-
-| Claude Code | Codex | When to call |
-| --- | --- | --- |
-| `coder:helper` | `helper` | Give routine work to the cheaper model and check its evidence. |
-| `coder:writer` | `writer` | Edit product documentation and shipped skills. |
-
-After [checking the profiles](#check-the-coder-profiles), use the [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
-on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
-once per host. Agents sharing a profile can see its description. Only the agent assigned to capture a
-comparison needs the skill instructions. When delegating to a helper, name the skill, revisions and scenario
-in its brief. Have it return the PNG paths and results.
-
-When a [page the writer owns](#who-edits-product-documentation) needs a change, call the writer before commit and CI.
-Give it the audience, scope and diff. For example, “Check the new export flag against the parser. Update the
-user guide and reference, then verify the changed example. Report any mismatch.” The writer works in the same checkout.
-Leave those pages to it until it returns. The coder reviews the diff, commits and handles CI.
-
-The owner chose [Engineering Principles](#read-before-an-edit) as the only source of writing rules, because a skill of
-our own repeated and contradicted it. The plugin gives the writer its documentation law, which links the guides.
-Reopen this if the writer stops receiving that law. Run `python3 tests/test_coder_profiles.py` from the source
-checkout to verify the rendered roles.
-
-### Who edits product documentation
-
-Install `writer-guard@kvokka-harness-plugins` in both coder profiles using the [plugin setup](#manual-steps-once-per-machine).
-The hook needs `python3`. A project opts in by placing an empty `.writer-guard` file at its Git root. Commit
-the file to opt in across checkouts. Without it the hook does nothing.
-
-The hook reserves the root `README.md`, `docs/index.md`, `docs/SUMMARY.md`, `docs/{tutorials,how-to,reference,concepts}/*.md`
-and `skills/<name>/SKILL.md` for the writer. The coder handles everything else, including deeper paths, YAML,
-`book.toml` and `engineering/`. The hook checks direct `Edit`, `Write` and `apply_patch` calls only. Shell
-commands and generators can write files without those calls. Use the edit tools and review the complete diff.
+- **Models and subagents:** keep the `opus` alias, so Claude Code chooses the release. Pin a version only if the alias
+  stops selecting the intended one. By the owner's choice the profiles define no subagents of their own: a session uses
+  those of its harness. Leave the model out of Codex's `spawn_agent` call.
+- **Captures:** after [checking the profiles](#check-the-coder-profiles), use the
+  [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
+  on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
+  once per host.
 
 ### Read before an edit
 
@@ -196,6 +160,7 @@ selects `interactive`. Native subagents inherit the preset. Only the main client
 
 The owner chose Engineering Principles to check direct edits because its hooks can also credit rules
 delivered at session start. Revisit this choice if the hooks cannot verify delivery for a required file.
+It is also the only source of writing rules, because a skill of our own repeated and contradicted it.
 
 ## The owner's language
 
@@ -244,13 +209,6 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
    claude plugin install --scope user project-video@kvokka-harness-plugins
    ```
 
-   Only the coder profile needs `writer-guard`. Install it once, then disable it at user scope.
-
-   ```sh
-   claude plugin install --scope user writer-guard@kvokka-harness-plugins
-   claude plugin disable --scope user writer-guard@kvokka-harness-plugins
-   ```
-
 4. **The plugins of `codex-coder`** have a separate installation. Use its own home for every command,
    including the marketplace refresh. Install each missing plugin enabled in its `config.toml`.
 
@@ -280,23 +238,20 @@ and [Codex catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.
 An enabled entry needs a published plugin. After publication, refresh, install and check again.
 
 Check both Claude profiles. Expect `engineering-principles` and `session-hold` enabled in each,
-`before-after` and `writer-guard` only with T3's settings. Check the inline agents `coder:helper` and
-`coder:writer` and the capture skill in the component inventories.
+`before-after` only with T3's settings, and the capture skill in its inventory.
 
 ```sh
 (
   claude plugin list --json
-  set -- --settings "$HOME/.t3/claude-coder/settings.json" --plugin-dir "$HOME/.t3/claude-coder/plugin"
+  set -- --settings "$HOME/.t3/claude-coder/settings.json"
   claude "$@" plugin list --json
   claude "$@" plugin details engineering-principles
-  claude "$@" plugin details coder
   claude "$@" plugin details before-after
 )
 ```
 
-Check Codex's model-visible roles and skills in a private terminal. Look for `helper` and `writer`
-in the agent tool and `before-after:before-after` in the skills. In the interactive
-session open `/hooks` and verify that `engineering-principles` and `writer-guard` are enabled and trusted.
+Check Codex's model-visible skills in a private terminal. Look for `before-after:before-after`. In the interactive
+session open `/hooks` and verify that `engineering-principles` is enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.
 

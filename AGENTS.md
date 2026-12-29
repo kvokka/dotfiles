@@ -97,7 +97,6 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - Treat [`claude-coder` and `codex-coder`](home/dot-t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
 - Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `home/dot-config/mise/config.devcontainer.toml.tera`.
 - `home/dot-t3/claude-coder/settings.json` is strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- Edit the shared `writer` and `helper` instructions in `home/dot-config/mise/parts/`. See [subagents](home/dot-t3/README.md#subagents) for provider settings.
 - Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
 - The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `kvokka/t3-workflows`: T3 runs the clone `~/.t3/workflows`, changes are made in `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
 
