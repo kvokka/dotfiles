@@ -21,7 +21,7 @@ pipx = '1.22'
 "pipx:hf" = "2.8"
 
 rumdl = '0.4'
-vale = '3.32'
+vale = '3.33'
 lychee = '0.24'
 "github:rust-lang/mdBook" = '0.5' # the GitHub backend also has a Linux ARM64 build
 
@@ -29,7 +29,7 @@ bat = '0.27'
 delta = '0.25'   # git pager, wired in ~/.config/git/config for interactive mode
 hunk = '0.26'
 gdu = '6'        # ncdu has no release binaries at all
-fzf = '0.76'
+fzf = '0.77'
 fd = '10.5'
 jq = '1.8'
 yq = '4.55'
@@ -37,14 +37,14 @@ ripgrep = '16.0'
 direnv = '2.38'
 zoxide = '0.11'
 gh = '2.108'
-fnox = '1.54'
+fnox = '1.55'
 
 oras = '1.5'
 
 sops = '3.13'
 age = '1.4'
 
-oh-my-posh = '33.4.4'
+oh-my-posh = '33.6.1'
 
 neovim = '0.13'
 
