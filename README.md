@@ -72,7 +72,10 @@ to `~/.config/mise` like any other folder.
 - `home/dot-config/git/hooks` is the `core.hooksPath` of Git. It starts hk through mise, also in a repository without an
   `hk.pkl`, which hk alone would leave unchecked.
 
-So a project declares only what the global set lacks: the hook in its `hk.pkl` and the tool in its `mise.toml`.
+The global set is an extra of this machine. No project depends on it. A project declares hk and every program that its own
+hooks call in its `mise.toml`, even if `hooks.toml` has them too: the owner's rule is that a dependency is explicit. Its
+`hk.pkl` holds its own hooks alone, so the global ones keep one copy. On a machine without the dotfiles they first run in
+CI, Gitleaks among them.
 
 ```pkl
 amends "hk:/Config.pkl"
