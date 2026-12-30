@@ -207,6 +207,9 @@ class Records:
         try:
             text = Path(target).read_text()
             old, new = leaves(read(text)), leaves(read(patched(text, lines)))
+        except FileNotFoundError:
+            # A merge diff has no "missing" line. A dangling link is still an edit.
+            return not os.path.lexists(target)
         except ValueError:  # another format, or a file that is broken
             return False
         lost = {(key, digest(value.encode())) for key, value in old.items() if new.get(key) != value}
