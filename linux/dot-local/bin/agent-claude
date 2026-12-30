@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$HOME/.config/docker-compose/local-dev/agent-env" session claude --mcp-config="$HOME/.config/docker-compose/local-dev/fnox-mcp.json" "$@"

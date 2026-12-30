@@ -19,10 +19,8 @@ itself. This file describes the server, the coder profiles and the manual steps.
 ## The server
 
 - **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
-  `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773,
-  and a client pairs with `t3 pair`. `fnox exec` gives the server and every agent it starts the secrets of the fnox
-  profile, so a new secret reaches them after `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
-  which stops the agent turns under way.
+  `t3 serve --port 3773 --lan` after `agent-fnox` is ready. Compose publishes 3773. Pair a client with
+  `t3 pair`. A change of the T3 binary restarts the server and stops running turns.
 - **Its name** is the container's hostname, which compose sets from `DEV_ENV`
   (`~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "Several environments").
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
@@ -31,13 +29,65 @@ itself. This file describes the server, the coder profiles and the manual steps.
 
 ### Agent credentials
 
-The owner chose to keep automatic secret loading in personal shells and to share one local credential proxy
-among agents in the container. Interactive and coder agents need the same services. The goal is to keep
-the keys out of session output. Revisit sharing if agents need different permissions.
+In the container, use `claude` or `codex` in personal zsh and `agent-claude` or `agent-codex`
+from other shells. T3 uses the same launchers. Running a vendor binary directly from a personal
+shell skips the proxy and the session sandbox.
 
-The proxy is still a proposal. The Linux server above passes real values to its children. Before switching,
-keep agent shells from loading the secrets again and keep the decryption key out of reach of native tools
-as well as shell commands. A proxy alone cannot enforce either restriction.
+The mise daemon `agent-fnox` starts one `fnox proxy run --reload` with the installed config and
+the `agent` profile in a clean environment. Mise builds `fnox-agent` from the pinned revision for
+native reload. Switch to the regular binary once its release passes the proxy tests.
+The child starts `mcp-proxy` on loopback with the proxy's own `fnox-agent mcp` relay.
+Only `get_secret` is available. Never run a standalone fnox MCP server for these clients.
+It could return real values.
+
+`agent-env` saves the child environment once in a private file under `~/.local/state/agent-fnox`.
+It holds the initial placeholders, CA path and proxy settings, including a local password.
+Keep it and the proxy URL out of logs. T3 and each client start with that environment
+and selected terminal and session variables. If the daemon itself restarts, start new
+sessions and restart T3 after its workflows finish. A config reload keeps the same proxy.
+
+Use `--env exec` when adding an age secret to the installed fnox config in the default or `agent` profile.
+A project can override the global default. Add a row to the
+`[proxy].rules` array for each allowed route. For another key on an existing service, reuse the route
+with the new name. For a new API, set the exact host, authentication field, methods and paths, for example
+
+```toml
+{ secret = "FRUIT", domain = "api.example.org", header = "X-Key", methods = ["GET"], paths = ["/prices/**"] },
+```
+
+The default field is Authorization (including Basic). Use `query` for a query parameter.
+An omitted method or path list allows all on that host. A secret without a rule stays out of
+the proxy environment and MCP. Atuin, tokscale, T3 identity and workflow signing
+run outside the agents. Project fnox files cannot add a grant.
+
+On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
+the updated key and permissions. A request already sent can finish. A client must honor the HTTPS
+proxy and trust its CA. Changing a remote vault without editing the file does not trigger reload.
+
+fnox resolves a rotated key on first use. During that lookup another request can get a local 403
+saying the secret is not set yet. The owner accepts a brief refusal to avoid using the old key.
+Retry a safe read after the first lookup completes. Revisit this if refusals persist or interrupt workflows.
+
+**New names.** The owner chose explicit lookup because an automatic refresh before every
+command has no known consumer. Revisit this if an unattended tool needs a new variable mid-run.
+List names with `fnox -c "$HOME/.config/fnox/config.toml" -P agent list` and ask the fnox MCP tool
+`get_secret` for the name. Pass its placeholder to the command that needs it. The initial
+environment stays the same for all sessions using this proxy, even new ones.
+Landlock ties read access to the config file itself. After an editor replaces the file,
+an existing session can still use `get_secret` by name. To list the new names, use a
+personal terminal or a new session. The rest of the fnox folder stays closed because
+it can also hold the age identity.
+
+**Check revocations.** Remove the rules for a withdrawn key. An old variable can remain visible,
+but fnox stops substituting the value. A server may receive the literal placeholder.
+An invalid edit leaves the last working rules in force. Check `pitchfork logs agent-fnox` for
+a warning, correct the installed config and verify the route again.
+
+The owner uses interactive Claude and Codex to operate T3. Their `agent-interactive` profile
+opens the local CLI's runtime files, signing key and database. The CLI can change the
+workflow store and reveal T3's own secrets, including webhook URLs. The owner accepts this
+to retain the full CLI. Revisit the grants if T3 changes local authentication. Coder sessions
+execute workflow steps and have no such grants. See [what a command may touch](../../macos/dot-config/docker-compose/local-dev/README.md#what-a-command-may-touch).
 
 ## The workflows
 
@@ -113,13 +163,12 @@ work alone; the workflows run on them.
   the session (`worktree.baseRef`). Claude removes one left unchanged; one with work stays until someone removes it.
   Do not copy `target` there: it is a link of mbx, and the subagent would build into the session's `target`. Codex
   makes no worktrees for its subagents.
-- **Shell commands of both run under nono** (`NONO_PROFILE` in the `env` of `claude-coder/settings.json` and in the
-  `environment` of `codex-coder`): what is open to them, how to enable it for another instance and the owner's reasons
+- **Shell commands of both run under nono** (`NONO_PROFILE` in the `environment` of both instances): what is open to them, how to enable it for another instance and the owner's reasons
   are in `~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "What a command may touch".
   A `SessionStart` hook of each profile tells the session what a refusal means. Workflow steps outside nono reuse
   dependencies cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
   bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files. Codex
-  excludes registry tokens and Rust home paths from the snapshot it loads inside the sandbox.
+  skips shell snapshots. Its commands load the project environment through mise inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
   - By the owner's choice no client has instructions for all projects (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
@@ -278,7 +327,7 @@ needs installation even if the trust wrapper starts successfully.
 
 ## Codex plugin hooks
 
-Both Codex providers use `~/.local/bin/codex-trusted`. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
+Both Codex providers run `codex-trusted` inside the Linux session sandbox. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
 for verification and recovery. Each provider uses the policy from its own Codex home.
 
 Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish

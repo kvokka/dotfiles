@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
@@ -48,11 +47,12 @@ class CoderProfile(unittest.TestCase):
         self.assertTrue(os.access(self.home / ".local/bin/codex-trusted", os.X_OK))
 
     def test_codex_command_forwards_the_home_and_arguments(self):
-        wrapper = self.home / ".local/bin/codex-trusted"
+        wrapper = self.home / ".local/bin" / ("agent-codex" if sys.platform == "linux" else "codex-trusted")
         wrapper.parent.mkdir(parents=True)
         wrapper.write_text('#!/bin/sh\nprintf "%s\\n" "$CODEX_HOME" "$@"\n')
         wrapper.chmod(0o700)
-        commands = REPOSITORY / "home/dot-config/zshrc.d/500-commands.zsh"
+        commands = REPOSITORY / ("linux/dot-config/zshrc.d/510-agents.zsh" if sys.platform == "linux"
+                                 else "home/dot-config/zshrc.d/500-commands.zsh")
         output = subprocess.check_output(
             ["zsh", "-fc", 'mise_active() { return 0; }; source "$1"; CODEX_HOME="$HOME/custom" codex exec "two words"',
              "test", commands], cwd=self.home, env={"HOME": str(self.home), "PATH": "/usr/bin:/bin"},
@@ -213,7 +213,7 @@ enabled = false
         key = f"{home}/.t3/codex-coder/config.toml:session_start:0:0"
         self.assertEqual(
             hooks["state"][key],
-            {"trusted_hash": "sha256:6cc5d46a2c29da159c2719e45dfb387fe6c07a68ed00550608e1aadacb7d4e55"},
+            {"trusted_hash": "sha256:f7d49ea009934f508d09465398955c0fc1c197e4db2573da8f7ba45234e8f4ed"},
         )
 
     def test_nothing_that_runs_here_lies_in_a_working_copy(self):
@@ -232,9 +232,18 @@ enabled = false
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
         launch = daemons["t3"]["run"].replace("{{ env.HOME }}", str(self.home)).splitlines()
-        self.assertIn(f"export CLAUDE_CODE_SHELL_PREFIX={self.home}/.config/docker-compose/local-dev/cg-cmd", launch)
-        self.assertIn(f"export ZDOTDIR={self.home}/.t3/zsh", launch)
-        self.assertIn(f"export SESSION_HOLD_DIR={self.home}/.local/state/disk-guard/sessions", launch)
+        self.assertEqual(daemons["t3"]["depends"], ["agent-fnox"])
+        daemon = daemons["agent-fnox"]
+        port = daemon["ready_port"]
+        self.assertIn(f"--host 127.0.0.1 --port {port}", daemon["run"])
+        endpoint = f"http://127.0.0.1:{port}/mcp"
+        if sys.platform == "linux":
+            mcp = json.loads(self.dotfiles.deploy(".config/docker-compose/local-dev/fnox-mcp.json"))
+            self.assertEqual(mcp["mcpServers"]["fnox"], {"type": "http", "url": endpoint})
+            self.assertEqual(json.loads(self.claude(CLAUDE[0]))["permissions"]["allow"], ["mcp__fnox__get_secret"])
+            environment = {e["name"]: e["value"] for e in instances["claude-coder"]["environment"]}
+            self.assertEqual(environment["NONO_PROFILE"], "agent-cmd")
+        self.assertIn("agent-env server t3 serve", "\n".join(launch))
 
         # A new volume: T3 gets its saved identity before the server could make one.
         restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")
@@ -252,13 +261,16 @@ enabled = false
         self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
         self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
         for name in ("codex", "codex-coder"):
-            self.assertEqual(instances[name]["config"]["binaryPath"], "~/.local/bin/codex-trusted")
-        # A Codex snapshot can restore the environment after nono filters it.
-        profile = (REPOSITORY / "linux/dot-config/nono/profiles/agent-cmd.json").read_text()
-        profile = json.loads(re.sub(r"(?m)^\s*//.*$", "", profile))
-        codex = self.codex(instance["config"]["homePath"].removeprefix("~/"))
-        dropped = set(profile["environment"]["deny_vars"])
-        self.assertLessEqual(dropped | {"CARGO_HOME", "RUSTUP_HOME"}, set(codex["shell_environment_policy"]["exclude"]))
+            binary = "agent-codex" if sys.platform == "linux" else "codex-trusted"
+            self.assertEqual(instances[name]["config"]["binaryPath"], f"~/.local/bin/{binary}")
+        if sys.platform == "linux":
+            for name in ("claudeAgent", "claude-coder"):
+                self.assertEqual(instances[name]["config"]["binaryPath"], "~/.local/bin/agent-claude")
+        for home in CODEX:
+            profile = self.codex(home)
+            self.assertFalse(profile["features"]["shell_snapshot"])
+            if sys.platform == "linux":
+                self.assertEqual(profile["mcp_servers"]["fnox"], {"url": endpoint})
 
 
 if __name__ == "__main__":

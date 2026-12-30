@@ -145,6 +145,6 @@
     path = ~/.config/git/config-dotfiles
 
 [credential "https://github.com"]
-    helper = !gh auth git-credential
+    helper = !{% if https %}github-cli{% else %}gh{% endif %} auth git-credential
 [credential "https://gist.github.com"]
-    helper = !gh auth git-credential
+    helper = !{% if https %}github-cli{% else %}gh{% endif %} auth git-credential

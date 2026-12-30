@@ -28,6 +28,7 @@ class CgCmd(unittest.TestCase):
         profiles.mkdir(parents=True)
         self.profile = profiles / PROFILE.name
         shutil.copyfile(PROFILE, self.profile)
+        shutil.copyfile(PROFILE.with_name("agent-base.json"), profiles / "agent-base.json")
         self.project = self.home / "proj/work/sample"
         self.project.mkdir(parents=True)
         (self.home / ".ssh").mkdir()
@@ -108,20 +109,21 @@ class CgCmd(unittest.TestCase):
                 # The working folder of a command opens nothing by itself.
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 
-    def test_secret_variables_are_dropped(self):
+    def test_placeholders_survive_while_cargo_and_ssh_stay_private(self):
         shown = ("echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none} "
                  "${CARGO_REGISTRY_TOKEN-none} ${CARGO_REGISTRIES_SAMPLE_TOKEN-none}")
         for name, script in self.scripts.items():
             with self.subTest(name):
-                result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t",
+                result = self.run_in(script, shown, SAMPLE_API_KEY="fnox_proxy_synthetic", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t",
                                      CARGO_REGISTRY_TOKEN="sample", CARGO_REGISTRIES_SAMPLE_TOKEN="sample")
-                self.assertEqual(result.stdout, "none none t none none\n")
+                self.assertEqual(result.stdout, "fnox_proxy_synthetic none t none none\n")
 
     def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
         # Stand in for the read-only volume and make the mise binary visible from the synthetic home.
         shared = self.home / ".local/share/mise/installs"
-        profile = self.profile.read_text().replace("/opt/mise-shared", str(shared))
-        self.profile.write_text(profile.replace('"read_file": [', f'"read_file": ["{shutil.which("mise")}",'))
+        base = self.profile.with_name("agent-base.json")
+        profile = base.read_text().replace("/opt/mise-shared", str(shared))
+        base.write_text(profile.replace('"read_file": [', f'"read_file": ["{shutil.which("mise")}",'))
         self.env.update(MISE_OFFLINE="1", MISE_CEILING_PATHS=str(self.home), MISE_TRUSTED_CONFIG_PATHS=str(self.project))
         with (self.project / "mise.toml").open("w") as config:
             config.write("[tools]\n")

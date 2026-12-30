@@ -1,0 +1,62 @@
+#!/usr/bin/python3 -I
+"""Share one fnox startup environment with T3 and standalone clients."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path.home()
+LOCAL = HOME / ".config/docker-compose/local-dev"
+STATE = HOME / ".local/state/agent-fnox/environment.json"
+KEEP = """
+HOME PATH USER LOGNAME SHELL TERM COLORTERM LANG LC_ALL TZ EDITOR VISUAL DISPLAY
+HOST_PORT_PREFIX HYPERFRAMES_BROWSER_PATH CODEX_HOME NONO_PROFILE
+T3CODE_THREAD_ID T3CODE_PROJECT_ID T3CODE_SERVER_BROWSER_SANDBOX
+MY_CLI_LLM_PROXY_HOST MY_CLI_LLM_PROXY_URL AICOMMIT_CONFIG_PATH
+""".split()
+
+
+def launch(mode, *args):
+    if mode == "mcp":
+        # The daemon starts fnox with env -i. Publish only after proxy run
+        # has stripped the age identity and selected the MCP relay.
+        if os.environ.get("FNOX_PROXY_MCP") != "1" or {"FNOX_AGE_KEY", "FNOX_AGE_KEY_FILE"} & os.environ.keys():
+            sys.exit("agent-env: fnox MCP requires proxy run")
+        STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=STATE.parent, mode="w", delete=False) as out:
+            json.dump({k: v for k, v in os.environ.items() if k not in KEEP}, out)
+        os.replace(out.name, STATE)
+        os.execvp(args[0], args)
+
+    env = {k: os.environ[k] for k in KEEP if k in os.environ}
+    try:
+        env.update(json.loads(STATE.read_text()))
+        if not Path(env["SSL_CERT_FILE"]).is_file():
+            sys.exit("agent-env: fnox proxy stopped. Check pitchfork logs agent-fnox.")
+    except (KeyError, ValueError, OSError):
+        sys.exit("agent-env: no proxy environment. Check pitchfork logs agent-fnox.")
+    env.update(ZDOTDIR=str(HOME / ".t3/zsh"), CLAUDE_CODE_SHELL_PREFIX=str(LOCAL / "cg-cmd"),
+               SESSION_HOLD_DIR=str(HOME / ".local/state/disk-guard/sessions"),
+               NONO_NO_UPDATE_CHECK="1", DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
+               CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
+    if mode == "session":
+        for name in (".claude", ".codex", ".t3/codex-coder", ".cache", ".local/state/mise",
+                     ".local/state/engineering-principles", ".local/state/kvokka-harness-plugins"):
+            (HOME / name).mkdir(parents=True, exist_ok=True)
+        subprocess.run([LOCAL / "cg-cmd", "--prepare", "session"],
+                       env={"HOME": str(HOME), "PATH": "/usr/bin:/bin"}, check=True, timeout=5)
+        env["AGENT_SESSION"] = "1"
+        profile = "agent-session" if env.get("NONO_PROFILE") else "agent-interactive"
+        args = ("nono", "wrap", "-s", "-p", profile, "--", *args)
+    elif mode == "server":
+        env["AGENT_SERVER"] = "1"
+    else:
+        sys.exit("agent-env: expected mcp, server or session")
+    os.execvpe(args[0], args, env)
+
+
+if __name__ == "__main__":
+    launch(*sys.argv[1:])

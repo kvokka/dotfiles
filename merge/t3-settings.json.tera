@@ -41,18 +41,24 @@
   "defaultThreadEnvMode": "worktree",
   "addProjectBaseDirectory": "~/proj/work",
   "providerInstances": {
-    "codex": {"driver": "codex", "config": {"binaryPath": "~/.local/bin/codex-trusted"}},
+{% if os() == "linux" %}
+    "claudeAgent": {"driver": "claudeAgent", "config": {"binaryPath": "~/.local/bin/agent-claude"}},
+{% endif %}
+    "codex": {"driver": "codex", "config": {"binaryPath": "~/.local/bin/{% if os() == "linux" %}agent-codex{% else %}codex-trusted{% endif %}"}},
     "claude-coder": {
       "driver": "claudeAgent",
       "displayName": "Claude coder",
       "usageAccess": "allowed",
-      "config": {"launchArgs": "--settings ~/.t3/claude-coder/settings.json"}
+{% if os() == "linux" %}
+      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd", "sensitive": false}],
+{% endif %}
+      "config": { {% if os() == "linux" %}"binaryPath": "~/.local/bin/agent-claude", {% endif %}"launchArgs": "--settings ~/.t3/claude-coder/settings.json"}
     },
     "codex-coder": {
       "driver": "codex",
       "displayName": "Codex coder",
       "usageAccess": "allowed",
-      "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/codex-trusted"},
+      "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/{% if os() == "linux" %}agent-codex{% else %}codex-trusted{% endif %}"},
       "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd", "sensitive": false}]
     }
   },
