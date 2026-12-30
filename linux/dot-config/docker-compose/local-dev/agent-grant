@@ -1,0 +1,21 @@
+#!/bin/bash
+# socat calls this fixed program outside nono. Never run the client's command here.
+set -eu
+local_dev=$HOME/.config/docker-compose/local-dev
+IFS= read -rt 5 mode
+case $mode in
+  command)
+    export FNOX_DAEMON=off FNOX_NON_INTERACTIVE=1 FNOX_AGE_KEY_FILE="$HOME/.secrets/ssh/kvokka-agent"
+    # Only the installed file. The project cannot supply a provider or redirect a credential.
+    # fnox diagnostics can quote the input. Report failure to the client without that input.
+    if fnox --config "$HOME/.config/fnox/config.toml" -P agent proxy run -- "$local_dev/agent-service" offer 2>/dev/null; then
+      exit 0
+    else
+      status=$?
+      echo "agent-grant: fnox proxy run exited $status. Check the installed agent profile and proxy rules." >&2
+      exit "$status"
+    fi
+    ;;
+  workflow) exec "$local_dev/agent-service" workflow ;;
+  *) exit 1 ;;
+esac

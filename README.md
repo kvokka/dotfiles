@@ -118,8 +118,9 @@ The dotfiles install [codex-trusted](home/dot-local/bin/codex-trusted) at
 serves standalone Codex and other clients. It works without T3 or a plugin
 marketplace checkout. Revisit it when Codex supports equivalent trust rules.
 
-Interactive zsh routes `codex` and `cod` through the launcher. In other shells,
-run `~/.local/bin/codex-trusted` with your usual Codex arguments. It needs Python
+Interactive zsh routes `codex` and `cod` through the launcher. In other shells, use
+[`agent-codex` in the container](home/dot-t3/README.md#agent-credentials) or `codex-trusted` on macOS.
+The launcher needs Python
 3.11 or newer on Unix, the native `codex` on PATH or in `CODEX_TRUSTED_REAL`, and
 GitHub CLI with read access to the pinned repositories.
 

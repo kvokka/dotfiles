@@ -1,0 +1,13 @@
+// The harness, its native tools, hooks and descendants. No fnox key, proxy state or T3 secrets.
+{
+  "meta": { "name": "agent-session", "version": "1.0.0" },
+  "extends": "agent-base",
+  "filesystem": {
+    "allow": [
+      "$HOME/.claude", "$HOME/.codex", "$HOME/.t3/codex-coder",
+      "$HOME/.local/state/disk-guard/sessions", "/sys/fs/cgroup/cmd"
+    ],
+    "read": ["$HOME/.local/state/disk-guard/killed"],
+    "allow_file": ["$HOME/.claude.json", "$HOME/.local/state/nono-denials/commands"]
+  }
+}

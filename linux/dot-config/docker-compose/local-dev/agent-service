@@ -1,0 +1,73 @@
+#!/usr/bin/python3 -I
+"""Start a fixed fnox child per caller. Only fnox handles HTTPS."""
+
+import hmac
+import json
+import os
+import secrets
+import select
+import socket
+import struct
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-fnox"
+WORKFLOWS = STATE / "workflows"
+
+
+def listen():
+    os.umask(0o077)
+    public = STATE / "public"
+    public.mkdir(parents=True, exist_ok=True)
+    os.chdir(public)
+    token = WORKFLOWS.with_suffix(".new")
+    token.write_text(secrets.token_hex(32))
+    token.replace(WORKFLOWS)
+    launch = HOME / ".config/docker-compose/local-dev/agent-grant"
+    os.execvp("socat", ["socat", "UNIX-LISTEN:launch,fork,unlink-early,mode=0600", f"EXEC:{launch},nofork"])
+
+
+def offer():
+    # Follow the caller through exec, independently of inherited descriptors, shell jobs or stdin.
+    peer = socket.socket(fileno=0)
+    pid, _, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    with os.fdopen(os.pidfd_open(pid), "rb", buffering=0) as lifetime:
+        doc = tomllib.loads((HOME / ".config/fnox/config.toml").read_text())
+        values = doc.get("secrets", {}) | doc.get("profiles", {}).get("agent", {}).get("secrets", {})
+        # fnox generates placeholders for rules. Unbound keys also get masks, never their values.
+        masks = {name: "fnox_proxy_" + secrets.token_hex(12)
+                 for name, secret in values.items() if isinstance(secret, dict) and "value" in secret}
+        masks.update((k, v) for k, v in os.environ.items() if v.startswith("fnox_proxy_"))
+        print(json.dumps([os.environ["HTTPS_PROXY"], os.environ["SSL_CERT_FILE"], masks]), flush=True)
+        select.select([lifetime], [], [])
+
+
+def workflow():
+    # The CLI needs T3's signing key even to list runs. The interactive sandbox alone can read this capability.
+    peer = socket.socket(fileno=0)
+    peer.settimeout(5)
+    token, args = json.loads(peer.makefile("rb").readline(131072))
+    if not hmac.compare_digest(token, WORKFLOWS.read_text()):
+        sys.exit(1)
+    if not isinstance(args, list) or not args or not all(isinstance(arg, str) for arg in args):
+        sys.exit(1)
+    if (args[0] not in {"list", "start", "show", "resume", "cancel", "questions", "signal", "withdraw"}
+            and args[:2] != ["store", "list"]) or any(arg.startswith("--base-dir") for arg in args):
+        sys.exit(1)
+    result = subprocess.run(["t3", "workflow", *args], cwd=HOME, stdin=subprocess.DEVNULL,
+                            capture_output=True, text=True, timeout=15)
+    print(json.dumps([result.returncode, result.stdout, result.stderr]), flush=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["offer"]:
+        offer()
+    elif sys.argv[1:] == ["workflow"]:
+        workflow()
+    elif len(sys.argv) == 1:
+        listen()
+    else:
+        sys.exit(1)
