@@ -56,6 +56,17 @@ GITHUB_TOKEN = {provider="plain", value="project-git"}
 EXPLICIT_PROJECT = {provider="plain", value="project", env=true}
 """)
 
+    def test_agent_hub_access_is_limited_to_runner_bootstrap(self):
+        routes = [r for r in self.settings["proxy"]["rules"] if r["secret"] == "HF_TOKEN"]
+        spaces = [f"/api/spaces/Oleg4803/umum-runner-{i}" for i in range(1, 5)]
+        publishers = [f"{path}/settings/trusted-publishers" for path in spaces]
+        self.assertEqual(routes, [
+            {"secret": "HF_TOKEN", "domain": "huggingface.co", "methods": ["GET"],
+             "paths": ["/api/whoami-v2", *spaces, *publishers]},
+            {"secret": "HF_TOKEN", "domain": "huggingface.co", "methods": ["POST"],
+             "paths": ["/api/repos/create", *publishers]},
+        ])
+
     def fake(self, name, script):
         path = self.bin / name
         path.write_text("#!/bin/sh\nset -eu\n" + script)
