@@ -21,7 +21,7 @@ bootstrapped=/var/lib/dotfiles-bootstrapped
 # `cmd` and moves its processes there, and a daemon back into `main`; the
 # shared limit is root's. The tree is writable only with `writable-cgroups` of
 # the compose file, which the console alone has.
-if grep -q '^cgroup /sys/fs/cgroup cgroup2 rw' /proc/mounts; then
+if grep -Eq '^[^ ]+ /sys/fs/cgroup cgroup2 ([^ ,]+,)*rw(,| )' /proc/mounts; then
   sudo sh -ec '
     cd /sys/fs/cgroup
     mkdir main cmd

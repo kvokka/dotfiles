@@ -18,14 +18,16 @@ class Entrypoint(unittest.TestCase):
         (config / "config.toml").touch()
         self.program("mise", 'cat "$HOME/.config/mise/config.toml" && echo "$*" >> "$HOME/calls"\nexit "${MISE_FAILS:-0}"\n')
         self.program("curl", 'echo \'mkdir -p "$HOME/.local/bin" && cp "$HOME/bin/mise" "$HOME/.local/bin/mise"\'\n')
-        # The marker and the cgroups are those of the machine that runs the test: neither is touched.
         self.marker = self.home / "bootstrapped"
-        self.program("sudo", '[ "$1" != touch ] || exec "$@"\n')
+        self.mounts = self.home / "mounts"
+        self.mounts.touch()
+        self.program("sudo", 'case "$1" in touch) exec "$@" ;; sh) echo "$*" >> "$HOME/setup" ;; *) exit 1 ;; esac\n')
         self.program("zsh", "")
         text = ENTRYPOINT.read_text()
         self.assertIn("bootstrapped=/var/lib/dotfiles-bootstrapped\n", text)
         self.script = self.home / "entrypoint.sh"
-        self.script.write_text(text.replace("=/var/lib/dotfiles-bootstrapped\n", f"={self.marker}\n"))
+        self.script.write_text(text.replace("=/var/lib/dotfiles-bootstrapped\n", f"={self.marker}\n")
+                               .replace("/proc/mounts", str(self.mounts)))
 
     def program(self, name, text):
         file = self.home / "bin" / name
@@ -59,6 +61,17 @@ class Entrypoint(unittest.TestCase):
 
     def test_the_other_services_do_not_bootstrap(self):
         self.assertEqual(self.start(DOTFILES_BOOTSTRAP_CONTAINER=""), [])
+
+    def test_writable_cgroup2_mount_starts_setup_whatever_its_source(self):
+        setup = self.home / "setup"
+        self.mounts.write_text("none /sys/fs/cgroup cgroup2 ro,nosuid 0 0\nnone /other cgroup2 rw 0 0\n")
+        self.start()
+        self.assertFalse(setup.exists())
+        for count, source in enumerate(("none", "cgroup"), 1):
+            self.mounts.write_text(f"{source} /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate 0 0\n")
+            self.start()
+            self.assertTrue(setup.exists(), source)
+            self.assertEqual(setup.read_text().count("mkdir main cmd"), count)
 
 
 if __name__ == "__main__":

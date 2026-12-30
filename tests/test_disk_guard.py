@@ -3,6 +3,7 @@
 import errno
 import importlib.machinery
 import importlib.util
+import mmap
 import os
 import socket
 import subprocess
@@ -103,6 +104,10 @@ class DiskGuard(unittest.TestCase):
         self.start(sys.executable, "-c", idle, str(self.tmp / "in name/sub"))
         opened = (self.tmp / "open/sub/file").open()
         self.addCleanup(opened.close)
+        mapped = self.tree("mapped") / "sub/file"
+        with mapped.open("rb") as file:
+            self.addCleanup(mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ, trackfd=False).close)
+        kept.append(mapped)
         listening = socket.socket(socket.AF_UNIX)
         self.addCleanup(listening.close)
         kept.append(self.tree("socket") / "s")
@@ -117,6 +122,20 @@ class DiskGuard(unittest.TestCase):
         for name in ("partly", "cwd", "open", "argument", "in name", "socket"):
             self.assertTrue((self.tmp / name / "sub/file").exists(), name)
         self.assertTrue((outside / "kept").exists())
+
+    def test_listing_links_does_not_keep_a_tree_but_reading_the_model_does(self):
+        cache, model, changed = (self.tree(f"agents/{FIRST}/{name}") for name in ("cache", "model", "changed"))
+        soon = time.time() + 7200
+        for tree in (cache, model, changed):
+            link = tree / "link"
+            link.symlink_to("sub/file")
+            os.utime(link, (soon, soon if tree == changed else link.lstat().st_mtime), follow_symlinks=False)
+        data = model / "sub/file"
+        os.utime(data, (soon, data.stat().st_mtime))
+        self.clean(25)
+        self.assertFalse(cache.exists())
+        self.assertTrue((model / "link").is_file())
+        self.assertTrue((changed / "link").is_file())
 
     def test_a_folder_taken_up_during_the_cleaning_stays(self):
         first, written, entered = self.tree("a first"), self.tree("b written"), self.tree("c entered")
@@ -339,9 +358,14 @@ class DiskGuard(unittest.TestCase):
                 self.guard.PRUNED.touch()
                 self.tick(guard, 50)
                 self.assertEqual(clean.call_args.args, (24 * 3600,))
-                clock += 7 * 3600  # a quiet hour: no cgroup came or went
+                self.guard.CGROUP = self.root / "no-cgroups"
+                clock += 6 * 3600 - 1
+                self.tick(guard, 50)
+                self.assertEqual(clean.call_count, 1)
+                clock += 1
                 self.tick(guard, 50)
                 self.assertEqual(clean.call_count, 2)
+                self.assertEqual(clean.call_args.args, (24 * 3600,))
                 clock += 3600
                 self.tick(guard, 79.9)
                 self.assertEqual(clean.call_count, 2)
