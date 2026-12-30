@@ -22,7 +22,7 @@ from dotfiles import Dotfiles, REPOSITORY
 
 LOCAL = ".config/docker-compose/local-dev"
 # fnox only substitutes on port 443. Use a separate loopback address per test.
-HOST = f"127.20.{secrets.randbelow(254)+1}.{secrets.randbelow(254)+1}"
+HOST = os.environ.get("AGENT_TEST_ORIGIN", f"127.20.{secrets.randbelow(254)+1}.{secrets.randbelow(254)+1}")
 
 
 class Origin(http.server.BaseHTTPRequestHandler):
@@ -189,6 +189,7 @@ for path in (".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/
     sys.exit("native read succeeded")
 assert "FNOX_AGE_KEY_FILE" not in os.environ and "__MISE_ZSH_ACTIVATE_ENV" not in os.environ
 assert os.environ["OTHER"].startswith("fnox_proxy_")
+assert os.environ["MISE_DATA_DIR"] == str(home / ".cache/agent-mise")
 assert os.environ["SESSION_HOLD_DIR"].endswith("/disk-guard/sessions")
 if "--settings" in sys.argv:
     os.environ.update(json.loads(Path(sys.argv[-1]).read_text())["env"])
@@ -287,4 +288,6 @@ paths = ["/ok"]
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if "AGENT_TEST_ORIGIN" in os.environ and "--authbound" not in sys.argv:
+        os.execvp("authbind", ["authbind", sys.executable, "-B", *sys.argv, "--authbound"])
+    unittest.main(argv=[arg for arg in sys.argv if arg != "--authbound"])

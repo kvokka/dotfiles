@@ -7,9 +7,6 @@
       // Where cg-cmd knows the session, it gives the command a folder of that session in /tmp instead.
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.
       "TMPDIR": "/tmp",
-      // Agents share their own installs and shims. Docker exposes the owner's versions read-only.
-      "MISE_DATA_DIR": "$HOME/.cache/agent-mise",
-      "MISE_SHARED_INSTALL_DIRS": "/opt/mise-shared",
       // The first cargo: build needs both homes before mise activates the new Rust toolchain.
       "CARGO_HOME": "$HOME/.cargo/agent",
       "RUSTUP_HOME": "$HOME/.cache/agent-rustup",
