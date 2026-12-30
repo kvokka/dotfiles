@@ -1,11 +1,12 @@
 #!/usr/bin/python3 -I
-"""Share one fnox startup environment with T3 and standalone clients."""
+"""Prepare the T3 server and agent sessions from the fnox startup environment."""
 
 import json
 import os
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HOME = Path.home()
 CG_CMD = str(HOME / ".config/docker-compose/local-dev/cg-cmd")
@@ -45,7 +46,16 @@ def launch(mode, *args):
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
         args = (CG_CMD, "--session", *args)
-    elif mode != "server":
+    elif mode == "server":
+        # T3 uses its own CLIProxy keys. Keep GitHub on fnox and restore
+        # the original proxy routes at every client and terminal launch.
+        host = urlsplit({{ vars.proxy_host | json_encode }}).hostname
+        if not host:
+            sys.exit("agent-env: proxy_host must include the CLIProxy hostname")
+        for key in ("NO_PROXY", "no_proxy"):
+            env[key] = ",".join(filter(None, (env.get(key), host)))
+        env.pop("MY_CLI_LLM_PROXY_API_KEY", None)
+    else:
         sys.exit("agent-env: expected mcp, server or session")
     os.execvpe(args[0], args, env)
 

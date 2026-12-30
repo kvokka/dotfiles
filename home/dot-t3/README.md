@@ -48,6 +48,13 @@ Even a T3 terminal can pick up project credentials before starting a client.
 Shell commands inherit the client's environment. If the daemon itself restarts, start new
 sessions and restart T3 after its workflows finish. A config reload keeps the same proxy.
 
+The owner chose direct access to CLIProxy for the T3 server. It uses its own saved keys for
+text generation and quota checks. The agent rule for `/v1/**` excludes the management API
+that lists accounts and reads their limits. The server adds the host from `vars.proxy_host`
+to `NO_PROXY` and `no_proxy` and drops the model key placeholder. GitHub still uses fnox.
+Clients and T3 terminals load the original proxy settings on launch. Revisit the split if
+the server needs to use an agent credential on that host.
+
 Use `--env exec` when adding an age secret to the installed fnox config in the default or `agent` profile.
 A project can override the global default. Add a row to the
 `[proxy].rules` array for each allowed route. For another key on an existing service, reuse the route
