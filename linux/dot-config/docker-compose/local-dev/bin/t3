@@ -1,0 +1,8 @@
+#!/bin/sh
+if [ "$1" = workflow ]; then
+  shift
+  exec "$HOME/.config/docker-compose/local-dev/agent-env" workflow "$@"
+fi
+PATH=${PATH#*:}
+export PATH
+exec t3 "$@"

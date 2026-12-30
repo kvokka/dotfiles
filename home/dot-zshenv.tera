@@ -12,11 +12,13 @@ export VISUAL="zed --wait"
 export MY_CLI_LLM_PROXY_HOST="{{ vars.proxy_host }}"
 export MY_CLI_LLM_PROXY_URL="{{ vars.proxy_url }}"
 export AICOMMIT_CONFIG_PATH=$HOME/.config/aicommit2/config.ini
+if [[ -z $AGENT_SESSION$AGENT_SERVER ]]; then
 {% if vars.personal == "true" %}
 export FNOX_AGE_KEY_FILE=~/.secrets/ssh/id_rsa
 {%- else %}
 export FNOX_AGE_KEY_FILE=~/.secrets/ssh/kvokka-agent
 export FNOX_PROFILE=agent
 {%- endif %}
+fi
 export XDG_CONFIG_HOME="$HOME/.config"
 export WORKDIR="$HOME/proj/work"

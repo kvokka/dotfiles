@@ -1,0 +1,128 @@
+#!/usr/bin/python3 -I
+"""Give new commands the current fnox placeholders. All HTTPS stays inside fnox."""
+
+import hmac
+import json
+import os
+import re
+import secrets
+import socketserver
+import subprocess
+import sys
+import threading
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-fnox"
+CONFIG = HOME / ".config/fnox/config.toml"
+WORKFLOWS = STATE / "workflows"
+
+
+def placeholders(names):
+    # The stateless MCP protocol lets the relay handle all names in one invocation.
+    # Only a proxy child may call get_secret. A standalone MCP server would return real values.
+    if os.environ.get("FNOX_PROXY_MCP") != "1":
+        raise RuntimeError("missing fnox proxy")
+    meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "agent-env", "version": "1"}}
+    requests = [json.dumps({"jsonrpc": "2.0", "id": name, "method": "tools/call",
+                            "params": {"name": "get_secret", "arguments": {"name": name}, "_meta": meta}})
+                for name in names]
+    relay = subprocess.run(["fnox-agent", "mcp"], input="\n".join(requests) + "\n",
+                           capture_output=True, text=True, timeout=10, check=True)
+    masks = {}
+    for line in relay.stdout.splitlines():
+        message = json.loads(line)
+        # get_secret returns text only. Never pass through arbitrary text or fall back to fnox get.
+        text = message["result"]["content"][0]["text"]
+        match = re.match(r"Its placeholder is (fnox_proxy_[a-f0-9]+) ", text)
+        if not match or message["result"].get("isError"):
+            raise ValueError("unexpected fnox reply")
+        masks[message["id"]] = match[1]
+    if masks.keys() != names:
+        raise ValueError("incomplete fnox reply")
+    return masks
+
+
+class Environment:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.config = None
+
+    def current(self):
+        with self.lock:
+            data = CONFIG.read_bytes()
+            if data != self.config:
+                doc = tomllib.loads(data.decode())
+                rules = doc.get("proxy", {}).get("rules", [])
+                values = doc.get("secrets", {}) | doc.get("profiles", {}).get("agent", {}).get("secrets", {})
+                # Unbound secrets stay masked too. Only fnox can grant a route.
+                masks = {name: "fnox_proxy_" + secrets.token_hex(12)
+                         for name, secret in values.items() if isinstance(secret, dict) and "value" in secret}
+                if rules:
+                    subprocess.run(["fnox-agent", "-c", CONFIG, "-P", "agent", "proxy", "rules"],
+                                   capture_output=True, timeout=4, check=True)
+                    names = {rule["secret"] for rule in rules}
+                    if not names <= values.keys():
+                        raise ValueError("rule without a secret")
+                    by_name = placeholders(names)
+                    for rule in rules:
+                        masks[rule.get("env", rule["secret"])] = by_name[rule["secret"]]
+                if data != CONFIG.read_bytes():
+                    raise ValueError("configuration changed during lookup")
+                self.masks = masks
+                self.config = data
+            return os.environ["HTTPS_PROXY"], os.environ["SSL_CERT_FILE"], self.masks
+
+
+def workflow(data):
+    # The CLI needs T3's signing key even to list runs. The interactive sandbox alone can read this capability.
+    token, args = json.loads(data)
+    if not hmac.compare_digest(token, WORKFLOWS.read_text()):
+        raise PermissionError
+    if not isinstance(args, list) or not args or not all(isinstance(arg, str) for arg in args):
+        raise ValueError
+    if (args[0] not in {"list", "start", "show", "resume", "cancel", "questions", "signal", "withdraw"}
+            and args[:2] != ["store", "list"]) or any(arg.startswith("--base-dir") for arg in args):
+        raise PermissionError
+    result = subprocess.run(["t3", "workflow", *args], cwd=HOME, stdin=subprocess.DEVNULL,
+                            env={"HOME": str(HOME), "PATH": os.environ["PATH"]},
+                            capture_output=True, text=True, timeout=15)
+    return result.returncode, result.stdout, result.stderr
+
+
+class Request(socketserver.StreamRequestHandler):
+    timeout = 5
+    environment = Environment()
+
+    def handle(self):
+        operation = self.rfile.readline(32)
+        if operation == b"command\n":
+            result = self.environment.current()
+        elif operation == b"workflow\n":
+            result = workflow(self.rfile.readline(131072))
+        else:
+            raise ValueError
+        self.wfile.write(json.dumps(result).encode() + b"\n")
+
+
+class Server(socketserver.ThreadingUnixStreamServer):
+    def handle_error(self, request, client_address):
+        # Parsing errors can quote credentials. A closed socket makes the caller fail.
+        print("ERROR agent-fnox: request refused. Check fnox proxy rules and workflow access.", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    public = STATE / "public"
+    public.mkdir(parents=True, exist_ok=True)
+    os.chdir(public)
+    token = WORKFLOWS.with_suffix(".new")
+    token.write_text(secrets.token_hex(32))
+    token.replace(WORKFLOWS)
+    Path("launch").unlink(missing_ok=True)
+    with Server("launch", Request) as server:
+        print("agent-fnox ready", flush=True)
+        server.serve_forever()
