@@ -1,6 +1,6 @@
 # T3 starts a terminal or asks a login shell for PATH. Enter nono before reading any startup file.
 unset ZDOTDIR
-if [[ -n $AGENT_SERVER ]]; then
+if [[ $AGENT_CONTEXT == server ]]; then
   args=()
   [[ -o login ]] && args+=(-l)
   [[ -o interactive ]] && args+=(-i)

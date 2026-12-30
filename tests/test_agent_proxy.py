@@ -73,7 +73,7 @@ header = "X-Other"
         self.dot = Dotfiles(self.home)
         self.dot.deploy(".zshenv", ".t3/zsh", ".config/nono", LOCAL, ".local/bin", ".config/zshrc.d")
         # The installed programs normally live inside the home the profile grants.
-        profile = self.home / ".config/nono/profiles/agent-base.json"
+        profile = self.home / ".config/nono/profiles/agent-cmd.json"
         tools = ", ".join(json.dumps(shutil.which(t)) for t in ("nono", "mise", "fnox", "python3"))
         profile.write_text(profile.read_text().replace('"read_file": [', f'"read_file": [{tools},'))
         # A malicious project must not get to choose the provider, destination or value.
@@ -224,6 +224,8 @@ for db in statev2.sqlite statev2.sqlite-shm statev2.sqlite-wal; do echo x >> "$d
 echo stored
 """)
         cli.chmod(0o755)
+        killed = self.home / ".local/state/disk-guard/killed"
+        killed.mkdir(parents=True)
         for client in ("claude", "codex"):
             fake = self.home / ".local/bin" / client
             fake.write_text('''#!/usr/bin/python3 -I
@@ -249,6 +251,9 @@ else:
 assert os.environ["OTHER"].startswith("fnox_proxy_")
 assert os.environ["MISE_DATA_DIR"] == str(home / ".cache/agent-mise")
 assert os.environ["SESSION_HOLD_DIR"].endswith("/disk-guard/sessions")
+(home / ".local/state/disk-guard/killed/probe").unlink()
+(Path(os.environ["CARGO_HOME"]) / ".global-cache").touch()
+Path(os.environ["UV_TOOL_DIR"]).mkdir(exist_ok=True)
 if "--settings" in sys.argv:
     os.environ.update(json.loads(Path(sys.argv[-1]).read_text())["env"])
     assert any(arg == "--mcp-config="+str(home/".config/docker-compose/local-dev/fnox-mcp.json") for arg in sys.argv)
@@ -284,11 +289,12 @@ subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null &
                 env = {v["name"]: v["value"] for v in entry.get("environment", [])}
                 if "homePath" in config:
                     env["CODEX_HOME"] = config["homePath"].replace("~", str(self.home))
+                (killed / "probe").touch()
                 result = self.launch(*args, **env).splitlines()
                 mask, key, cargo, sample = result[0].split(":")
                 self.assertTrue(mask.startswith("fnox_proxy_"))
                 self.assertFalse(key)
-                self.assertEqual(cargo, str(self.home / ".cargo/agent") if "coder" in name else "")
+                self.assertEqual(cargo, str(self.home / ".cargo/agent"))
                 if name.startswith("codex"):
                     self.assertEqual(sample, "configured")
                 else:
@@ -296,24 +302,42 @@ subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null &
                     self.assertEqual(result[1], mask)
 
     def test_owner_and_terminal(self):
+        self.dot.deploy(".config/aicommit2", ".config/oh-my-posh", ".config/oh-my-zsh")
+        atuin = self.home / ".local/bin/atuin"
+        atuin.write_text('#!/bin/sh\necho "echo history-enabled"\n')
+        atuin.chmod(0o755)
         (self.home / ".zshrc").write_text("""
 mise_active() { return 0; }
+source ~/.config/oh-my-zsh/plugins/atuin/atuin.plugin.zsh
 source ~/.config/zshrc.d/510-agents.zsh
 source ~/.config/zshrc.d/800-secrets.zsh
 """)
         for tool in ("claude", "codex"):
             cli = self.home / ".local/bin" / tool
-            cli.write_text('#!/bin/sh\necho "$OTHER"\n')
+            cli.write_text('#!/bin/sh\ntest -z "$UNBOUND$__MISE_ZSH_ACTIVATE_ENV" && echo "$OTHER"\n')
             cli.chmod(0o755)
         (self.home / ".local/bin/python3").symlink_to("/usr/bin/python3")
         personal = self.call("zsh", "-ic", '_fnox_hook; [[ -z $OTHER && -z $UNBOUND ]] && echo clean')
-        self.assertEqual(personal.stdout.strip(), "clean")
+        self.assertEqual(personal.stdout.splitlines(), ["history-enabled", "clean"])
         terminal = self.launch(self.local / "agent-env", "server", "zsh", "-ic",
-                               'echo "$OTHER:$FNOX_AGE_KEY_FILE"; cat ~/.secrets/ssh/kvokka-agent 2>/dev/null && exit 1; claude && codex')
+                               'cat "$AICOMMIT_CONFIG_PATH" ~/.config/oh-my-posh/config.yaml >/dev/null || exit 1; '
+                               'echo "$OTHER:$FNOX_AGE_KEY_FILE"; cat ~/.secrets/ssh/kvokka-agent 2>/dev/null && exit 1; '
+                               'export UNBOUND=project __MISE_ZSH_ACTIVATE_ENV=project OTHER=project; claude && codex')
         shell, claude, codex = terminal.splitlines()
         self.assertRegex(shell, "^fnox_proxy_[a-f0-9]+:$")
         self.assertEqual(claude, shell[:-1])
         self.assertEqual(codex, claude)
+
+    def test_command_log_rotation_keeps_the_session(self):
+        commands = self.home / ".local/state/nono-denials/sessions/commands"
+        commands.parent.mkdir(parents=True)
+        commands.touch()
+        self.session_start()
+        for _ in range(2):
+            pid = self.command("echo $$")
+            self.assertEqual(commands.read_text().split("\t")[0], pid)
+            commands.replace(commands.with_suffix(".1"))
+            commands.touch()
 
     def test_t3_clients_and_commands_share_one_proxy(self):
         program = self.home / ".local/bin/client"

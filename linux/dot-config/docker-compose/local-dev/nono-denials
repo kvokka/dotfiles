@@ -16,7 +16,7 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/nono-denials"
 LOG = STATE / "denials.log"
-COMMANDS = STATE / "commands"  # cg-cmd appends: pid, agent, session, folder
+COMMANDS = STATE / "sessions/commands"  # cg-cmd appends: pid, agent, session, folder
 LIMIT = 5 << 20  # bytes of a file before it becomes <name>.1
 
 # landlock_log_denial is called for each refusal, with a dentry whose names are walked up to the root of its file
@@ -92,7 +92,7 @@ def session(pid):
 
 
 def main():
-    STATE.mkdir(parents=True, exist_ok=True)
+    COMMANDS.parent.mkdir(parents=True, exist_ok=True)
     COMMANDS.touch()  # cg-cmd writes only where this is
     table = mounts()
     observer = subprocess.Popen(

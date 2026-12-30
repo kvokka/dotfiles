@@ -30,9 +30,14 @@ prepare() {
   done
 }
 
-if [[ $# == 2 && $1 == --prepare && $2 == session ]]; then
+if (( $# > 1 )) && [[ $1 == --session ]]; then
+  shift
   prepare
-  exit
+  mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
+    ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
+  profile="agent-interactive"
+  [[ $NONO_PROFILE ]] && profile="agent-session"
+  exec nono wrap -s -p "$profile" -- "$@"
 fi
 
 root=/sys/fs/cgroup/cmd
@@ -92,7 +97,7 @@ esac
 # places closed to a command, so they keep the session sandbox.
 run=("$shell" -c "$1")
 # Codex skips shell snapshots. Resolve the project environment inside the sandbox.
-if [[ $AGENT_SESSION && $CODEX_TOOL_CALL_ID ]]; then
+if [[ $AGENT_CONTEXT && $CODEX_TOOL_CALL_ID ]]; then
   run=(mise exec -- "${run[@]}")
 fi
 
@@ -112,7 +117,7 @@ fi
 # Becomes the command. Under nono it first leaves its pid and session for the log
 # of refusals (nono-denials, next to this), whose daemon makes the file.
 start() {
-  local commands=~/.local/state/nono-denials/commands agent=claude thread=$T3CODE_THREAD_ID
+  local commands=~/.local/state/nono-denials/sessions/commands agent=claude thread=$T3CODE_THREAD_ID
   [[ $CODEX_THREAD_ID ]] && agent=codex thread=$CODEX_THREAD_ID
   if [[ ${run[0]} == nono && -w $commands ]]; then
     printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${thread:--}" "${PWD//[$'\t\n']/ }" >> "$commands"

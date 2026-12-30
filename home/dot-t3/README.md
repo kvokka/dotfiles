@@ -42,8 +42,10 @@ It could return real values.
 
 `agent-env` saves the child environment once in a private file under `~/.local/state/agent-fnox`.
 It holds the initial placeholders, CA path and proxy settings, including a local password.
-Keep it and the proxy URL out of logs. T3 and each client start with that environment
-and selected terminal and session variables. If the daemon itself restarts, start new
+Keep it and the proxy URL out of logs. Standalone clients cannot inherit the daemon's environment.
+T3 and each client load the file at launch, keeping only selected variables from the parent.
+Even a T3 terminal can pick up project credentials before starting a client.
+Shell commands inherit the client's environment. If the daemon itself restarts, start new
 sessions and restart T3 after its workflows finish. A config reload keeps the same proxy.
 
 Use `--env exec` when adding an age secret to the installed fnox config in the default or `agent` profile.

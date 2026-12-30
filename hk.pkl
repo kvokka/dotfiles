@@ -49,6 +49,7 @@ steps {
   ["test_agent_proxy"] = (test) {
     glob = List(
       "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-zshenv.tera", "home/dot-config/zshrc.d/800-secrets.zsh",
+      "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
       "linux/dot-config/nono/**", "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
       "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/agent-*", "home/dot-local/bin/codex-trusted",
       "merge/t3-settings.json.tera", "merge/codex*", "tests/test_agent_proxy.py", "tests/dotfiles.py"

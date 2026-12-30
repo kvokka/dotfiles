@@ -186,15 +186,19 @@ when an established tool can tell the sessions apart.
 ## What a command may touch
 
 [nono](https://nono.sh/docs/llms.txt) uses Landlock to restrict a whole Claude or Codex session,
-including native tools, plugin hooks, background jobs and subagents. The `agent-base` profile opens
-projects, caches, tools and their configs. `agent-session` also opens client state.
-`agent-interactive` adds the local T3 CLI for personal chats and T3 terminals. See
-[Agent credentials](../../../../home/dot-t3/README.md#agent-credentials) for fnox and T3 terminals.
+including native tools, plugin hooks, background jobs and subagents. Each profile inherits the previous one.
 
-Both coder profiles also set `NONO_PROFILE=agent-cmd`. Their `SessionStart` hooks explain refusals.
-For a shell command `cg-cmd` applies this narrower profile. The shell inherits the fnox placeholders.
-A missing binary or invalid profile stops the launch. Claude plugin hooks keep the session profile so
-they can write plugin state.
+| Profile | Used by | What it opens |
+| --- | --- | --- |
+| `agent-cmd` | Shell commands of both coders | Projects, tools, shared caches and separate install directories |
+| `agent-session` | Both coder clients and their plugin hooks | Client state, cgroups, disk-guard markers and command records |
+| `agent-interactive` | Personal Claude and Codex chats and T3 terminals | The local T3 CLI and the proxy settings needed to launch another client |
+
+`cg-cmd --session` prepares the writable directories before nono resolves the grants.
+Both coder instances set `NONO_PROFILE=agent-cmd`. For their shell commands `cg-cmd` applies that
+narrower profile to keep client state private. Their `SessionStart` hooks explain refusals.
+A missing binary or invalid profile stops the launch. T3 terminals skip Atuin to keep personal
+history and its key private. See [agent credentials](../../../../home/dot-t3/README.md#agent-credentials).
 
 **What was refused** is in `~/.local/state/nono-denials/denials.log`, a line for
 each refusal, also of one the program kept to itself:

@@ -1,4 +1,4 @@
-if [[ -n $AGENT_SESSION$AGENT_SERVER ]]; then
+if [[ -n $AGENT_CONTEXT ]]; then
   # Project activation on cd can overwrite a placeholder and unset it on the way out.
   _with_model_key() { command "$@"; }
 else

@@ -5,7 +5,7 @@ export LANGUAGE="en_US.UTF-8"
 export COLORTERM="truecolor"
 {% if os() == "linux" %}
 export EDITOR="nvim"
-if [[ -n $AGENT_SESSION ]]; then
+if [[ -n $AGENT_CONTEXT ]]; then
   # oh-my-zsh runs compinit. Keep its generated files in the writable cache.
   skip_global_compinit=1
   export ZSH_COMPDUMP="$HOME/.cache/.zcompdump"
@@ -18,7 +18,7 @@ export VISUAL="zed --wait"
 export MY_CLI_LLM_PROXY_HOST="{{ vars.proxy_host }}"
 export MY_CLI_LLM_PROXY_URL="{{ vars.proxy_url }}"
 export AICOMMIT_CONFIG_PATH=$HOME/.config/aicommit2/config.ini
-if [[ -z $AGENT_SESSION$AGENT_SERVER ]]; then
+if [[ -z $AGENT_CONTEXT ]]; then
 {% if vars.personal == "true" %}
 export FNOX_AGE_KEY_FILE=~/.secrets/ssh/id_rsa
 {%- else %}

@@ -36,8 +36,8 @@ class NonoDenials(unittest.TestCase):
             sudo.write_text(f"#!/bin/sh\ncat <<'END'\n{report}END\n")
             sudo.chmod(0o755)
             state = home / ".local/state/nono-denials"
-            state.mkdir(parents=True)
-            (state / "commands").write_text(
+            (state / "sessions").mkdir(parents=True)
+            (state / "sessions/commands").write_text(
                 f"41\tclaude\told\t/x\n42\tcodex\ttwo\t/work\n41\tclaude\tone\t{home}/proj\n"
             )
             env = {"HOME": str(home), "PATH": f"{sudo.parent}:{os.environ['PATH']}"}

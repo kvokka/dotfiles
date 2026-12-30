@@ -91,7 +91,7 @@ ag && cli_llm_proxy_models && [[ -z $MY_CLI_LLM_PROXY_API_KEY ]] && echo clean
         self.fake("curl", 'test "$MY_CLI_LLM_PROXY_API_KEY" = fnox_proxy_sample && echo "[]"')
         (self.project / "fnox.toml").write_text('[secrets]\nMY_CLI_LLM_PROXY_API_KEY={default="project",env=true}\n')
         output = self.call("zsh", "-ic", 'cd ~ && cd - >/dev/null && ag && cli_llm_proxy_models',
-                           AGENT_SESSION="1", MY_CLI_LLM_PROXY_API_KEY="fnox_proxy_sample")
+                           AGENT_CONTEXT="session", MY_CLI_LLM_PROXY_API_KEY="fnox_proxy_sample")
         self.assertEqual(output, "[]")
 
     def test_project_cannot_turn_on_personal_secrets(self):
@@ -126,9 +126,9 @@ _fnox_hook
                          "https://github.com/o/sample.git")
         self.fake("gh", 'test -z "${MY_CLI_LLM_PROXY_API_KEY-}${MISE_GITHUB_TOKEN-}"\n'
                         f'exec "{shutil.which("gh")}" "$@"')
-        for marker in (None, "AGENT_SESSION", "AGENT_SERVER"):
-            expected = "fnox_proxy_sample" if marker else "sample-git"
-            env = {marker: "1", "GITHUB_TOKEN": expected} if marker else {}
+        for context in (None, "session", "server"):
+            expected = "fnox_proxy_sample" if context else "sample-git"
+            env = {"AGENT_CONTEXT": context, "GITHUB_TOKEN": expected} if context else {}
             for host in ("github.com", "gist.github.com"):
                 request = f"protocol=https\nhost={host}\n\n"
                 for command in (("zsh", "-ic", "gh auth git-credential get"), ("git", "credential", "fill")):
