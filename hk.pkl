@@ -55,6 +55,11 @@ steps {
     glob = List("linux/dot-config/docker-compose/local-dev/nono-denials", "tests/test_nono_denials.py")
     check = "python3 -B tests/test_nono_denials.py"
   }
+  // The proxy keys follow the names in T3's settings.
+  ["test_t3_settings"] = (test) {
+    glob = List("merge/t3-*.tera", "home/dot-config/mise/**", "tests/test_t3_settings.py", "tests/dotfiles.py")
+    check = "python3 -B tests/test_t3_settings.py"
+  }
   // A T3 on a new volume gets the identity saved for its environment.
   ["test_t3_identity"] = (test) {
     glob = List("home/dot-t3/identity.mjs", "tests/test_t3_identity.py")

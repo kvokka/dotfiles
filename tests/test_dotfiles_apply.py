@@ -188,6 +188,13 @@ class DotApply(unittest.TestCase):
         self.assertNotIn("made-up", shown)
         self.assertEqual(self.read(".t3/userdata/secrets/key"), "made-up-new\n")
 
+    def test_a_new_merge_target_needs_no_question(self):
+        self.source("settings.json", '{"name":"sample"}')
+        self.source("home/dot-config/mise/config.toml", CONFIG +
+                    '"~/.app/settings.json/shared" = { source = "../settings.json", merge = true, prune = true }\n')
+        self.assertEqual((self.answer(), self.status), ("", 0))
+        self.assertEqual(json.loads(self.read(".app/settings.json")), {"name": "sample"})
+
     def test_a_merged_file_keeps_what_the_application_wrote(self):
         (self.home / ".app.toml").write_text('model = "theirs"\nown = 1\n')
         self.answer("o")

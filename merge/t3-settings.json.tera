@@ -1,13 +1,16 @@
 {# T3 rewrites this file with every change in its settings. The keys here are pinned; the rest stays as T3 wrote it.
 
    T3 keeps a secret field in a file of userdata/secrets and writes only a mask here; it reads the file only while the
-   field holds the mask. So the mask is pinned when fnox has the key. -#}
+   field holds the mask. Keep an existing mask when fnox is unavailable. -#}
 {% set file = env.HOME ~ "/.t3/userdata/settings.json" -%}
 {% if file is file %}{% set current = read_json(path=file) %}{% else %}{% set current = {} %}{% endif -%}
 {% set codex_hidden = ["gpt-5.5", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-astra"] -%}
 {% set codex_order = ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"] -%}
 {% set claude_hidden = ["claude-haiku-4-5", "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-5-5", "claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5", "claude-opus-5-5", "claude-fable-5", "claude-fable-5-1", "claude-fable-5-2"] -%}
 {% set claude_order = ["claude-opus-5-6", "claude-sonnet-5-6"] -%}
+{% set mask = "••••••" -%}
+{% set generator = current?.textGenerators?[vars.t3_generator_id] | default(value={}) -%}
+{% set usage = current?.usageLimitSources?[vars.t3_usage_id] | default(value={}) -%}
 {% set api_key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null 2>/dev/null || true") -%}
 {% set management_key = exec(command="fnox get MY_CLI_PROXY_MANAGEMENT_PASSWORD </dev/null 2>/dev/null || true") -%}
 {
@@ -54,19 +57,19 @@
     }
   },
   "textGenerators": {
-    "custom": {
+    {{ vars.t3_generator_id | json_encode }}: {
       "kind": "openaiCompatible",
       "label": "my",
-      "baseUrl": "{{ vars.proxy_url }}"{% if api_key %},
-      "apiKey": "••••••"{% endif %}
+      "baseUrl": {{ vars.proxy_url | json_encode }}{% if api_key or generator?[vars.t3_generator_field] == mask %},
+      {{ vars.t3_generator_field | json_encode }}: "{{ mask }}"{% endif %}
     }
   },
   "usageLimitSources": {
-    "cliproxy": {
+    {{ vars.t3_usage_id | json_encode }}: {
       "kind": "cliproxy",
-      "url": "{{ vars.proxy_host }}",
-      "enabled": true{% if management_key %},
-      "managementKey": "••••••"{% endif %}
+      "url": {{ vars.proxy_host | json_encode }},
+      "enabled": true{% if management_key or usage?[vars.t3_usage_field] == mask %},
+      {{ vars.t3_usage_field | json_encode }}: "{{ mask }}"{% endif %}
     }
   }
 }

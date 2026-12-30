@@ -78,6 +78,12 @@ owner_language = "Русский"
 proxy_host = "https://p01--cpa--vyz4vtzxq2zw.code.run"
 proxy_url = "https://p01--cpa--vyz4vtzxq2zw.code.run/v1"
 
+# T3 uses these names in settings.json and in the Base64URL names of its secret files.
+t3_generator_id = "custom"
+t3_generator_field = "apiKey"
+t3_usage_id = "cliproxy"
+t3_usage_field = "managementKey"
+
 # Private folders are made before the files. An entry with `permissions` alone does not do it: mise skips the folder
 # when the same run creates it, and inside a group such an entry would take the whole folder out of the group.
 [bootstrap.hooks.pre-dotfiles]
@@ -94,10 +100,7 @@ dot_prefix = true
 [dotfile_groups.home.entries]
 # Files an application writes too: mise sets the keys of the source and leaves the rest.
 "~/.t3/codex-coder/config.toml/shared" = { source = "../merge/codex-coder.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
-# These read fnox, so a bootstrap writes them after it has installed the tools.
 "~/.t3/userdata/settings.json/shared" = { source = "../merge/t3-settings.json.tera", merge = true, prune = true, template = "tera", requires_tools = true }
-"~/.t3/userdata/secrets/text-generator-Y3VzdG9t-YXBpS2V5.bin" = { source = "../merge/t3-text-generator-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
-"~/.t3/userdata/secrets/usage-limit-source-Y2xpcHJveHk.bin" = { source = "../merge/t3-usage-limit-key.tera", mode = "template", permissions = "0600", remove_empty = true, requires_tools = true }
 "~/.config/git/config" = { mode = "template" }
 "~/.config/zed/settings.json" = { mode = "copy", permissions = "0600" }
 "~/.config/zshrc.d/010-env.zsh" = { mode = "template" }
@@ -105,6 +108,33 @@ dot_prefix = true
 "~/.ssh/config" = { mode = "template", permissions = "0600" }
 "~/.t3/codex-coder/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.zshenv" = { mode = "template" }
+
+# mise renders a variant's target, but takes the entry name literally. Build the path here and in the
+# fallback that reads a manual key. A path in [vars] would miss overrides from config.local.toml.
+[dotfile_groups.home.entries.t3-text-generator-key]
+source = "../merge/t3-text-generator-key.tera"
+mode = "template"
+permissions = "0600"
+remove_empty = true
+requires_tools = true
+[[dotfile_groups.home.entries.t3-text-generator-key.variants]]
+default = true
+target = """~/.t3/userdata/secrets/text-generator-\
+    {{ vars.t3_generator_id | b64_encode(url_safe=true, padded=false) }}-\
+    {{ vars.t3_generator_field | b64_encode(url_safe=true, padded=false) }}.bin"""
+
+# T3 omits the field name for managementKey.
+[dotfile_groups.home.entries.t3-usage-limit-key]
+source = "../merge/t3-usage-limit-key.tera"
+mode = "template"
+permissions = "0600"
+remove_empty = true
+requires_tools = true
+[[dotfile_groups.home.entries.t3-usage-limit-key.variants]]
+default = true
+target = """~/.t3/userdata/secrets/usage-limit-source-\
+    {{ vars.t3_usage_id | b64_encode(url_safe=true, padded=false) }}\
+    {% if vars.t3_usage_field != 'managementKey' %}-{{ vars.t3_usage_field | b64_encode(url_safe=true, padded=false) }}{% endif %}.bin"""
 
 [settings]
 
