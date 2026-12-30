@@ -24,7 +24,6 @@ palette:
   aws-bg: "#FF9900"
   gcp-bg: "#4285F4"
   terraform-bg: "#7B42BC"
-  docker-bg: "#2496ED"
   container-bg: "#4a3a6a"
   error-bg: "#e91e63"
   right-muted: "#29315A"
@@ -48,7 +47,11 @@ blocks:
         trailing_diamond: "\ue0b0"
         foreground: "p:fg-light"
         background: "p:container-bg"
-        template: "{{ if .Env.CONTAINER_NAME }} \uf308 {{ .Env.CONTAINER_NAME }} {{ end }}"
+        template: >-
+          {{ if glob "/.dockerenv" }}  {{ .HostName | lower }}
+          {{ else if glob "/run/.containerenv" }}  {{ .HostName }}
+          {{ else if .Env.CODESPACES }}  codespace
+          {{ end }}
 
       - type: path
         style: powerline

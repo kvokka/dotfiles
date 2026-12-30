@@ -35,6 +35,11 @@ name is the container's hostname, the name T3 shows, and the one its T3
 identity is saved under (`~/.t3/README.md`, "Environments and new volumes").
 Without a choice it is `MacDevContainer`.
 
+The owner chose the environment name for the prompt because a task can have
+its own environment across repositories. Oh My Posh reads the hostname
+directly and shows it in lowercase, even over SSH without Docker access.
+Revisit this if services within one environment need distinct labels.
+
 ```sh
 dcenv Second 1   # the dc commands of this shell act on Second, its ports start with 1
 dcupb            # create it

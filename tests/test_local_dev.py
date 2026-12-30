@@ -1,13 +1,16 @@
-"""Run the dc commands of the zsh aliases with a docker-compose that prints what it is given."""
+"""Check how the dc commands select an environment and the prompt identifies it."""
 
 import os
+import shutil
 import subprocess
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
-ALIASES = Path(__file__).resolve().parents[1] / "macos/dot-config/zshrc.d/110-local-dev.zsh"
+ROOT = Path(__file__).resolve().parents[1]
+ALIASES = ROOT / "macos/dot-config/zshrc.d/110-local-dev.zsh"
+THEME = ROOT / "home/dot-config/oh-my-posh/config.yaml"
 KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts")
 
 
@@ -34,6 +37,23 @@ class LocalDev(unittest.TestCase):
     def test_default_environment(self):
         ended = self.zsh("dcup")
         self.assertEqual((ended.stdout, ended.stderr), ("MacDevContainer||||up -d\n", ""))
+
+    def test_prompt_shows_the_environment_only_inside_the_container(self):
+        # Give the theme a synthetic Docker marker and hostname, including in CI outside Docker.
+        theme = self.home / "theme.yaml"
+        theme.write_text(THEME.read_text().replace("/.dockerenv", "./.dockerenv"))
+        data = self.home / "session.json"
+        data.write_text('{"version":1,"env":{"HostName":"Build-Box"}}')
+        for inside in (False, True):
+            with self.subTest(inside=inside):
+                if inside:
+                    (self.home / ".dockerenv").touch()
+                prompt = subprocess.run(
+                    [shutil.which("oh-my-posh"), "print", "primary", "--plain", "--config", theme, "--data", data],
+                    cwd=self.home, env={"HOME": str(self.home), "PATH": str(self.home / "bin")},
+                    check=True, capture_output=True, text=True, timeout=5,
+                )
+                self.assertEqual("build-box" in prompt.stdout, inside)
 
     def test_another_environment_until_the_default_is_chosen_again(self):
         ended = self.zsh("dcenv Second 1; dcup; dcrebuild; dcenv; dcps")
