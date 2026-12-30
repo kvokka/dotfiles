@@ -104,15 +104,17 @@ def trees():
 
 
 def unused_size(tree, since):
-    """The bytes of a tree nobody touched after `since`, or None. The time a folder was read says only that someone
-    listed it. A tree with a file of another user, a closed folder or another file system stays."""
+    """The bytes of a tree nobody touched after `since`, or None. A disk scan can read directories and symlinks
+    without reading any data. A tree with a file of another user, a closed folder or another file system stays."""
     size, device, left = 0, os.lstat(tree.parent).st_dev, [tree]
     while left:
         path = left.pop()
         try:
             info = os.lstat(path)
             folder = stat.S_ISDIR(info.st_mode)
-            if max(info.st_mtime, info.st_ctime, 0 if folder else info.st_atime) > since:
+            if max(info.st_mtime, info.st_ctime) > since:
+                return None
+            if not folder and not stat.S_ISLNK(info.st_mode) and info.st_atime > since:
                 return None
             if info.st_uid != os.getuid():
                 return None
@@ -335,11 +337,11 @@ class Guard:
                 return
             finish(self.cleaning)
             self.cleaning = None
-        pressed, quiet = level >= PRESSED, self.quiet(now)
-        if now - self.cleaned >= (5 * MINUTE if pressed else 6 * HOUR if quiet else DAY):
+        pressed = level >= PRESSED
+        if now - self.cleaned >= (5 * MINUTE if pressed else 6 * HOUR):
             self.cleaned = now
             self.cleaning = self.pool.submit(clean, UNUSED_PRESSED if pressed else UNUSED)
-        elif quiet and (not PRUNED.exists() or now - PRUNED.stat().st_mtime >= PRUNE_EVERY) and not installing():
+        elif self.quiet(now) and (not PRUNED.exists() or now - PRUNED.stat().st_mtime >= PRUNE_EVERY) and not installing():
             self.cleaning = self.pool.submit(prune)
 
     def quiet(self, now):

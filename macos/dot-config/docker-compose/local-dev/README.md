@@ -127,8 +127,8 @@ at it every few seconds:
 
 | Disk in use | What happens |
 | --- | --- |
-| any | A folder of `/tmp` goes once nobody touched it for 24 hours and no process uses it. |
-| 80% | The same after 3 hours. |
+| any | Every 6 hours the guard removes items in `/tmp` unused for 24 hours. |
+| 80% | Every 5 minutes it removes items unused for 3 hours. |
 | 85% | The session that takes the most reads how much it holds, and where. |
 | 90% | That session can only list and delete. The command that writes the most is killed and its agent reads why. |
 | 95% | Every agent's command that writes much is killed. |
@@ -137,12 +137,18 @@ A held session goes on once the disk is below 85%, once it has cleaned up, or
 once another one takes more. Its message says so.
 
 **What goes from `/tmp` cannot be restored**, uncommitted work in a checkout
-there included. A folder goes or stays as a whole: one recently changed or read
-file keeps it. Between two commands no process uses an agent's folder, so one
-that waits for the owner longer than that loses it. The kernel renews the time
-a file was read about once a day, so a folder that is only read, with nothing
-that keeps it open, can go hours after the last read. Everything outside `/tmp`
-stays, apart from the caches below.
+there included. The guard checks each item directly inside `/tmp/agents/<session>`
+separately. Once the session folder is empty, it ages from the last change.
+
+A folder stays as a whole while a process uses a file in it, including through
+a memory map. A recent change anywhere inside it or a recent read of a data
+file also keeps it. Listing directories and reading symlinks do not count.
+The owner chose this so a disk scan with `gdu` cannot keep unused files.
+Revisit this if a tool needs the link itself between commands.
+
+An idle session alone cannot keep a model between commands. The kernel can
+update the last read time only once a day, so a file can go hours after a read.
+Keep data you need across long pauses outside `/tmp` and the caches below.
 
 - `~/.config/docker-compose/local-dev/disk-guard --dry-run` lists what a cleaning
   would remove now, `--dry-run 3` what lies unused for 3 hours. `pitchfork logs disk-guard` has what went and
