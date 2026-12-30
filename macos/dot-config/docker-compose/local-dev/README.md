@@ -81,9 +81,9 @@ that runs away (a tool that keeps starting itself, a leak) starves T3 and gets
 the other agents killed. A command of an agent is therefore limited and
 killed alone, and a terminal is limited as a whole.
 
-`console` starts with `writable-cgroups`, and `entrypoint.sh` makes two
-cgroups at each start: `main` for PID 1 and all it starts (T3, the agents),
-`cmd` for the commands and the terminals, each in a group of its own there.
+`console` starts with `writable-cgroups`. On a writable cgroup v2 mount at
+`/sys/fs/cgroup`, `entrypoint.sh` creates `main` for PID 1 and all it starts
+(T3, the agents) and `cmd` for commands and terminals, each in its own group.
 The groups under `cmd` share a part of the RAM; `main` keeps the rest, and
 when they run out the kernel kills among them alone. `main` gets half of the
 CPU against all of `cmd`, however many processes run there.
