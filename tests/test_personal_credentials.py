@@ -9,7 +9,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles, REPOSITORY
+from dotfiles import Dotfiles, REPOSITORY, run_isolated
 
 
 class PersonalCredentials(unittest.TestCase):
@@ -62,8 +62,7 @@ EXPLICIT_PROJECT = {provider="plain", value="project", env=true}
         path.chmod(0o755)
 
     def call(self, *args, stdin=None, **env):
-        result = subprocess.run(args, env=self.env | env, cwd=self.project, text=True, input=stdin,
-                                capture_output=True, timeout=5)
+        result = run_isolated(args, env=self.env | env, cwd=self.project, input=stdin, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
 

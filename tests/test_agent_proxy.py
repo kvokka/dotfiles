@@ -18,7 +18,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles, REPOSITORY
+from dotfiles import Dotfiles, REPOSITORY, run_isolated
 
 LOCAL = ".config/docker-compose/local-dev"
 # fnox only substitutes on port 443. Use a separate loopback address per test.
@@ -136,8 +136,7 @@ header = "X-Other"
             conn.close()
 
     def call(self, *args, **kwargs):
-        return subprocess.run(args, cwd=self.home, env=self.env, timeout=6, check=True,
-                              text=True, capture_output=True, **kwargs)
+        return run_isolated(args, cwd=self.home, env=self.env, timeout=6, check=True, **kwargs)
 
     def set_secret(self, name, value):
         self.call("fnox", "set", name, "--provider", "age", "--config", self.config, input=value)
@@ -197,8 +196,7 @@ header = "X-Other"
     def launch(self, *args, **env):
         dirty = {"OTHER": self.values[0], self.name: self.values[0], "UNBOUND": self.values[0], "__MISE_ZSH_ACTIVATE_ENV": self.values[0],
                  "FNOX_AGE_KEY_FILE": str(self.key), "FNOX_AGE_KEY": self.values[0]}
-        proc = subprocess.run(args, env=self.env | dirty | env, cwd=self.project,
-                              text=True, capture_output=True, timeout=8)
+        proc = run_isolated(args, env=self.env | dirty | env, cwd=self.project, timeout=8)
         self.assert_safe(proc.stdout + proc.stderr)
         self.assertNotIn("compdump", proc.stderr)
         self.assertEqual(proc.returncode, 0, proc.stderr)
