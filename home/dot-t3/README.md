@@ -26,6 +26,16 @@ itself. This file describes the server, the coder profiles and the manual steps.
   which the daemon does not run).
 - **macOS:** the desktop app (`brew-cask:t3-code`) runs its own local server on the same `userdata/`.
 
+### Agent credentials
+
+The owner chose to keep automatic secret loading in personal shells and to share one local credential proxy
+among agents in the container. Interactive and coder agents need the same services. The goal is to keep
+the keys out of session output. Revisit sharing if agents need different permissions.
+
+The proxy is still a proposal. The Linux server above passes real values to its children. Before switching,
+keep agent shells from loading the secrets again and keep the decryption key out of reach of native tools
+as well as shell commands. A proxy alone cannot enforce either restriction.
+
 ## The workflows
 
 `review-loop`, `epic` and `program` come from [kvokka/t3-workflows](https://github.com/kvokka/t3-workflows). They run on
