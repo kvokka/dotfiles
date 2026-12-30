@@ -494,4 +494,5 @@ paths = ["/ok"]
 if __name__ == "__main__":
     if "AGENT_TEST_ORIGIN" in os.environ and "--authbound" not in sys.argv:
         os.execvp("authbind", ["authbind", sys.executable, "-B", *sys.argv, "--authbound"])
-    unittest.main(argv=[arg for arg in sys.argv if arg != "--authbound"])
+    from runner import main
+    main(argv=[arg for arg in sys.argv if arg != "--authbound"])

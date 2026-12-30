@@ -222,8 +222,13 @@ class Trust(unittest.TestCase):
         self.assertIn("still untrusted", result.stderr)
 
     def test_live_server_reloads_and_rejects_rollback_without_forwarding(self):
-        with subprocess.Popen([WRAPPER, "app-server", "-c", "thread_unload_delay_secs=0"], cwd=self.home,
-                              env=self.env, text=True, stdin=-1, stdout=-1) as proc:
+        log = self.home / "server.log"
+        def check_log():
+            self.assertEqual(log.read_text().splitlines(), ["codex-trusted: verified 1 hook(s)"] * 2)
+        self.addCleanup(check_log)
+        command = [WRAPPER, "app-server", "-c", "thread_unload_delay_secs=0"]
+        with log.open("w") as errors, subprocess.Popen(command, cwd=self.home, env=self.env, text=True,
+                                                       stdin=-1, stdout=-1, stderr=errors) as proc:
             def request(method, i):
                 print(json.dumps({"method": method, "params": {"text": "example"}, "id": i}),
                       file=proc.stdin, flush=True)
@@ -244,9 +249,14 @@ class Trust(unittest.TestCase):
             self.assertEqual(proc.wait(timeout=4), 0)
 
 
-if __name__ == "__main__":
+def load_tests(loader, standard_tests, pattern):
     seed = int(os.getenv("TEST_SEED", random.SystemRandom().getrandbits(32)))
     print("seed", seed, flush=True)
-    tests = list(unittest.defaultTestLoader.loadTestsFromTestCase(Trust))
+    tests = list(loader.loadTestsFromTestCase(Trust))
     random.Random(seed).shuffle(tests)
-    sys.exit(not unittest.TextTestRunner().run(unittest.TestSuite(tests)).wasSuccessful())
+    return unittest.TestSuite(tests)
+
+
+if __name__ == "__main__":
+    from runner import main
+    main()

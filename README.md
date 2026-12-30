@@ -70,8 +70,10 @@ to `~/.config/mise` like any other folder.
 - `home/dot-config/hk/config.pkl` holds the hooks for all of them. hk adds the `hk.pkl` of a repository to it by itself.
 - `home/dot-config/mise/conf.d/hooks.toml` holds the tools these hooks run. mise adds the tools of the project.
 - `home/dot-config/git/hooks` is the `core.hooksPath` of Git. It starts hk through mise, also in a repository without an
-  `hk.pkl`, which hk alone would leave unchecked. Git hooks use `hk --quiet` to skip progress and output from successful
-  steps. A failed step still prints its diagnostics and blocks the commit.
+  `hk.pkl`, which hk alone would leave unchecked.
+
+Keep warnings visible even when a check passes. Gitleaks logs warnings and errors. This repository's tests omit the
+routine success report in hooks and keep both output streams. A failed check prints its diagnostics and blocks the commit.
 
 The global set is an extra of this machine. No project depends on it. A project declares hk and every program that its own
 hooks call in its `mise.toml`, even if `hooks.toml` has them too: the owner's rule is that a dependency is explicit. Its

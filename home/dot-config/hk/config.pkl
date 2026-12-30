@@ -34,7 +34,10 @@ steps {
   ["detect_private_key"] = (Builtins.detect_private_key) { types = List("text", "binary") }
   ["forbid_submodules"] = Builtins.forbid_submodules
   // The staged changes. A scan of the folder would read ignored files too. CI scans the commits of the pull request.
-  ["gitleaks"] = (Builtins.gitleaks) { scan = "staged" }
+  ["gitleaks"] = (Builtins.gitleaks) {
+    scan = "staged"
+    check { command { argv = super.argv + List("--log-level", "warn") } }
+  }
   ["hadolint"] = Builtins.hadolint
   ["mixed_line_ending"] = Builtins.mixed_line_ending
   ["newlines"] = Builtins.newlines
