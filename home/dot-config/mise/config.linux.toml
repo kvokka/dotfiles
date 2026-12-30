@@ -17,9 +17,13 @@ agy = "1" # aqua:google-antigravity/antigravity-cli
 ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 
 "npm:tokscale" = "latest"
+"npm:mcp-proxy" = "6.11.9"
 
 rust = "1"
 mr-boxington = "2" # `mbx`, the build cache of Cargo
+
+# The agent daemon needs native proxy reload. Keep the personal fnox and its providers independent.
+"cargo:jdx/fnox" = { version = "rev:d321eda5bc8602f356e7978b8785a1076f70191e", crate = "fnox", default-features = false, rename_exe = "fnox-agent" }
 
 "github:Dicklesworthstone/repo_updater" = { version = "1.7.1", asset_pattern = "ru" }
 
@@ -44,7 +48,7 @@ HYPERFRAMES_BROWSER_PATH = "{{ exec(command='ls -v ~/.t3/tools/chrome-headless-s
 # absent in the container. `submit` takes TOKSCALE_API_TOKEN (fnox) before
 # ~/.config/tokscale/credentials.json, so no `tokscale login` is needed.
 [daemons.tokscale-submit]
-run = "exec fnox exec -- tokscale submit"
+run = "exec fnox -c {{ env.HOME }}/.config/fnox/config.toml -P agent exec --only TOKSCALE_API_TOKEN -- tokscale submit"
 dir = "~"
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 

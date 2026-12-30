@@ -46,7 +46,7 @@ function save() {
     environmentId: readFileSync(ID, "utf8").trim(),
     link: Object.fromEntries(LINK.map((name) => [name, readFileSync(file(name), "utf8")])),
   };
-  run("fnox", ["set", SECRET, "--config", config, ...PROFILE, "--provider", "age_agent"], JSON.stringify(identity));
+  run("fnox", ["set", SECRET, "--config", config, ...PROFILE, "--provider", "age_agent", "--env", "false"], JSON.stringify(identity));
   console.log(`identity: ${NAME} is saved, encrypted, as ${SECRET} in ${config}. Commit that file.`);
 }
 

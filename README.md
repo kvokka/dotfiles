@@ -118,8 +118,9 @@ The dotfiles install [codex-trusted](home/dot-local/bin/codex-trusted) at
 serves standalone Codex and other clients. It works without T3 or a plugin
 marketplace checkout. Revisit it when Codex supports equivalent trust rules.
 
-Interactive zsh routes `codex` and `cod` through the launcher. In other shells,
-run `~/.local/bin/codex-trusted` with your usual Codex arguments. It needs Python
+Interactive zsh routes `codex` and `cod` through the launcher. In other shells, use
+[`agent-codex` in the container](home/dot-t3/README.md#agent-credentials) or `codex-trusted` on macOS.
+The launcher needs Python
 3.11 or newer on Unix, the native `codex` on PATH or in `CODEX_TRUSTED_REAL`, and
 GitHub CLI with read access to the pinned repositories.
 
@@ -157,9 +158,27 @@ check the launcher with a synthetic publisher and app-server.
 ssh-add --apple-use-keychain ~/.secrets/ssh/id_rsa
 ```
 
-### Secrets
+## Secrets
 
-- Use fnox and [config.toml](./home/dot-config/fnox/config.toml)
+Personal zsh keeps `fnox activate` for project settings. The owner chose
+[`env = "exec"`](home/dot-config/fnox/config.toml) so adding a GitHub token or another key
+does not give it to every program. Name each consumer's keys explicitly, for example
+`fnox exec --only SERVICE_TOKEN -- my-command`. Its children inherit the value.
+Use `fnox set --global --env exec NAME` when adding a personal credential.
+A project-wide `env = true` can override the global default. Rotation keeps the explicit setting.
+Use `env = true` on an individual project entry only when every command there needs it.
+
+In a personal shell, `ag`, `aicommit2` and `cli_llm_proxy_models` request the model provider key.
+On Linux, Git calls its HTTPS credential helper outside zsh. Both the helper and the zsh
+function run `github-cli` so only `gh` and its children receive the agent profile's GitHub token.
+The explicit fnox config path keeps a project from substituting a key with the same name.
+mise asks for its own token when it contacts GitHub. Atuin login and tokscale submission
+each request their own credentials. See [agent credentials](home/dot-t3/README.md#agent-credentials)
+for the container clients.
+
+On migration, close old shells and sessions and restart the container after deployment.
+An existing shell or pitchfork supervisor can still pass its old environment to children.
+Check running workflows before stopping T3.
 
 ## Packages
 

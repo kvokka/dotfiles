@@ -144,7 +144,8 @@
 [includeIf "gitdir:{{ env.HOME }}/.dotfiles/**"]
     path = ~/.config/git/config-dotfiles
 
+{% set gh = "github-cli" if https else "gh" -%}
 [credential "https://github.com"]
-    helper = !gh auth git-credential
+    helper = !{{ gh }} auth git-credential
 [credential "https://gist.github.com"]
-    helper = !gh auth git-credential
+    helper = !{{ gh }} auth git-credential

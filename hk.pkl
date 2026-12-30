@@ -27,7 +27,7 @@ steps {
   ["test_coder_profiles"] = (test) {
     glob = List(
       "merge/codex*", "merge/t3-settings.json.tera", "home/dot-t3/**", "home/dot-local/bin/codex-trusted",
-      "home/dot-config/zshrc.d/500-commands.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
+      "{linux,macos}/dot-config/zshrc.d/510-agents.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
       "linux/dot-codex/**", "linux/dot-config/nono/**", "tests/test_coder_profiles.py", "tests/dotfiles.py"
     )
     check = "python3 -B tests/test_coder_profiles.py"
@@ -37,10 +37,29 @@ steps {
     glob = List("home/dot-local/bin/codex-trusted", "tests/test_codex_trusted.py")
     check = "python3 -B tests/test_codex_trusted.py"
   }
+  ["test_personal_credentials"] = (test) {
+    glob = List(
+      "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-config/git/config.tera",
+      "home/dot-config/zshrc.d/**", "{linux,macos}/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/github-cli",
+      "tests/test_personal_credentials.py", "tests/dotfiles.py"
+    )
+    check = "python3 -B tests/test_personal_credentials.py"
+  }
+  // The live command and HTTPS boundaries share the trusted fnox configuration.
+  ["test_agent_proxy"] = (test) {
+    glob = List(
+      "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-zshenv.tera", "home/dot-config/zshrc.d/800-secrets.zsh",
+      "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
+      "linux/dot-config/nono/**", "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
+      "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/agent-*", "home/dot-local/bin/codex-trusted",
+      "merge/t3-settings.json.tera", "merge/codex*", "tests/test_agent_proxy.py", "tests/dotfiles.py"
+    )
+    check = "python3 -B tests/test_agent_proxy.py"
+  }
   // cg-cmd confines a command with nono (Linux).
   ["test_cg_cmd"] = (test) {
     glob = List(
-      "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/agent-cmd.json",
+      "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
       "linux/dot-config/mbx/config.toml", "tests/test_cg_cmd.py"
     )
     check = "python3 -B tests/test_cg_cmd.py"

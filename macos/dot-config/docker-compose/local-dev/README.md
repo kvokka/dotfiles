@@ -185,33 +185,20 @@ when an established tool can tell the sessions apart.
 
 ## What a command may touch
 
-`cg-cmd` runs a command of an agent under [nono](https://nono.sh/docs/llms.txt),
-with the cgroup tree or without it. nono makes the kernel (Landlock) refuse
-every path its profile does not list, `~/.config/nono/profiles/agent-cmd.json`:
-the project folders, `/tmp` and the caches can be written, the tools and their
-configs read. SSH keys, the credential files of the clients, `sudo` and the
-rest of `~` are closed, and variables that hold keys are dropped. It guards
-against accidents. It does not stop an attacker, who has the docker socket.
+[nono](https://nono.sh/docs/llms.txt) uses Landlock to restrict a whole Claude or Codex session,
+including native tools, plugin hooks, background jobs and subagents. Each profile inherits the previous one.
 
-**The switch** is the variable `NONO_PROFILE` of a provider instance. Without it
-`cg-cmd` runs the command without nono.
+| Profile | Used by | What it opens |
+| --- | --- | --- |
+| `agent-cmd` | Shell commands of both coders | Projects, tools, shared caches and separate install directories |
+| `agent-session` | Both coder clients and their plugin hooks | Client state, cgroups, disk-guard markers and command records |
+| `agent-interactive` | Personal Claude and Codex chats and T3 terminals | The local T3 CLI and the proxy settings needed to launch another client |
 
-- `claude-coder` has it, in `env` of `~/.t3/claude-coder/settings.json`. The
-  `SessionStart` hook there tells the agent what `Permission denied` means.
-- The main Claude: the same variable and hook in `~/.claude/settings.json`.
-- `codex-coder` has it, in its `environment` in T3's settings
-  (`dot_t3/private_userdata/modify_settings.json`). The same `SessionStart` hook
-  is in `~/.t3/codex-coder/config.toml`, with its trust hash.
-- The main Codex: the variable in the `environment` of an instance `codex` in
-  T3's settings, the hook and its hash in `~/.codex/config.toml`.
-- The main clients start workflow runs with `t3 workflow`, which reads
-  `~/.t3/userdata`, and that is closed. Settle this before their turn.
-
-With `NONO_PROFILE` set, a command fails with nono's error when the binary is
-missing or the profile is broken. It never runs bare. The hooks and MCP servers
-of a Claude plugin (`CLAUDE_PLUGIN_ROOT`) and a terminal run without nono: a
-plugin keeps its state in places closed to a command. Hooks of a settings file
-run under it.
+`cg-cmd --session` prepares the writable directories before nono resolves the grants.
+Both coder instances set `NONO_PROFILE=agent-cmd`. For their shell commands `cg-cmd` applies that
+narrower profile to keep client state private. Their `SessionStart` hooks explain refusals.
+A missing binary or invalid profile stops the launch. T3 terminals skip Atuin to keep personal
+history and its key private. See [agent credentials](../../../../home/dot-t3/README.md#agent-credentials).
 
 **What was refused** is in `~/.local/state/nono-denials/denials.log`, a line for
 each refusal, also of one the program kept to itself:
@@ -249,11 +236,12 @@ nono why --profile agent-cmd --op read --path ~/some/path
 
 The owner's decisions:
 
-- **Commands are wrapped, not the whole agent.** The guard before this one
-  refused 75 commands and none of them rightly, so the narrow step comes first.
-  Reopen when commands have run for a while without false refusals.
-- **The docker socket stays open**, although a container started through it can
-  reach everything. Closing it needs `nono run` with
+- **Keep the guard on the whole session.** The owner wants accidental reads of the age key and
+  local edits of the installed configuration to fail, including through native tools. Put a
+  reproducible change in the dotfiles instead. Revisit the boundary if untrusted code needs
+  isolation. Shared caches and processes with the same UID remain outside that guarantee.
+- **The docker socket stays open** so interactive agents can start containers on the host.
+  A container started through it can reach everything. Closing it needs `nono run` with
   `linux.af_unix_mediation: "pathname"`: about 23 ms and an audit file per
   command, against 7 ms. Reopen when that cost falls or the goal becomes to stop
   an attacker.
@@ -317,30 +305,18 @@ nonempty home without it, run `mkdir -p ~/.local/share/mise/installs` as
 host to pick up the mount and image. With an existing home, run
 `dc exec console dotfiles-apply` to update the nono profile too.
 
-`claude-coder` came first, by the agent's proposal, to meet false refusals in
-one instance before all of them. The owner chose `codex-coder` as the next one.
+Workflows run their own steps outside nono. A stand or check can show its output to a session.
+Keep credentials out of that output.
 
-What stays outside or does not work:
+Limits of coder commands:
 
-- Claude's Read, Edit and Write, Codex's `apply_patch` and plugin hooks, and MCP
-  servers do not pass through `cg-cmd`.
-- What a workflow runs itself does not either, in the environment of the T3 server,
-  with `gcloud` and every key: a project's `ci` and stand scripts of `t3.json`, and
-  the `checks` a coder asks for. A session gets the output. This is how a workflow
-  reaches a cloud without opening it to a session.
 - `sudo` fails.
 - `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
   `~/.config/configstore`: a test gives it a `HOME` or an `XDG_CONFIG_HOME` of its
   own. A nested `claude -p` or `codex exec` finds neither its credentials nor its
   keys. The workflows start none.
-- `t3 workflow` and a query of T3's database (`~/.t3/userdata/statev2.sqlite`)
-  fail: that folder is closed. The main clients, which run without nono, can read it.
-- `/proc/<pid>/environ` of a process an earlier command started cannot be read.
-- The keys of fnox do not reach a command, `GITHUB_TOKEN` apart: the variables are
-  dropped, and `fnox get` cannot read the key that decrypts them. `fnox exec`
-  still runs its command, without the values. `fnox list` works by the owner's
-  choice, so an agent can name the variable it lacks. A project that needs one
-  gets it by name from the owner, not by opening the pattern.
+- The T3 database and the workflow CLI are closed.
+- A command cannot read another session's process environment or the key that decrypts fnox values.
 - `terraform` and `tofu` reach Google Cloud only with `GOOGLE_OAUTH_ACCESS_TOKEN`
   set for them, since `gcloud`, which prints that token, is closed.
 - In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and

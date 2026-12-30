@@ -34,7 +34,7 @@ class Identity(unittest.TestCase):
         self.source = self.home / ".dotfiles/home/dot-config/fnox/config.toml"
         self.source.parent.mkdir(parents=True)
         self.source.write_text(
-            'default_provider = "age_agent"\nif_missing = "ignore"\nenv = true\n[providers]\n'
+            'default_provider = "age_agent"\nif_missing = "ignore"\nenv = "exec"\n[providers]\n'
             f'age_agent = {{ type = "age", recipients = ["{recipient}"] }}\n[secrets]\n'
             '[profiles.agent.secrets]\nOF_AN_AGENT = { default = "x" }\n'
         )
@@ -90,6 +90,11 @@ class Identity(unittest.TestCase):
         shown = self.run_tool("fnox", "exec", "--", "env").stdout
         self.assertIn("OF_AN_AGENT=", shown)
         self.assertNotIn(f"{SECRET}=", shown)
+        # Even a project with shell activation enabled must not export T3 Connect.
+        (self.home / "fnox.toml").write_text("env = true\n")
+        exposed = self.run_tool("fnox", "-P", "t3", "hook-env", "-s", "zsh")
+        self.assertEqual(exposed.returncode, 0, exposed.stderr)
+        self.assertNotIn(SECRET, exposed.stdout)
 
     def test_a_t3_linked_by_hand_is_left_alone(self):
         self.saved()

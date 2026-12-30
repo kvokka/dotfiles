@@ -1,8 +1,12 @@
-# The ZDOTDIR of all that T3 starts, set by its daemon (mise/config.devcontainer.toml). Codex has
-# no setting that puts a script in front of its commands, so the shell of its tool call starts
-# over through cg-cmd, which limits it (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md,
-# "A command that runs away"). Every other shell, and the one cg-cmd starts, goes on with the startup files of $HOME.
+# T3 starts a terminal or asks a login shell for PATH. Enter nono before reading any startup file.
 unset ZDOTDIR
+if [[ $AGENT_CONTEXT == server ]]; then
+  args=()
+  [[ -o login ]] && args+=(-l)
+  [[ -o interactive ]] && args+=(-i)
+  [[ -n $ZSH_EXECUTION_STRING ]] && args+=(-c "$ZSH_EXECUTION_STRING")
+  exec ~/.config/docker-compose/local-dev/agent-env session /usr/bin/zsh "${args[@]}"
+fi
 if [[ -n $CODEX_TOOL_CALL_ID && -n $ZSH_EXECUTION_STRING ]]; then
   if [[ -o login ]]; then
     exec ~/.config/docker-compose/local-dev/cg-cmd "exec zsh -lc ${(qq)ZSH_EXECUTION_STRING}"

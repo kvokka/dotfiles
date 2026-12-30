@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$HOME/.config/docker-compose/local-dev/agent-env" session "$HOME/.local/bin/codex-trusted" "$@"

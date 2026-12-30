@@ -23,8 +23,6 @@
       "$HOME/.claude/plugins", "$HOME/.claude/projects", "$HOME/.claude/session-env", "$HOME/.claude/shell-snapshots", "$HOME/.claude/skills",
       // Claude puts its own `rm` from here first on PATH; a bash script fails on it when it is closed.
       "$HOME/.claude/rm-guard",
-      // Not ~/.codex/shell_snapshots: the main Codex saves its variables there, API keys included, and loads them
-      // before each command, which would undo deny_vars. Those of codex-coder hold none.
       "$HOME/.codex/plugins", "$HOME/.codex/skills",
       "$HOME/.config/docker-compose", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/hk", "$HOME/.config/mbx", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
       // For a cg-cmd inside a sandboxed command.
@@ -32,7 +30,7 @@
       "$HOME/.dotfiles",
       "$HOME/.local/bin", "$HOME/.local/share/kvokka-harness-plugins", "$HOME/.local/share/mise", "$HOME/.local/share/pnpm", "$HOME/.local/share/uv", "$HOME/.local/share/vale",
       "$HOME/.oh-my-zsh", "$HOME/.config/oh-my-zsh", "$HOME/.rustup", "$HOME/go",
-      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/shell_snapshots", "$HOME/.t3/codex-coder/skills",
+      "$HOME/.t3/claude-coder", "$HOME/.t3/codex-coder/plugins", "$HOME/.t3/codex-coder/skills",
       "$HOME/.t3/runtime", "$HOME/.t3/tools", "$HOME/.t3/zsh",
       // The server runs this code outside the sandbox. The hook of codex-coder and the skills call its programs.
       "$HOME/.t3/workflows",
@@ -62,6 +60,8 @@
       "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm"
     ],
     "read_file": [
+      // ag and the prompt in T3 terminals use the same settings as personal zsh.
+      "$HOME/.config/aicommit2/config.ini", "$HOME/.config/oh-my-posh/config.yaml",
       // The plugin cache of tofu and terraform.
       "$HOME/.terraformrc",
       // mise reads the daemons from it behind each of its shims.
@@ -79,9 +79,7 @@
     "bypass_protection": ["$HOME/.ssh/config", "$HOME/.bashrc", "$HOME/.profile", "$HOME/.zprofile", "$HOME/.zshenv", "$HOME/.zshrc"]
   },
   "environment": {
-    // GITHUB_TOKEN stays: git, gh and mise work by it. Landlock does not close a socket, so the ssh-agent goes by its variable.
-    // Keep them in step with shell_environment_policy of ~/.t3/codex-coder/config.toml: its snapshots bring variables back.
-    "deny_vars": ["*_API_KEY", "*PASSWORD*", "ATUIN_ENCRYPTION_KEY", "GRAFANA_*", "TOKSCALE_*", "FNOX_*", "MISE_GITHUB_TOKEN", "OTEL_EXPORTER_OTLP_HEADERS", "SSH_AUTH_SOCK", "CARGO_REGISTRY_TOKEN", "CARGO_REGISTRIES_*_TOKEN"],
+    "deny_vars": ["FNOX_AGE_KEY", "SSH_AUTH_SOCK", "CARGO_REGISTRY_TOKEN", "CARGO_REGISTRIES_*_TOKEN"],
     "set_vars": {
       // Where cg-cmd knows the session, it gives the command a folder of that session in /tmp instead.
       // SQLite picks /var/tmp by access(), which does not see Landlock, and then fails to write there.

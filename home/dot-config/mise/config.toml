@@ -137,6 +137,8 @@ target = """~/.t3/userdata/secrets/usage-limit-source-\
     {% if vars.t3_usage_field != 'managementKey' %}-{{ vars.t3_usage_field | b64_encode(url_safe=true, padded=false) }}{% endif %}.bin"""
 
 [settings]
+# mise asks only when it needs GitHub. Agents already have the proxy placeholder.
+github.credential_command = 'test "$MISE_CREDENTIAL_HOST" = github.com && fnox -c "$HOME/.config/fnox/config.toml" get MISE_GITHUB_TOKEN'
 
 minimum_release_age = "3d"
 minimum_release_age_excludes = [
@@ -167,12 +169,12 @@ depends = ["bootstrap:atuin"]
 [tasks."bootstrap:atuin"]
 hide = true
 # zsh reads ~/.zshenv, which names the key fnox decrypts with. The bootstrap of a new container starts from `sh`, where
-# neither that name nor the secrets of `fnox activate` are set.
+# neither that name nor the Atuin credentials are set.
 shell = "zsh -e -c"
 run = """
 [ -s "$FNOX_AGE_KEY_FILE" ] || { echo "skip: no key of fnox at '$FNOX_AGE_KEY_FILE'"; exit 0; }
 # atuin takes ATUIN_PASSWORD and ATUIN_ENCRYPTION_KEY from the environment
-atuin status >/dev/null 2>&1 || fnox exec -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
+atuin status >/dev/null 2>&1 || fnox -c "$HOME/.config/fnox/config.toml" exec --only ATUIN_PASSWORD,ATUIN_ENCRYPTION_KEY -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
 
 # the plugin itself comes from the dotfiles (~/.config/oh-my-zsh/plugins/atuin);
 # only the version-specific completions are generated here

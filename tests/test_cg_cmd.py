@@ -108,14 +108,14 @@ class CgCmd(unittest.TestCase):
                 # The working folder of a command opens nothing by itself.
                 self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
 
-    def test_secret_variables_are_dropped(self):
+    def test_placeholders_survive_while_cargo_and_ssh_stay_private(self):
         shown = ("echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none} "
                  "${CARGO_REGISTRY_TOKEN-none} ${CARGO_REGISTRIES_SAMPLE_TOKEN-none}")
         for name, script in self.scripts.items():
             with self.subTest(name):
-                result = self.run_in(script, shown, SAMPLE_API_KEY="k", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t",
+                result = self.run_in(script, shown, SAMPLE_API_KEY="fnox_proxy_synthetic", SSH_AUTH_SOCK="s", GITHUB_TOKEN="t",
                                      CARGO_REGISTRY_TOKEN="sample", CARGO_REGISTRIES_SAMPLE_TOKEN="sample")
-                self.assertEqual(result.stdout, "none none t none none\n")
+                self.assertEqual(result.stdout, "fnox_proxy_synthetic none t none none\n")
 
     def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
         # Stand in for the read-only volume and make the mise binary visible from the synthetic home.
@@ -195,7 +195,7 @@ class CgCmd(unittest.TestCase):
         self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.t3/workflows/bin/sample.sh").stderr)
 
     def test_session_is_left_for_the_log_of_refusals(self):
-        commands = self.home / ".local/state/nono-denials/commands"
+        commands = self.home / ".local/state/nono-denials/sessions/commands"
         commands.parent.mkdir(parents=True)
         for name, script in self.scripts.items():
             with self.subTest(name):

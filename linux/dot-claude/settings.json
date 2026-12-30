@@ -6,6 +6,7 @@
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
   "permissions": {
+    "allow": ["mcp__fnox__get_secret"],
     "deny": ["NotebookEdit", "Agent(statusline-setup)"],
     "defaultMode": "auto"
   },

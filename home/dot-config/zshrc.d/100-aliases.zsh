@@ -16,5 +16,3 @@ alias gcom='git checkout master'
 alias ag='aicommit2'
 
 alias brave_debug="open -a 'Brave Browser' --args --remote-debugging-port=9222"
-
-alias cli_llm_proxy_models='curl -H "Authorization: Bearer ${MY_CLI_LLM_PROXY_API_KEY}" "${MY_CLI_LLM_PROXY_URL}/models" | jq'

@@ -43,6 +43,9 @@ screen_reader_detection_done = true
 "gpt-5.6-sol" = 4
 "gpt-6.1-sol" = 4
 
+[mcp_servers.fnox]
+url = "http://127.0.0.1:3784/mcp"
+
 [analytics]
 enabled = false
 
@@ -50,6 +53,8 @@ enabled = false
 enabled = false
 
 [features]
+# cg-cmd runs mise for each command. A saved environment would replay revoked placeholders.
+shell_snapshot = false
 search_tool = true
 fast_mode = true
 terminal_resize_reflow = true
