@@ -8,8 +8,11 @@ itself. This file describes the server, the coder profiles and the manual steps.
 
 - `userdata/`: T3's settings and themes. T3 rewrites `settings.json` itself, so mise
   merges the pinned keys of `merge/t3-settings.json.tera` into the current file. The text generator's `baseUrl` and the usage limit source's `url`
-  come from `[vars]` of `~/.config/mise/config.toml`: T3 expands no variables in its settings. Its secrets are files of
-  `userdata/secrets`; mise writes those of the proxy from fnox.
+  come from `[vars]` in the dotfiles source `home/dot-config/mise/config.toml`. T3 expands no variables in its settings.
+  To rename a proxy entry, change
+  `t3_generator_id` or `t3_usage_id` there. Change `t3_generator_field` or `t3_usage_field` only if T3 renames
+  the secret field. mise uses the same names for the settings and the Base64URL filenames in `userdata/secrets`.
+  T3 omits the field suffix for `managementKey`.
 - `claude-coder/` holds the Claude provider settings. T3 passes `settings.json` to Claude with `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml` and the [plugin policy](#codex-plugin-hooks) for this profile.
 
@@ -184,8 +187,9 @@ setting cannot draw this line: Claude's `language` covers every reply of a sessi
 ## Manual steps, once per machine
 
 1. **The text generator's API key and the management key of the usage limit source**: mise writes them to
-   `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). Where fnox
-   cannot give them, the apply goes on without them: enter them in T3's Settings.
+   `userdata/secrets` from fnox (`MY_CLI_LLM_PROXY_API_KEY`, `MY_CLI_PROXY_MANAGEMENT_PASSWORD`). If fnox
+   cannot supply a key, mise keeps the file and mask for that name. If the name is new and fnox lacks the key,
+   enter it in T3's Settings.
 
 2. **T3 Connect**, once for each environment: `t3 connect`, then `bun ~/.t3/identity.mjs save`, and commit the fnox
    config it names ([Environments and new volumes](#environments-and-new-volumes)).
