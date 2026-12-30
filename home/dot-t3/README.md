@@ -69,11 +69,10 @@ An omitted method or path list allows all on that host. A secret without a rule 
 the proxy environment and MCP. Atuin, tokscale, T3 identity and workflow signing
 run outside the agents. Project fnox files cannot add a grant.
 
-The owner allows the agent to bootstrap four runner Spaces with `HF_TOKEN`.
-The proxy permits identity and Space checks, repository creation and the four trusted publisher routes.
-The Hub uses one creation endpoint for every repository. The caller must check the account and Space names
-before creating anything. Routine deployments use GitHub Actions OIDC. Remove the bootstrap routes
-when the pool no longer needs provisioning.
+The owner chose `HF_TOKEN` for GET and POST under `/api/spaces/` across accounts and repositories.
+The proxy also permits GET for the account identity and the Spaces list, and POST for repository creation.
+The Hub shares that creation route across repository types. Each caller must check its target account
+and repository before writing. Revisit these grants if the agent stops managing Spaces.
 
 On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
 the updated key and permissions. A request already sent can finish. A client must honor the HTTPS

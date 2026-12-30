@@ -60,21 +60,12 @@ egress = "permissive"
 rules = [
   { secret = "HF_TOKEN", domain = "huggingface.co", methods = ["GET"], paths = [
     "/api/whoami-v2",
-    "/api/spaces/Oleg4803/umum-runner-1",
-    "/api/spaces/Oleg4803/umum-runner-2",
-    "/api/spaces/Oleg4803/umum-runner-3",
-    "/api/spaces/Oleg4803/umum-runner-4",
-    "/api/spaces/Oleg4803/umum-runner-1/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-2/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-3/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-4/settings/trusted-publishers",
+    "/api/spaces",
+    "/api/spaces/**",
   ] },
   { secret = "HF_TOKEN", domain = "huggingface.co", methods = ["POST"], paths = [
     "/api/repos/create",
-    "/api/spaces/Oleg4803/umum-runner-1/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-2/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-3/settings/trusted-publishers",
-    "/api/spaces/Oleg4803/umum-runner-4/settings/trusted-publishers",
+    "/api/spaces/**",
   ] },
   { secret = "GITHUB_TOKEN", domain = "api.github.com" },
   { secret = "GITHUB_TOKEN", domain = "uploads.github.com", methods = [
