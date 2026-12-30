@@ -1,0 +1,313 @@
+#!/usr/bin/python3 -I
+"""Keep one address and TLS trust root while fnox rotates its single-request proxies."""
+
+import asyncio
+import base64
+import ctypes
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+import re
+import secrets
+import signal
+import ssl
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+from urllib.parse import urlsplit
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-proxy"
+PUBLIC = STATE / "public"
+CONFIG = HOME / ".config/fnox/config.toml"
+KEY = HOME / ".secrets/ssh/kvokka-agent"
+
+
+def protect():
+    # PR_SET_DUMPABLE, including the child holding fnox's private proxy password.
+    if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0):
+        raise OSError("cannot protect proxy memory")
+
+
+def openssl(folder, *args):
+    subprocess.run(["openssl", *args], cwd=folder, check=True, timeout=5,
+                   stdin=subprocess.DEVNULL, capture_output=True)
+
+
+def authority(folder):
+    openssl(folder, "req", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-noenc",
+            "-x509", "-days", "3650", "-subj", "/CN=Agent proxy", "-keyout", "ca.key", "-out", "ca.pem",
+            "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign")
+    bundle = PUBLIC / "bundle.pem"
+    tmp = bundle.with_suffix(".new")
+    tmp.write_bytes(Path(ssl.get_default_verify_paths().cafile).read_bytes() + b"\n" + (folder / "ca.pem").read_bytes())
+    tmp.replace(bundle)
+
+
+def certificate(folder, issuer, domains):
+    def san(domain):
+        try:
+            return "IP:" + str(ipaddress.ip_address(domain))
+        except ValueError:
+            if not re.fullmatch("[a-z0-9.-]+", domain):
+                raise ValueError("expected an exact DNS name")
+            return "DNS:" + domain
+
+    names = ",".join(map(san, sorted(domains)))
+    (folder / "ext").write_text(f"subjectAltName={names}\nextendedKeyUsage=serverAuth\n"
+                                "basicConstraints=critical,CA:FALSE\nauthorityKeyIdentifier=keyid\n")
+    openssl(folder, "req", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-noenc",
+            "-subj", "/CN=Agent proxy", "-keyout", "leaf.key", "-out", "leaf.csr")
+    openssl(folder, "x509", "-req", "-in", "leaf.csr", "-CA", issuer / "ca.pem",
+            "-CAkey", issuer / "ca.key", "-extfile", "ext", "-days", "365", "-out", "leaf.pem")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(folder / "leaf.pem", folder / "leaf.key")
+    return context
+
+
+def snapshot(raw, folder):
+    """Pass only the selected age ciphertext and rules to fnox. No project config, imports or leases."""
+    doc = tomllib.loads(raw.decode())
+    proxy = doc.get("proxy", {})
+    if extra := proxy.keys() - {"rules", "allow_private"}:
+        raise ValueError(f"unsupported proxy settings: {sorted(extra)}")
+    values = doc.get("secrets", {}) | doc.get("profiles", {}).get("agent", {}).get("secrets", {})
+    # Even a key without a route is masked. Only a rule lets fnox resolve it.
+    env = {name: "fnox_proxy_" + hashlib.sha256(name.encode()).hexdigest()[:32]
+           for name, secret in values.items() if isinstance(secret, dict) and "value" in secret}
+    selected, domains = set(), set()
+    lines = ['root = true', '[providers.local]', 'type = "age"', 'recipients = []', '[secrets]']
+    for rule in proxy.get("rules", []):
+        name, domain = rule["secret"], rule["domain"]
+        if not re.fullmatch("[a-zA-Z_][a-zA-Z_0-9]*", name):
+            raise ValueError("invalid variable name")
+        if extra := rule.keys() - {"secret", "domain", "header", "query", "methods", "paths", "allow_encoded_slashes"}:
+            raise ValueError(f"unsupported rule settings: {sorted(extra)}")
+        domains.add(domain)
+        if name not in selected:
+            secret = values[name]
+            provider = doc["providers"][secret.get("provider", doc.get("default_provider"))]
+            if provider["type"] != "age" or not secret["value"] or secret.keys() - {"provider", "value", "description"}:
+                raise ValueError("expected an encrypted age secret")
+            lines.append(f'{name} = {{ provider = "local", value = {json.dumps(secret["value"])} }}')
+            selected.add(name)
+        rule["placeholder"] = env[name]
+    lines += ['[proxy]', 'egress = "permissive"', 'audit = false',
+              'allow_private = ' + json.dumps(proxy.get("allow_private", []))]
+    for rule in proxy.get("rules", []):
+        lines.append("[[proxy.rules]]")
+        lines.extend(f"{key} = {json.dumps(value)}" for key, value in rule.items())
+    (folder / "fnox.toml").write_text("\n".join(lines) + "\n")
+    return env, domains
+
+
+class Worker:
+    def __init__(self, raw):
+        self.raw = raw
+        self.tmp = tempfile.TemporaryDirectory(dir=STATE)
+        self.proc = None
+        self.active = 0
+        self.retired = False
+
+    async def start(self, issuer):
+        folder = Path(self.tmp.name)
+        self.env, self.domains = snapshot(self.raw, folder)
+        if not self.domains:
+            return
+        self.server = certificate(folder, issuer, self.domains)
+        env = dict(HOME=str(folder), PATH=os.environ["PATH"], TMPDIR=str(folder),
+                   FNOX_AGE_KEY_FILE=str(KEY), FNOX_DAEMON="off", FNOX_NON_INTERACTIVE="1")
+        if "SSL_CERT_FILE" in os.environ:
+            env["SSL_CERT_FILE"] = os.environ["SSL_CERT_FILE"]
+        self.proc = await asyncio.create_subprocess_exec(
+            "fnox", "--config", "./fnox.toml", "proxy", "run", "--", sys.executable, "-I", __file__, "ready",
+            cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        async with asyncio.timeout(8):
+            url, ca = json.loads(await self.proc.stdout.readline())
+        url = urlsplit(url)
+        self.address = url.hostname, url.port
+        self.auth = basic(f"{url.username}:{url.password}")
+        self.client = ssl.create_default_context(cafile=ca)
+
+    async def drain(self):
+        if self.retired and not self.active:
+            if self.proc:
+                self.proc.stdin.close()
+                try:
+                    await asyncio.wait_for(self.proc.wait(), 3)
+                except TimeoutError:
+                    self.proc.kill()
+                    await self.proc.wait()
+            self.tmp.cleanup()
+
+
+def basic(login):
+    return b"Basic " + base64.b64encode(login.encode())
+
+
+class Proxy:
+    def __init__(self, issuer):
+        self.issuer = issuer
+        self.lock = asyncio.Lock()
+        self.worker = None
+        self.workflows = secrets.token_hex(32).encode()
+        self.login = "agent:" + secrets.token_hex(24)
+
+    async def retire(self):
+        old, self.worker = self.worker, None
+        if old:
+            old.retired = True
+            await old.drain()
+
+    async def current(self):
+        async with self.lock:
+            try:
+                while True:
+                    raw = CONFIG.read_bytes()
+                    w = self.worker
+                    if w and raw == w.raw and (not w.proc or w.proc.returncode is None):
+                        return w
+                    await self.retire()
+                    self.worker = Worker(raw)
+                    await self.worker.start(self.issuer)
+                    # An edit during startup requires another pass before publishing.
+            except BaseException:
+                await self.retire()
+                print("ERROR agent-proxy: cannot load fnox rules or start proxy", file=sys.stderr)
+                raise
+
+    async def workflow(self, reader, writer, headers):
+        # The T3 CLI reads its server signing key even to list runs. Keep it outside nono.
+        if b"Authorization: Bearer " + self.workflows not in headers:
+            raise PermissionError("workflow access denied")
+        length, = [int(line.split(b":")[1]) for line in headers if line.startswith(b"Content-Length:")]
+        if not 0 < length <= 131072:
+            raise ValueError("invalid workflow request")
+        args = json.loads(await reader.readexactly(length))
+        if not isinstance(args, list) or not args or not all(isinstance(arg, str) for arg in args):
+            raise ValueError("expected CLI arguments")
+        if (args[0] not in {"list", "start", "show", "resume", "cancel", "questions", "signal", "withdraw"}
+                and args[:2] != ["store", "list"]) or any(arg.startswith("--base-dir") for arg in args):
+            raise PermissionError("unsupported workflow operation")
+        process = await asyncio.create_subprocess_exec(
+            "t3", "workflow", *args, cwd=HOME, env={"HOME": str(HOME), "PATH": os.environ["PATH"]},
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            out, err = await process.communicate()
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+        writer.write(b"HTTP/1.0 200 OK\r\n\r\n" + json.dumps(
+            [process.returncode, out.decode(), err.decode()]).encode())
+        await writer.drain()
+
+    async def handle(self, reader, writer):
+        worker = upstream = None
+        try:
+            async with asyncio.timeout(20):
+                # libcurl may wait for a challenge and retry on this connection.
+                for attempt in range(2):
+                    head = await reader.readuntil(b"\r\n\r\n")
+                    request, *headers = head.split(b"\r\n")
+                    if any(k.lower() == b"proxy-authorization" and hmac.compare_digest(v.strip(), basic(self.login))
+                           for k, _, v in (line.partition(b":") for line in headers)):
+                        break
+                    writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
+                                 b'Proxy-Authenticate: Basic realm="agent"\r\nContent-Length: 0\r\n\r\n')
+                    await writer.drain()
+                else:
+                    return
+                if request == b"POST /workflow HTTP/1.1":
+                    return await self.workflow(reader, writer, headers)
+                current = await self.current()
+                if request == b"GET /env HTTP/1.1":
+                    writer.write(b"HTTP/1.0 200 OK\r\n\r\n" + json.dumps(current.env).encode())
+                    return
+                match = re.fullmatch(rb"CONNECT ([a-zA-Z0-9.-]+):([0-9]+) HTTP/1\.[01]", request)
+                if not match or not current.proc:
+                    raise ValueError("unsupported request")
+                host = match[1].decode().lower()
+                intercept = host in current.domains
+                first = b""
+                if intercept:
+                    if match[2] != b"443":
+                        raise ValueError("wrong port")
+                    writer.write(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+                    await writer.start_tls(current.server)
+                    first = await reader.readuntil(b"\r\n\r\n")
+                    # An idle CONNECT cannot pin a grant. fnox takes one request per connection.
+                    current = await self.current()
+                    if host not in current.domains:
+                        return
+                worker = current
+                worker.active += 1
+                remote, upstream = await asyncio.open_connection(*worker.address)
+                upstream.write(request + b"\r\nProxy-Authorization: " + worker.auth + b"\r\n\r\n")
+                answer = await remote.readuntil(b"\r\n\r\n")
+                if not answer.startswith(b"HTTP/1.1 200 "):
+                    raise ConnectionError("fnox refused CONNECT")
+                if intercept:
+                    await upstream.start_tls(worker.client, server_hostname=host)
+                    upstream.write(first)
+                else:
+                    writer.write(answer)
+            async with asyncio.TaskGroup() as group:
+                send = group.create_task(copy(reader, upstream))
+                await copy(remote, writer)
+                send.cancel()
+        except Exception:
+            # Never log request data or fnox diagnostics, even for malformed input.
+            print("ERROR agent-proxy: refused or interrupted request", file=sys.stderr)
+            if not writer.get_extra_info("ssl_object") and not upstream:
+                writer.write(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")
+        finally:
+            writer.close()
+            if upstream:
+                upstream.close()
+            if worker:
+                worker.active -= 1
+                await worker.drain()
+
+
+async def copy(source, dest):
+    while data := await source.read(65536):
+        dest.write(data)
+        await dest.drain()
+
+
+async def main():
+    os.umask(0o077)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    stop = asyncio.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        asyncio.get_running_loop().add_signal_handler(sig, stop.set)
+    with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+        proxy = Proxy(Path(tmp))
+        authority(proxy.issuer)
+        async with await asyncio.start_server(proxy.handle, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            (STATE / "workflows").write_bytes(proxy.workflows)
+            endpoint = PUBLIC / "endpoint"
+            new = endpoint.with_suffix(".new")
+            new.write_text(f"http://{proxy.login}@127.0.0.1:{port}")
+            new.replace(endpoint)
+            print(f"agent-proxy listening on 127.0.0.1:{port}", flush=True)
+            try:
+                await stop.wait()
+            finally:
+                endpoint.unlink()
+                await proxy.retire()
+
+
+if __name__ == "__main__":
+    protect()
+    if sys.argv[1:] == ["ready"]:
+        print(json.dumps([os.environ["HTTPS_PROXY"], os.environ["SSL_CERT_FILE"]]), flush=True)
+        sys.stdin.read()
+    else:
+        asyncio.run(main())

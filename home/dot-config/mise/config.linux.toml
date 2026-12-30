@@ -89,6 +89,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:keychain" = "latest"
 "apt:socat" = "latest"                 # claude code
 
+"apt:openssl" = "latest"
 "apt:openssh-server" = "latest"
 # The shared libraries T3's headless browser (`~/.t3/tools/chrome-headless-shell`)
 # and the Chrome of agent-browser link to and the image lacks: without them

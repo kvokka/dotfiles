@@ -20,6 +20,6 @@ extract() {
     fi
 }
 
-if mise_active codex; then
+if [[ $OSTYPE != linux* ]] && mise_active codex; then
     codex() { "$HOME/.local/bin/codex-trusted" "$@"; }
 fi

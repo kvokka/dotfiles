@@ -50,6 +50,8 @@ enabled = false
 enabled = false
 
 [features]
+# cg-cmd runs mise for each command. A saved environment would replay revoked placeholders.
+shell_snapshot = false
 search_tool = true
 fast_mode = true
 terminal_resize_reflow = true

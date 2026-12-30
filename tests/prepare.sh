@@ -5,7 +5,7 @@ set -euo pipefail
 
 tools=(bun fnox nono oh-my-posh rumdl)
 sudo apt-get update -q
-sudo apt-get install -yq zsh
+sudo apt-get install -yq openssl zsh
 # The workflow makes the global hooks the only global layer of mise. These tools are in the other files of its folder, and
 # mise ignores that folder inside the checkout (miserc.toml).
 unset MISE_GLOBAL_CONFIG_FILE

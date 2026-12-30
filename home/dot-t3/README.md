@@ -16,10 +16,8 @@ itself. This file describes the server, the coder profiles and the manual steps.
 ## The server
 
 - **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
-  `fnox exec -- t3 serve --port 3773 --lan`; compose publishes 3773,
-  and a client pairs with `t3 pair`. `fnox exec` gives the server and every agent it starts the secrets of the fnox
-  profile, so a new secret reaches them after `pitchfork restart t3`. It runs the version mise pins, and its `watch` restarts it when mise installs another one,
-  which stops the agent turns under way.
+  `t3 serve --port 3773 --lan` after `agent-proxy` is ready. Compose publishes 3773. Pair a client with
+  `t3 pair`. A change of the T3 binary restarts the server and stops running turns.
 - **Its name** is the container's hostname, which compose sets from `DEV_ENV`
   (`~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "Several environments").
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
@@ -28,13 +26,35 @@ itself. This file describes the server, the coder profiles and the manual steps.
 
 ### Agent credentials
 
-The owner chose to keep automatic secret loading in personal shells and to share one local credential proxy
-among agents in the container. Interactive and coder agents need the same services. The goal is to keep
-the keys out of session output. Revisit sharing if agents need different permissions.
+The owner keeps automatic fnox loading in personal zsh. In the container, Claude and Codex share one proxy
+because they can use the same services. Revisit sharing if their permissions diverge. Use the zsh commands
+`claude` and `codex` or the launchers `agent-claude` and `agent-codex`. Starting a vendor binary directly
+from a personal shell gives it that shell's credentials.
 
-The proxy is still a proposal. The Linux server above passes real values to its children. Before switching,
-keep agent shells from loading the secrets again and keep the decryption key out of reach of native tools
-as well as shell commands. A proxy alone cannot enforce either restriction.
+Add an age secret to the installed fnox config in the default or `agent` profile. Add a row to its
+`[proxy].rules` array for each allowed route. For another key on an existing service, reuse the route
+with the new name. For a new API, set the exact host, authentication field, methods and paths, for example
+
+```toml
+{ secret = "FRUIT", domain = "api.example.org", header = "X-Key", methods = ["GET"], paths = ["/prices/**"] },
+```
+
+The default field is Authorization (including Basic). Use `query` for a query parameter.
+An omitted method or path list allows all on that host. Without a rule the owner wants the value masked too.
+The proxy cannot substitute it without a destination. Atlas Digest, local encryption keys, passwords and
+composite telemetry headers need their own consumers. Atuin, tokscale, T3 identity and workflow signing
+run outside the agents. Project fnox files cannot add a grant.
+
+The next tool command gets the current placeholders, even in an open thread. Each new HTTPS request uses
+the current file. The local address and CA stay put while the daemon replaces its private `fnox proxy run`
+and drains active requests. A bad edit blocks access until corrected. Check `pitchfork logs agent-proxy`.
+Running processes keep their environment. A client must use the HTTPS proxy and trust its CA. An approved
+service can do anything the token permits and can disclose it despite fnox filtering literal echoes.
+
+`agent-session` covers native tools, plugins, subagents and T3 terminals. The server keeps the signing keys.
+For interactive clients the proxy runs the workflow CLI operations used by the skills. Coder commands have
+no access to that interface. This protects against accidental disclosure within one UID. The Docker socket,
+trusted scripts run by workflows, shared caches and files from earlier sessions remain trust boundaries.
 
 ## The workflows
 
@@ -116,7 +136,7 @@ work alone; the workflows run on them.
   A `SessionStart` hook of each profile tells the session what a refusal means. Workflow steps outside nono reuse
   dependencies cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
   bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files. Codex
-  excludes registry tokens and Rust home paths from the snapshot it loads inside the sandbox.
+  skips shell snapshots. Its commands load the project environment through mise inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
   - By the owner's choice no client has instructions for all projects (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
@@ -274,7 +294,7 @@ needs installation even if the trust wrapper starts successfully.
 
 ## Codex plugin hooks
 
-Both Codex providers use `~/.local/bin/codex-trusted`. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
+Both Codex providers run `codex-trusted` inside the Linux session sandbox. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
 for verification and recovery. Each provider uses the policy from its own Codex home.
 
 Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish
