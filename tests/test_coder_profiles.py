@@ -51,8 +51,8 @@ class CoderProfile(unittest.TestCase):
         wrapper.parent.mkdir(parents=True)
         wrapper.write_text('#!/bin/sh\nprintf "%s\\n" "$CODEX_HOME" "$@"\n')
         wrapper.chmod(0o700)
-        commands = REPOSITORY / ("linux/dot-config/zshrc.d/510-agents.zsh" if sys.platform == "linux"
-                                 else "home/dot-config/zshrc.d/500-commands.zsh")
+        commands = ".config/zshrc.d/510-agents.zsh"
+        self.dotfiles.deploy(commands)
         output = subprocess.check_output(
             ["zsh", "-fc", 'mise_active() { return 0; }; source "$1"; CODEX_HOME="$HOME/custom" codex exec "two words"',
              "test", commands], cwd=self.home, env={"HOME": str(self.home), "PATH": "/usr/bin:/bin"},

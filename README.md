@@ -164,11 +164,14 @@ Personal zsh keeps `fnox activate` for project settings. The owner chose
 [`env = "exec"`](home/dot-config/fnox/config.toml) so adding a GitHub token or another key
 does not give it to every program. Name each consumer's keys explicitly, for example
 `fnox exec --only SERVICE_TOKEN -- my-command`. Its children inherit the value.
-Pin `env = "exec"` on each personal credential too. A project-wide `env = true` can override the global default.
+Use `fnox set --global --env exec NAME` when adding a personal credential.
+A project-wide `env = true` can override the global default. Rotation keeps the explicit setting.
 Use `env = true` on an individual project entry only when every command there needs it.
 
 In a personal shell, `ag`, `aicommit2` and `cli_llm_proxy_models` request the model provider key.
-In Linux zsh, `gh` and the Git HTTPS credential helper request the agent profile's GitHub token.
+On Linux, Git calls its HTTPS credential helper outside zsh. Both the helper and the zsh
+function run `github-cli` so only `gh` and its children receive the agent profile's GitHub token.
+The explicit fnox config path keeps a project from substituting a key with the same name.
 mise asks for its own token when it contacts GitHub. Atuin login and tokscale submission
 each request their own credentials. See [agent credentials](home/dot-t3/README.md#agent-credentials)
 for the container clients.

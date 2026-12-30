@@ -19,7 +19,3 @@ extract() {
         echo "'$1' is not a valid file"
     fi
 }
-
-if [[ $OSTYPE != linux* ]] && mise_active codex; then
-    codex() { "$HOME/.local/bin/codex-trusted" "$@"; }
-fi

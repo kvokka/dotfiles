@@ -27,7 +27,7 @@ steps {
   ["test_coder_profiles"] = (test) {
     glob = List(
       "merge/codex*", "merge/t3-settings.json.tera", "home/dot-t3/**", "home/dot-local/bin/codex-trusted",
-      "home/dot-config/zshrc.d/500-commands.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
+      "{linux,macos}/dot-config/zshrc.d/510-agents.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
       "linux/dot-codex/**", "linux/dot-config/nono/**", "tests/test_coder_profiles.py", "tests/dotfiles.py"
     )
     check = "python3 -B tests/test_coder_profiles.py"
@@ -40,7 +40,7 @@ steps {
   ["test_personal_credentials"] = (test) {
     glob = List(
       "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-config/git/config.tera",
-      "home/dot-config/zshrc.d/**", "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/github-cli",
+      "home/dot-config/zshrc.d/**", "{linux,macos}/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/github-cli",
       "tests/test_personal_credentials.py", "tests/dotfiles.py"
     )
     check = "python3 -B tests/test_personal_credentials.py"

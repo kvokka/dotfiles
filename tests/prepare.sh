@@ -3,7 +3,7 @@
 # next steps find the tools on PATH.
 set -euo pipefail
 
-tools=(bun jq npm:mcp-proxy fnox rust cargo:jdx/fnox nono oh-my-posh rumdl)
+tools=(bun jq npm:mcp-proxy fnox gh rust cargo:jdx/fnox nono oh-my-posh rumdl)
 sudo apt-get update -q
 sudo apt-get install -yq authbind openssl zsh
 # fnox only injects on 443. Allow the runner to bind that port on the fixture's loopback address alone.

@@ -4,4 +4,4 @@
 if [ -n "${AGENT_SESSION-}${AGENT_SERVER-}" ]; then
   exec gh "$@"
 fi
-exec fnox -c "$HOME/.config/fnox/config.toml" -P agent exec --only GITHUB_TOKEN -- gh "$@"
+exec fnox -c "$HOME/.config/fnox/config.toml" -P agent exec --replace --only GITHUB_TOKEN -- gh "$@"
