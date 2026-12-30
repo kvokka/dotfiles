@@ -3,11 +3,14 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().parents[1] / "home/dot-config"
+from dotfiles import REPOSITORY
+
+CONFIG = REPOSITORY / "home/dot-config"
 OWN = """amends "hk:/Config.pkl"
 steps {
   ["own"] { glob = "*.txt"; check = "! grep -n forbidden {{files}}" }
@@ -35,7 +38,7 @@ class GitHooks(unittest.TestCase):
         (self.home / ".gitconfig").write_text(
             "[user]\n\tname = sample\n\temail = sample@example.invalid\n[init]\n\tdefaultBranch = main\n"
             "[core]\n\thooksPath = ~/.config/git/hooks\n")
-        self.repo = self.home / "sample"
+        self.repo = self.home / "o/sample"
         self.git("init", "-q", str(self.repo), cwd=self.home)
 
     def git(self, *args, cwd=None):
@@ -63,7 +66,40 @@ class GitHooks(unittest.TestCase):
         self.refused("Invalid commit type", message="no type", a__txt="text\n")
         code, output = self.commit(a__txt="text  \nend")
         self.assertEqual(code, 0, output)
+        self.assertNotIn("gitleaks", output)
+        self.assertNotIn("conventional_commit", output)
         self.assertEqual(self.git("show", "HEAD:a.txt"), "text\nend\n")
+
+    def test_interactive_checks_leave_the_commit_in_the_foreground(self):
+        shutil.copy(REPOSITORY / "tests/dotfiles.py", self.repo)
+        (self.home / ".zshrc").write_text("echo loaded > ~/startup\n")
+        (self.repo / "check.py").write_text("""import sys
+from dotfiles import run_isolated
+shell = run_isolated(["zsh", "-ic", "echo test-passed >&2"], check=True, timeout=5)
+sys.stderr.write(shell.stderr)
+""")
+        (self.repo / "hk.pkl").write_text('''amends "hk:/Config.pkl"
+steps {
+  ["shell"] { check = "python3 -B check.py" }
+}
+''')
+        self.git("add", "hk.pkl")
+        # Check the foreground group before a client like aicommit2 would restore the terminal and get SIGTTOU.
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        client = """
+import fcntl, os, subprocess, termios
+fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+assert os.tcgetpgrp(0) == os.getpgrp()
+subprocess.run(["git", "commit", "-m", "feat: sample"], check=True, timeout=15)
+assert os.tcgetpgrp(0) == os.getpgrp(), "hook took the terminal"
+"""
+        result = subprocess.run([sys.executable, "-c", client], stdin=slave, start_new_session=True,
+                                cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=18)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.home / "startup").read_text(), "loaded\n")
+        self.assertNotIn("test-passed", result.stderr)
 
     def test_a_home_kept_in_git_has_the_hooks_too(self):
         self.git("init", "-q", str(self.home), cwd=self.home)

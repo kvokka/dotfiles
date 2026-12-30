@@ -16,6 +16,11 @@ proxy_url = "https://example.invalid/v1"
 """
 
 
+def run_isolated(args, **kwargs):
+    """Keep interactive shells, including those a launcher starts, off the Git client's controlling terminal."""
+    return subprocess.run(args, start_new_session=True, text=True, capture_output=True, **kwargs)
+
+
 class Dotfiles:
     def __init__(self, home):
         self.home, checkout = home, home / ".dotfiles"

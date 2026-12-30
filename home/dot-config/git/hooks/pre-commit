@@ -2,4 +2,4 @@
 
 # Git runs both pre-commit and commit-msg from the worktree root.
 [ -f hk.pkl ] || export HK_FILE="$HOME/.config/hk/no-project.pkl"
-exec mise x -- hk run "${0##*/}" --from-hook "$@"
+exec mise x -- hk --quiet run "${0##*/}" --from-hook "$@"
