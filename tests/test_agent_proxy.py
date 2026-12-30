@@ -58,13 +58,18 @@ class Access(unittest.TestCase):
         self.config.write_text(f'env = "exec"\n[providers.age]\ntype="age"\nrecipients=["{recipient}"]\n[secrets]\n[profiles.agent.secrets]\n')
         self.name = "K" + secrets.token_hex(6).upper() + "_API_KEY"
         self.values = [secrets.token_hex(20) for _ in range(2)]
-        self.other = secrets.token_hex(20)
+        self.other, self.model = secrets.token_hex(20), secrets.token_hex(20)
+        self.set_secret("MY_CLI_LLM_PROXY_API_KEY", self.model)
         self.set_secret("OTHER", self.other)
         self.set_secret("UNBOUND", self.values[0])
         with self.config.open("a") as f:
             f.write(f"""
 [proxy]
 allow_private = ["{HOST}:443"]
+[[proxy.rules]]
+secret = "MY_CLI_LLM_PROXY_API_KEY"
+domain = "{HOST}"
+paths = ["/v1/**"]
 [[proxy.rules]]
 secret = "OTHER"
 domain = "{HOST}"
@@ -161,7 +166,7 @@ header = "X-Other"
         self.assert_safe(logs)
 
     def assert_safe(self, text):
-        if any(value in text for value in (*self.values, self.other)):
+        if any(value in text for value in (*self.values, self.other, self.model)):
             self.fail("a synthetic credential escaped")
 
     def session_start(self):
@@ -352,6 +357,28 @@ echo "$SSL_CERT_FILE"
         self.assertEqual(server, client)
         self.assertEqual(client, command)
         self.assertTrue(Path(command).is_file())
+
+    def test_only_t3_contacts_cliproxy_management_directly(self):
+        config = self.home / ".config/mise/config.local.toml"
+        config.write_text(f'[vars]\nproxy_host = "https://{HOST}"\n')
+        self.dot.deploy(LOCAL)
+        self.config.write_text(self.config.read_text() + 'paths = ["/v1/**"]\n')
+        launcher = self.local / "agent-env"
+        probe = self.home / ".local/bin/probe"
+        probe.write_text(f"""#!/bin/sh
+test "$NO_PROXY" = "$no_proxy" || exit 1
+curl -sS --max-time 3 --cacert ca.pem -o /dev/null -w '%{{http_code}}\\n' \
+    https://{HOST}/v0/management/auth-files
+""")
+        probe.chmod(0o755)
+        output = self.launch(launcher, "server", "sh", "-ec", """
+cat "$SSL_CERT_FILE" "$HOME/origin.pem" > ca.pem
+test -z "$MY_CLI_LLM_PROXY_API_KEY"
+probe
+"$1" session sh -ec 'test -n "$MY_CLI_LLM_PROXY_API_KEY"; probe; "$CLAUDE_CODE_SHELL_PREFIX" probe'
+""", "test", launcher, NONO_PROFILE="agent-cmd")
+        self.assertEqual(output.splitlines(), ["200", "403", "403"])
+        self.assertEqual(self.seen, [""])
 
     def test_running_client_rotates_keeps_last_valid_rules_and_revokes(self):
         original = self.config.read_text()
