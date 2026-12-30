@@ -66,8 +66,7 @@ class GitHooks(unittest.TestCase):
         self.refused("Invalid commit type", message="no type", a__txt="text\n")
         code, output = self.commit(a__txt="text  \nend")
         self.assertEqual(code, 0, output)
-        self.assertNotIn("gitleaks", output)
-        self.assertNotIn("conventional_commit", output)
+        self.assertNotIn("no leaks found", output)
         self.assertEqual(self.git("show", "HEAD:a.txt"), "text\nend\n")
 
     def test_interactive_checks_leave_the_commit_in_the_foreground(self):
@@ -75,7 +74,7 @@ class GitHooks(unittest.TestCase):
         (self.home / ".zshrc").write_text("echo loaded > ~/startup\n")
         (self.repo / "check.py").write_text("""import sys
 from dotfiles import run_isolated
-shell = run_isolated(["zsh", "-ic", "echo test-passed >&2"], check=True, timeout=5)
+shell = run_isolated(["zsh", "-ic", "echo warning-from-shell >&2"], check=True, timeout=5)
 sys.stderr.write(shell.stderr)
 """)
         (self.repo / "hk.pkl").write_text('''amends "hk:/Config.pkl"
@@ -99,7 +98,37 @@ assert os.tcgetpgrp(0) == os.getpgrp(), "hook took the terminal"
                                 cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=18)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.home / "startup").read_text(), "loaded\n")
-        self.assertNotIn("test-passed", result.stderr)
+        self.assertIn("warning-from-shell", result.stderr)
+
+    def test_suite_reports_keep_warnings_and_failures(self):
+        tests = self.repo / "tests"
+        tests.mkdir()
+        (self.repo / ".git/info/exclude").write_text("hk.pkl\ntests/max-lines.sh\ntests/runner.py\n")
+        shutil.copy(REPOSITORY / "hk.pkl", self.repo)
+        for name in ("max-lines.sh", "runner.py"):
+            shutil.copy(REPOSITORY / "tests" / name, tests)
+        # Use a real project step with a small suite of our own.
+        suite = tests / "test_renovate.py"
+        suite.write_text("""import unittest
+import warnings
+from pathlib import Path
+from runner import main
+
+class Sample(unittest.TestCase):
+    def test_sample(self):
+        print("diagnostic on stdout")
+        warnings.warn("deprecated input")
+        if not Path("ready").exists():
+            self.fail("invalid sample")
+
+main()
+""")
+        self.refused("AssertionError: invalid sample")
+        code, output = self.commit(ready="yes\n")
+        self.assertEqual(code, 0, output)
+        self.assertIn("UserWarning: deprecated input", output)
+        self.assertIn("diagnostic on stdout", output)
+        self.assertNotIn("Ran 1 test", output)
 
     def test_a_home_kept_in_git_has_the_hooks_too(self):
         self.git("init", "-q", str(self.home), cwd=self.home)
@@ -151,4 +180,5 @@ assert os.tcgetpgrp(0) == os.getpgrp(), "hook took the terminal"
 
 
 if __name__ == "__main__":
-    unittest.main()
+    from runner import main
+    main()

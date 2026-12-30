@@ -80,4 +80,5 @@ class T3Settings(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    from runner import main
+    main()
