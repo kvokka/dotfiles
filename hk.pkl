@@ -73,10 +73,11 @@ steps {
     )
     check = "python3 -B tests/test_node_shim.py"
   }
-  // Which environment the dc commands act on.
+  // Which environment the dc commands act on and the prompt shows.
   ["test_local_dev"] = (test) {
     glob = List(
       "macos/dot-config/zshrc.d/110-local-dev.zsh", "macos/dot-config/docker-compose/local-dev/docker-compose.yml",
+      "home/dot-config/oh-my-posh/config.yaml", "home/dot-config/zshrc.d/900-terminal-settings.zsh", "home/dot-zshenv.tera",
       "tests/test_local_dev.py"
     )
     check = "python3 -B tests/test_local_dev.py"
