@@ -95,13 +95,16 @@ This file holds the rules an agent must not miss and points to where the details
 
 ## T3 Code
 
-Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflows, the coder profiles `claude-coder` and `codex-coder`, the manual steps, `codex-trusted`.
+Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
 
-- Treat [`claude-coder` and `codex-coder`](home/dot-t3/README.md#the-coder-profiles) as a pair. When changing either profile or a shared control, trace and test the same behaviour in both, including native tools outside the shell. Fix gaps in the same change. Explain any provider-specific difference and cover it in [the profile tests](tests/test_coder_profiles.py).
-- Never run `t3 up`, `t3 service install` or `t3 update`: the server is the mise daemon `t3` of `home/dot-config/mise/config.devcontainer.toml.tera`.
-- `home/dot-t3/claude-coder/settings.json` is strict JSON. Claude drops a `--settings` file it cannot parse and runs on the user settings alone.
-- Prefer features built into T3 or the harness. Next use deterministic code where it is reliable and inexpensive to maintain. Call an agent for judgement or when automating the task would cost too much to build or maintain.
-- The T3 workflows `review-loop`, `epic` and `program`, with their skills, are the repository `kvokka/t3-workflows`: T3 runs the clone `~/.t3/workflows`, changes are made in `~/proj/work/t3-workflows`. Here are only [their settings and how T3 loads them](home/dot-t3/README.md#the-workflows). A restart of the daemon `t3` ends the runs of a version that is gone: name the unfinished runs (`t3 workflow list`) for the owner first.
+Before working on T3, read each matching README section up to the next heading. Skip unrelated sections.
+
+- Either coder profile or a shared control → [check both `claude-coder` and `codex-coder`](home/dot-t3/README.md#check-the-coder-profiles). For nono, including a new path a tool or workflow needs, also follow [Coder sandbox](home/dot-t3/README.md#coder-sandbox) to the profiles, local-dev section and tests.
+- Provider settings or plugins → relevant entries in [The coder profiles](home/dot-t3/README.md#the-coder-profiles). Keep `home/dot-t3/claude-coder/settings.json` strict JSON. For language, include [The owner's language](home/dot-t3/README.md#the-owners-language).
+- Setup or plugins → relevant [manual steps](home/dot-t3/README.md#manual-steps-once-per-machine). For plugins include [installation checks](home/dot-t3/README.md#check-installed-plugins) and any affected [Engineering Principles](home/dot-t3/README.md#read-before-an-edit), [video skills](home/dot-t3/README.md#video-skills) or [Codex hook trust (`codex-trusted`)](home/dot-t3/README.md#codex-plugin-hooks) instructions.
+- T3 settings or `binaryPath` → [Layout](home/dot-t3/README.md#layout). Launchers, fnox or proxy → [Agent credentials](home/dot-t3/README.md#agent-credentials). T3 Connect, identity or volumes → [Environments and new volumes](home/dot-t3/README.md#environments-and-new-volumes).
+- Server operations → [The server](home/dot-t3/README.md#the-server). Use the [mise daemon](home/dot-config/mise/config.devcontainer.toml). Never run `t3 up`, `t3 service install` or `t3 update`.
+- Workflow settings, updates or any T3 restart (including binary changes) → [The workflows](home/dot-t3/README.md#the-workflows). Report unfinished runs to the owner and wait for them to finish before restarting. Workflows and their skills belong to `kvokka/t3-workflows`.
 
 ## Local Dev Compose
 
@@ -111,5 +114,4 @@ Read `home/dot-t3/README.md` (`~/.t3/README.md`) first: the server, the workflow
 - The `console` service (`DOTFILES_BOOTSTRAP_CONTAINER`) runs `mise bootstrap` once per new container, marked by `/var/lib/dotfiles-bootstrapped` outside the volume. On an old volume it skips the dotfiles. The other services wait for it.
 - In a console container with the cgroup tree, a command of an agent T3 starts (Claude Code, Codex) runs in a cgroup of its own, limited in memory and tasks, and a terminal in one as a whole: a command that runs away is killed alone and reports why on stderr (`cg-cmd`, "A command that runs away" in that README). Do not answer that report by running the command again.
 - `disk-guard` removes unused folders of `/tmp` and holds or kills the session that fills the disk ("A disk that fills up" in that README). Keep nothing in `/tmp` that must outlast a day.
-- Shell commands of `claude-coder` and `codex-coder` run under nono, which refuses every path its profile (`linux/dot-config/nono/profiles/agent-cmd.json`) does not list. A tool or workflow that needs a new path in `~` gets it there, with its reason ("What a command may touch" in that README).
 - The host `~/.dotfiles` is mounted at `/home/ubuntu/.dotfiles` and the entrypoint bootstraps from it. Keep it outside `~/.local`: docker creates the parent directories of a nested bind mount inside the `home` volume as root, which breaks mise writing to `~/.local`.
