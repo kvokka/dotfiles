@@ -58,6 +58,15 @@ HF_TOKEN = { provider = "age_agent", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IH
 [proxy]
 egress = "permissive"
 rules = [
+  { secret = "HF_TOKEN", domain = "huggingface.co", methods = ["GET"], paths = [
+    "/api/whoami-v2",
+    "/api/spaces",
+    "/api/spaces/**",
+  ] },
+  { secret = "HF_TOKEN", domain = "huggingface.co", methods = ["POST"], paths = [
+    "/api/repos/create",
+    "/api/spaces/**",
+  ] },
   { secret = "GITHUB_TOKEN", domain = "api.github.com" },
   { secret = "GITHUB_TOKEN", domain = "uploads.github.com", methods = [
     "POST",

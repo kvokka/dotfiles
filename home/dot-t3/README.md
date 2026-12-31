@@ -69,6 +69,11 @@ An omitted method or path list allows all on that host. A secret without a rule 
 the proxy environment and MCP. Atuin, tokscale, T3 identity and workflow signing
 run outside the agents. Project fnox files cannot add a grant.
 
+The owner chose `HF_TOKEN` for GET and POST under `/api/spaces/` across accounts and repositories.
+The proxy also permits GET for the account identity and the Spaces list, and POST for repository creation.
+The Hub shares that creation route across repository types. Each caller must check its target account
+and repository before writing. Revisit these grants if the agent stops managing Spaces.
+
 On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
 the updated key and permissions. A request already sent can finish. A client must honor the HTTPS
 proxy and trust its CA. Changing a remote vault without editing the file does not trigger reload.
