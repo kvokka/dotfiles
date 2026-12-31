@@ -129,21 +129,15 @@ GitHub CLI with read access to the pinned repositories.
 
 Each Codex home has a private `trusted-marketplaces.toml`. The [main profile](linux/dot-codex/trusted-marketplaces.toml)
 and [coder profile](home/dot-t3/codex-coder/trusted-marketplaces.toml)
-have separate lists. For each `plugin@marketplace`, `repository` pins the GitHub
-name and ID. Check the ID with `gh api repos/OWNER/REPO --jq .id`. When a
-repository moves, update the source URL and the pin together.
-
-`hooks_sha256` pins the exact bytes of the reviewed `hooks/hooks.json`.
-Review the commands, matchers and events before updating this digest.
-Even a formatting change needs a new digest. The publisher can still
-update the programs those commands call, so review who can publish to `main`.
-The launcher leaves disabled hooks off and preserves existing approvals.
+have separate lists. Each entry authorizes all enabled hooks of one
+`plugin@marketplace`, including new commands. Review who can publish to
+`main` and check the repository ID with `gh api repos/OWNER/REPO --jq .id`.
+Update both the source URL and the pin when a repository moves.
 
 The launcher checks for new and changed hooks at startup and after successful
 `plugin add` and `plugin marketplace upgrade` commands. For stdio app-server
 clients it also checks before answering `hooks/list`, starting, resuming or
-forking a thread and starting each turn. Deploy the launcher and policies
-together between sessions. Restart clients that still run the previous launcher.
+forking a thread and starting each turn. A running CLI may need reopening after an external update.
 
 - Use a full HTTPS GitHub checkout of `main`, local plugin entries in the
   marketplace and `hooks/hooks.json`. The launcher checks the repository ID,

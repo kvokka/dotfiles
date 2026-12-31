@@ -45,12 +45,8 @@ def policy(home):
     doc = tomllib.loads(file.read_text())
     require(set(doc) == {"marketplaces"} and isinstance(doc["marketplaces"], dict), f"invalid policy: {file}")
     for plugin, pin in doc["marketplaces"].items():
-        require(re.fullmatch(f"{NAME}@{NAME}", plugin) and isinstance(pin, dict)
-                and set(pin) == {"repository", "hooks_sha256"}
-                and all(isinstance(value, str) for value in pin.values())
-                and re.fullmatch(f"{NAME}/{NAME}#[1-9][0-9]*", pin["repository"])
-                and re.fullmatch("[0-9a-f]{64}", pin["hooks_sha256"]),
-                f"invalid pin for {plugin}: expected repository and hooks_sha256 in {file}")
+        require(re.fullmatch(f"{NAME}@{NAME}", plugin) and isinstance(pin, str)
+                and re.fullmatch(f"{NAME}/{NAME}#[1-9][0-9]*", pin), f"invalid pin for {plugin}")
     return doc["marketplaces"]
 
 
@@ -139,7 +135,7 @@ def check_git(name, data, root, revision, metadata):
         require(data.strip() == revision.encode(), "wrong Git revision")
 
 
-def verify_bundle(directory, plugin, origin, hooks_sha256):
+def verify_bundle(directory, plugin, origin):
     root, entries, tree, revision, metadata = origin
     entries = [row for row in entries if row["name"] == plugin]
     require(len(entries) == 1, f"{plugin}: missing or duplicate catalog entry")
@@ -170,9 +166,6 @@ def verify_bundle(directory, plugin, origin, hooks_sha256):
         require(stat.S_ISREG(mode), f"unsupported file: {item}")
         data = item.read_bytes()
         digest.update(b"file" + len(data).to_bytes(8, "little") + data)
-        if name == HOOKS:
-            require(hashlib.sha256(data).hexdigest() == hooks_sha256,
-                    f"{plugin}: unreviewed hook declarations in {HOOKS}")
         if not prefix and name == METADATA:
             require(data == metadata, "changed install metadata")
         elif not prefix and name.startswith(".git/"):
@@ -211,7 +204,7 @@ def checked_edits(home, config, pins, hooks, history):
             continue
         pid = h["pluginId"]
         plugin, market = pid.split("@")
-        pin = pins[pid]["repository"]
+        pin = pins[pid]
         require(config["plugins"][pid]["enabled"] is True, f"{pid}: not enabled in user config")
         file = Path(h["sourcePath"])
         directory = file.parent.parent
@@ -221,7 +214,7 @@ def checked_edits(home, config, pins, hooks, history):
             origins[market, pin] = source(home, market, pin, config, history.get(pin))
             history[pin] = origins[market, pin][3]
         if directory not in bundles:
-            bundles[directory] = verify_bundle(directory, plugin, origins[market, pin], pins[pid]["hooks_sha256"])
+            bundles[directory] = verify_bundle(directory, plugin, origins[market, pin])
         require(h["currentHash"].split("/")[1] == bundles[directory], f"{pid}: stale bundle hash")
         edits.append({"keyPath": f"hooks.state.{json.dumps(key)}.trusted_hash",
                       "value": h["currentHash"], "mergeStrategy": "upsert"})

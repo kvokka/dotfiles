@@ -1,7 +1,3 @@
-[marketplaces."engineering-principles@engineering-principles"]
-repository = "kvokka-agent/engineering-principles#1508892715"
-hooks_sha256 = "9e6a9a741e545f1e66ff5c347be5c9134c0542241410a94505e3a4c63792bbca"
-
-[marketplaces."session-hold@kvokka-harness-plugins"]
-repository = "kvokka/kvokka-harness-plugins#1473284937"
-hooks_sha256 = "a8c9dadb11e63c1af5c410d056ac92b2412bb24c80e087f1cb188ff0df0340d5"
+[marketplaces]
+"engineering-principles@engineering-principles" = "kvokka-agent/engineering-principles#1508892715"
+"session-hold@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
