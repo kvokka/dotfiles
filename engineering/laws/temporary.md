@@ -5,9 +5,9 @@ title: Temporary decisions
 description: Follow short-lived owner decisions and check when they end.
 ---
 
-## Engineering Principles marketplace
+## Plugin marketplace
 
-👑 Use `kvokka-agent/engineering-principles` for Claude Code, Codex and their T3 coder profiles.
+👑 Use `kvokka-agent/engineering-principles` for Claude Code, Codex, and their T3 coder profiles.
 
 - **Why** The owner scheduled the move back to `kvokka` for the start of 2027.
 - **Until** 2026-12-31 inclusive.

@@ -1,8 +1,11 @@
-# dotfiles
+# The dotfiles
 
-The dotfiles of one owner, deployed with [mise](https://mise.jdx.dev/dotfiles.html).
+One owner's settings, tools, and services, deployed with [mise](https://mise.jdx.dev/dotfiles.html).
 
 ## Installation
+
+You need Git, curl, and an account that can use `sudo`. The last command installs the packages, files, tools, and system
+settings.
 
 ```bash
 git clone https://github.com/kvokka/dotfiles.git ~/.dotfiles
@@ -11,75 +14,86 @@ curl -fsSL https://mise.run | sh
 ~/.local/bin/mise bootstrap --yes
 ```
 
-`mise bootstrap` does the rest: packages, files, tools and system settings.
-
 ## Daily use
 
 | Task | Command |
 | --- | --- |
-| Deploy a change, with a question about each file edited on the machine | `dotfiles-apply` |
+| Deploy a change and answer for each file edited on the machine | `dotfiles-apply` |
 | Deploy one file or folder | `dotfiles-apply ~/.config/zed` |
-| Install what the configs added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
+| Install what the configuration added, after `dotfiles-apply` | `mise bootstrap --skip dotfiles` |
 | See what would change | `mise dot diff` |
 
-Nothing in `~/.dotfiles` counts on a machine before `dotfiles-apply` deploys it. With a mistake in the mise files it
-stops and changes nothing. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles have no such check, and they
-overwrite a file edited on the machine with a warning alone.
+A change in `~/.dotfiles` reaches the machine when `dotfiles-apply` deploys it. If the mise files contain a mistake,
+the command stops before it changes the machine. `mise dot apply` and a `mise bootstrap` that deploys the dotfiles
+skip this check. Both overwrite a file you edited on the machine and print a warning.
 
-`dotfiles-apply` says nothing about a file that still holds what mise wrote. It asks about a file, or a key in a file an
-application writes too, that was edited since, or that mise has no record of writing. The owner chose this and the keys
-of chezmoi, so that an update asks only about conflicts. Reopen this when mise itself asks about each file.
+### Conflicts with edits on the machine
 
-It can also take the edit back into the repository. After that the edit counts as deployed: if you then discard it in
-`~/.dotfiles`, the next run removes it from the machine without a question. The diff hides the files that hold keys, which
-`mise dot diff` prints. Never use `mise dot add --changed`: it also copies old files over newer sources.
+`dotfiles-apply` updates a file without a question while it still has the content that mise wrote. It asks about a file you
+edited since and about a file that mise has no record of writing. In a file that an application writes too, it asks about
+each key. The owner chose these questions and the keys of chezmoi to see conflicts and skip the rest. Reopen this when
+mise itself asks about each file.
 
-`dotfiles-apply` removes a deployed file whose source is gone and names it. mise finds these in its record of what it
-wrote, so a file of your own stays, and so does one edited since. A file of yours that already held the same content
-counts as deployed. Nothing is removed while an edit is skipped, for a single target or with `-C`. The owner chose
-removal without a question, because mise keeps what was edited. Reopen this if it removes a file somebody still needed.
+- **Take the edit into the repository.** The edit then counts as deployed. If you later discard it in `~/.dotfiles`, the
+  next run removes it from the machine without a question.
+- **Quit.** `dotfiles-apply` stops before it deploys anything. It lists the edits you already took into the repository and
+  exits with status 3.
 
-## One set of mise files
+The diff hides the files with keys, which `mise dot diff` prints. Never use `mise dot add --changed`, because it also
+copies old files over newer sources.
 
-`home/dot-config/mise` holds everything mise knows: tools, packages, daemons, and which file goes where. It is deployed
-to `~/.config/mise` like any other folder.
+### Removed files
 
-| File | Counts on | Files it deploys |
+When you delete a source, `dotfiles-apply` removes the deployed file and prints its path. It keeps a file you edited since
+and a file that mise never wrote. A file of yours with identical content counts as deployed. `dotfiles-apply` keeps
+every file when you skip an edit, pass a target, or use `-C`.
+
+The owner chose removal without a question because mise keeps the edited files. Reopen this if it removes a file somebody
+still needed.
+
+## The mise files
+
+`home/dot-config/mise` lists the tools, packages, and daemons, and where each file goes. The dotfiles deploy it to
+`~/.config/mise` like any other folder.
+
+| File | Applies to | Deploys |
 | --- | --- | --- |
-| `config.toml` | every machine | `home/` |
+| `config.toml` | Every machine | `home/` |
 | `config.linux.toml` | Linux | `linux/` |
 | `config.macos.toml` | macOS | `macos/` |
-| `config.devcontainer.toml` | the container | none, it adds the daemons |
-| `conf.d/hooks.toml` | every machine and the CI of the projects | none, it holds the tools of the [Git hooks](#git-hooks) |
+| `config.devcontainer.toml` | The container | Daemons instead of files |
+| `conf.d/hooks.toml` | Every machine and the pipelines of the projects | The tools of the [Git hooks](#git-hooks) instead of files |
 
-## Where a file goes
+## File placement
 
-- `dot-` at the start of a name becomes a dot. So no source can have a name that starts with `dot-` itself.
-- A name that ends in `.tera` is a [template](https://mise.jdx.dev/dotfiles/content.html#templates) and needs an entry
-  with `mode = "template"` beside its folder. `{% if os() == "macos" %}` covers a file that differs in a few lines.
-- `merge/` holds the keys for files that an application writes too, such as the config of Codex. mise sets these keys and
-  leaves the rest. A key that leaves the source leaves the file.
-- A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the
-  same run creates.
+- `dot-` at the start of a name becomes a dot. You can't deploy a file whose own name starts with `dot-`.
+- A name with the suffix `.tera` marks a [template](https://mise.jdx.dev/dotfiles/content.html#templates). Add an entry
+  with `mode = "template"` beside the entry of its folder. Use `{% if os() == "macos" %}` when some lines differ
+  between platforms.
+- `merge/` contains keys for files that an application writes too, such as the configuration of Codex. The deployment sets
+  these keys and keeps the rest. When you remove a key from the source, the next run removes it from the file.
+- Create a private folder in the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that
+  the same run creates.
 - `dotfiles-apply` lets mise apply the file permissions it reports. If mise omits a change to the executable bit,
-  `dotfiles-apply` sets the bit itself.
+  `dotfiles-apply` sets the bit.
 
 ## Git hooks
 
-[hk](https://hk.jdx.dev) checks every commit of every repository on the machine:
+The hook manager [hk](https://hk.jdx.dev) checks each commit in every repository on the machine:
 
-- `home/dot-config/hk/config.pkl` holds the hooks for all of them. hk adds the `hk.pkl` of a repository to it by itself.
-- `home/dot-config/mise/conf.d/hooks.toml` holds the tools these hooks run. mise adds the tools of the project.
-- `home/dot-config/git/hooks` is the `core.hooksPath` of Git. It starts hk through mise, also in a repository without an
-  `hk.pkl`, which hk alone would leave unchecked.
+- `home/dot-config/hk/config.pkl` defines the global hooks. When a repository has an `hk.pkl`, hk runs both sets.
+- `home/dot-config/mise/conf.d/hooks.toml` lists the tools of the global hooks. The `mise.toml` of a project adds its own.
+- `home/dot-config/git/hooks` starts hk through mise. Git reads this folder as `core.hooksPath`, so the global hooks also
+  run in a repository without an `hk.pkl`.
 
-Keep warnings visible even when a check passes. Gitleaks logs warnings and errors. This repository's tests omit the
-routine success report in hooks and keep both output streams. A failed check prints its diagnostics and blocks the commit.
+Keep warnings visible even when a check passes. Gitleaks logs warnings and errors. The tests of this repository leave out
+the report of a success and print both output streams. A failed check prints its diagnostics and blocks the commit.
 
-The global set is an extra of this machine. No project depends on it. A project declares hk and every program that its own
-hooks call in its `mise.toml`, even if `hooks.toml` has them too: the owner's rule is that a dependency is explicit. Its
-`hk.pkl` holds its own hooks alone, so the global ones keep one copy. On a machine without the dotfiles they first run in
-CI, Gitleaks among them.
+### Hooks of a project
+
+Declare hk and every program your hooks call in the `mise.toml` of the project, even if `hooks.toml` lists them too.
+By the owner's rule, a project declares each dependency and works without the dotfiles. Leave the global hooks out of
+the `hk.pkl` of the project:
 
 ```pkl
 amends "hk:/Config.pkl"
@@ -90,107 +104,129 @@ steps {
 }
 ```
 
-A step or a tool of the same name replaces the global one. That is how a project narrows a hook, for example with an
-`exclude` for its test data. `hk check --all` runs both sets over the whole tree, `hk fix --all` also repairs it.
+A step or a tool with the same name replaces the global one. Use this to narrow a hook, such as with an `exclude` for test
+data. `hk check --all` runs both sets on all files, and `hk fix --all` also repairs them.
 
-CI gets the same global set from this repository: `HK_CONFIG_DIR` names the folder of `config.pkl`, and
-`MISE_GLOBAL_CONFIG_FILE` names `hooks.toml`. The [shared workflow](https://github.com/kvokka/gh-workflows#git-hooks) does
-that for every project from a pinned commit. This repository calls it with the commit under test, so a pull request that
-changes the global set is checked with the changed one.
+On a machine without the dotfiles, the global hooks run first on the pull request. The
+[shared workflow](https://github.com/kvokka/gh-workflows#git-hooks) takes them from a pinned commit of this repository. It
+points `HK_CONFIG_DIR` to the folder of `config.pkl` and `MISE_GLOBAL_CONFIG_FILE` to `hooks.toml`. This repository passes
+its own commit, and a pull request that changes the global hooks runs the changed ones.
 
-The owner chose what is in the global set: links and prose stay out, since the checks of each project read them, and so
-do ruff, rumdl and the limit of lines, whose rules differ by project. Repositories that still have only a
-`.pre-commit-config.yaml` get the global set alone. The owner accepted that their own hooks no longer run on a commit.
+The owner chose the contents of the global set. It leaves out prose and links, which each project checks itself. It also
+leaves out ruff, rumdl, and the limit of lines, because their rules differ between projects. A repository that still
+uses `.pre-commit-config.yaml` gets the global set alone. The owner accepted that hooks from that file no longer run.
 
-## Updates of the tools
+### Checks of this repository
 
-[Renovate](renovate.json) opens the pull requests: one for the tools of the Git hooks, one for the other mise tools, each
-major version apart. It keeps the short versions, leaves `latest` alone and waits as long for a release as mise does
-(`minimum_release_age` in `config.toml`). What it shares with the other repositories is in the
-[preset](https://github.com/kvokka/gh-workflows#renovate-preset).
+The root [`mise.toml`](mise.toml) lists the programs of the checks. A test compares its versions with those the dotfiles
+install.
 
-A comment on each pull request lists the known vulnerabilities of all these tools and of the actions, as `mise audit`
-reports them. The [shared workflow](https://github.com/kvokka/gh-workflows#laws-and-documentation) writes it, together with
-the changes to the laws and decisions in `engineering/`. The owner chose that it informs and never blocks, and that no
-scanner is added beside what mise and Renovate have. Renovate itself reports no advisory for a program from GitHub
-releases. Reopen the choice when an advisory was missed.
+| Command | Runs |
+| --- | --- |
+| `mise run check` | All checks, within `CI_BUDGET_SECONDS` |
+| `mise run lint` | The global hooks of the checkout and those of `hk.pkl`, with the tests |
+| `mise run docs` | Vale for the prose and Lychee for the local links |
+
+Each suite prints a seed and runs its tests in a random order. It stops a test after `TEST_BUDGET_SECONDS`. To repeat an
+order, run `TEST_SEED=<seed> mise exec -- python3 -B tests/<suite>.py`.
+
+## Tool updates
+
+[Renovate](renovate.json) opens a pull request for the tools of the Git hooks and another for the remaining mise tools. It
+separates each major version. It keeps short versions short and waits as long for a release as mise does, which
+`minimum_release_age` in `config.toml` sets. Homebrew packages stay at `latest`, because Homebrew offers the current
+version alone. The [preset](https://github.com/kvokka/gh-workflows#renovate-preset) contains the rules that all repositories share.
+
+A comment on each pull request lists the known vulnerabilities of these tools and of the actions, as `mise audit` reports
+them. The [shared workflow](https://github.com/kvokka/gh-workflows#laws-and-documentation) writes it, together with the
+changes to the laws and decisions in `engineering/`. The owner chose a comment that informs and never blocks, and no scanner
+besides mise and Renovate. Renovate can't report an advisory for a program from GitHub releases. Reopen the choice when
+somebody misses an advisory.
 
 ## Codex plugin hooks
 
-The dotfiles install [codex-trusted](home/dot-local/bin/codex-trusted) at
-`~/.local/bin/codex-trusted`. The owner keeps it here because the same command
-serves standalone Codex and other clients. It works without T3 or a plugin
-marketplace checkout. Revisit it when Codex supports equivalent trust rules.
+The launcher [codex-trusted](home/dot-local/bin/codex-trusted) approves the hooks of the plugins you trust, after it
+verifies them. The dotfiles install it at `~/.local/bin/codex-trusted`. The owner keeps it here because the same command
+serves standalone Codex and other clients. It works without T3 or a checkout of the plugin marketplace.
+Revisit it when Codex supports such trust rules itself.
 
 Interactive zsh routes `codex` and `cod` through the launcher. In other shells, use
 [`agent-codex` in the container](home/dot-t3/README.md#agent-credentials) or `codex-trusted` on macOS.
-The launcher needs Python
-3.11 or newer on Unix, the native `codex` on PATH or in `CODEX_TRUSTED_REAL`, and
-GitHub CLI with read access to the pinned repositories.
+The launcher needs:
+
+- Python 3.11 or later on Unix
+- The native `codex` on `PATH` or in `CODEX_TRUSTED_REAL`
+- GitHub CLI with read access to the pinned repositories
 
 Each Codex home has a private `trusted-marketplaces.toml`. The [main profile](linux/dot-codex/trusted-marketplaces.toml)
-and [coder profile](home/dot-t3/codex-coder/trusted-marketplaces.toml)
-have separate lists. Each entry authorizes all enabled hooks of one
-`plugin@marketplace`, including new commands. Review who can publish to
-`main` and check the repository ID with `gh api repos/OWNER/REPO --jq .id`.
-Update both the source URL and the pin when a repository moves.
+and the [coder profile](home/dot-t3/codex-coder/trusted-marketplaces.toml) have separate lists. Each entry authorizes all
+enabled hooks of one `plugin@marketplace`, including new commands. Review who can publish to `main` and check the
+repository ID with `gh api repos/OWNER/REPO --jq .id`. When a repository moves, update both its address and the pin.
 
-The launcher checks for new and changed hooks at startup and after successful
-`plugin add` and `plugin marketplace upgrade` commands. For stdio app-server
-clients it also checks before answering `hooks/list`, starting, resuming or
-forking a thread and starting each turn. A running CLI may need reopening after an external update.
+The launcher looks for new and changed hooks at startup and after a successful `plugin add` or
+`plugin marketplace upgrade`. For a client of the app server over stdio, it also checks before each of these requests:
 
-- Use a full HTTPS GitHub checkout of `main`, local plugin entries in the
-  marketplace and `hooks/hooks.json`. The launcher checks the repository ID,
-  the GitHub-verified tip of `main`, the catalog, the installed files and the
-  Codex fingerprint. A root plugin can include the clone's Git metadata.
-- The launcher records verified revisions in `.verified-plugin-revisions.json`
-  in the active Codex home to reject rollbacks and divergent history. Protect
-  the launcher, configuration, account and runtime from other writers.
-- On refusal, check GitHub access, the commit signature and the installed files.
-  Reinstall a clean copy for unexpected files, links or generated runtime files.
-  In zsh, use `command codex` and `/hooks` for manual review. Removing a pin
-  leaves past approvals intact.
+- An answer to `hooks/list`
+- The start, resumption, or fork of a thread
+- The start of a turn
 
-Tested with Codex 0.180.0. Run `python3 -B tests/test_codex_trusted.py` to
-check the launcher with a synthetic publisher and app-server.
+After an update from outside, reopen a running command-line session.
 
-## SSH with passphrase
+- **Requirements for a plugin.** Use a full HTTPS checkout of `main` from GitHub, local plugin entries in the
+  marketplace, and `hooks/hooks.json`. The launcher checks the repository ID, the tip of `main` that GitHub verified, the
+  catalog, the installed files, and the Codex fingerprint. A root plugin can include the Git metadata of the clone.
+- **Protection from rollbacks.** The launcher records verified revisions in `.verified-plugin-revisions.json` in the
+  active Codex home. It rejects an older revision and a divergent history. Protect the launcher, configuration, account,
+  and runtime from other writers.
+- **After a refusal.** Check GitHub access, the commit signature, and the installed files. If you find unexpected files,
+  links, or generated runtime files, reinstall a clean copy. In zsh, use `command codex` and `/hooks` for a manual review.
+  Removing a pin doesn't revoke past approvals.
+
+Tested with Codex 0.180.0. To check the launcher with a synthetic publisher and app server, run
+`mise exec -- python3 -B tests/test_codex_trusted.py`.
+
+## Key with a passphrase
+
+Save the passphrase of the Secure Shell key in the macOS keychain once:
 
 ```bash
-# run it once to save the key in keychain
 ssh-add --apple-use-keychain ~/.secrets/ssh/id_rsa
 ```
 
 ## Secrets
 
-Personal zsh keeps `fnox activate` for project settings. The owner chose
-[`env = "exec"`](home/dot-config/fnox/config.toml) so adding a GitHub token or another key
-does not give it to every program. Name each consumer's keys explicitly, for example
-`fnox exec --only SERVICE_TOKEN -- my-command`. Its children inherit the value.
-Use `fnox set --global --env exec NAME` when adding a personal credential.
-A project-wide `env = true` can override the global default. Rotation keeps the explicit setting.
-Use `env = true` on an individual project entry only when every command there needs it.
+Personal zsh runs `fnox activate` for the settings of a project. The owner chose
+[`env = "exec"`](home/dot-config/fnox/config.toml) to keep a new GitHub token or key away from programs that don't need it.
+List the keys of each consumer explicitly, as in `fnox exec --only SERVICE_TOKEN -- my-command`. Its children inherit the
+value.
 
-In a personal shell, `ag`, `aicommit2` and `cli_llm_proxy_models` request the model provider key.
-On Linux, Git calls its HTTPS credential helper outside zsh. Both the helper and the zsh
-function run `github-cli` so only `gh` and its children receive the agent profile's GitHub token.
-The explicit fnox config path keeps a project from substituting a key with the same name.
-mise asks for its own token when it contacts GitHub. Atuin login and tokscale submission
-each request their own credentials. See [agent credentials](home/dot-t3/README.md#agent-credentials)
-for the container clients.
+- Add a personal credential with `fnox set --global --env exec NAME`. A rotation keeps this setting.
+- A project-wide `env = true` can override the global default. Set `env = true` on one entry of a project when every
+  command there needs the key.
 
-On migration, close old shells and sessions and restart the container after deployment.
-An existing shell or pitchfork supervisor can still pass its old environment to children.
-Check running workflows before stopping T3.
+A Git hook checks without a decryption key that age encrypted every secret in the file for the recipients of its provider.
+
+| Consumer | Credential |
+| --- | --- |
+| `ag`, `aicommit2`, and `cli_llm_proxy_models` in a personal shell | The key of the model provider |
+| `gh` and the HTTPS credential helper of Git on Linux | The GitHub token of the agent profile, through `github-cli` |
+| `mise`, when it contacts GitHub | A GitHub token of its own |
+| The sign-in to Atuin and the submission of tokscale | Their own credentials |
+
+`github-cli` gives the token to `gh` and its children alone. It passes the explicit path of the fnox configuration, so that
+a project can't substitute a key with the same name. For the clients in the container, see
+[agent credentials](home/dot-t3/README.md#agent-credentials).
+
+An open shell or the pitchfork supervisor can still pass an old environment to its children. After you deploy a change of
+the secrets, close old shells and sessions and restart the container. Check for running workflows before you stop T3.
 
 ## Packages
 
-`mise bootstrap` converges everything a machine needs: system packages, macOS
-defaults, the login shell and the tool runtimes of `[tools]`.
+`mise bootstrap` installs the system packages and the tools of `[tools]`. It also sets the macOS defaults and the default
+shell.
 
-On macOS mise asks for sudo when it creates `/opt/homebrew` and when a cask
-ships a `pkg` installer. Pre-set it with
+On macOS, mise asks for the `sudo` password when it creates `/opt/homebrew` and when a cask runs a `pkg` installer.
+Set it in advance with:
 
 ```bash
 export SUDO_PASSWORD="your_password_here"
@@ -198,40 +234,47 @@ export SUDO_PASSWORD="your_password_here"
 
 ## Local dev container
 
-`~/.config/docker-compose/local-dev/docker-compose.yml` mounts the host `~/.dotfiles` at the same path inside the
-container, and the entrypoint bootstraps from it on a new volume. Host and container share one checkout: edit it on
-either side, run `dotfiles-apply` on the side that should pick the change up. Both sides push to the upstream repository:
-the container as the `kvokka-agent` collaborator, whose rewrite or deletion of `master` the repository ruleset refuses.
+The host and the container share one checkout. `~/.config/docker-compose/local-dev/docker-compose.yml` mounts the host
+`~/.dotfiles` at the same path, and the entrypoint bootstraps a new volume from it. Edit the checkout on either side and run
+`dotfiles-apply` on the side that needs the change.
 
-`dotfiles-apply` deploys the branch checked out in `~/.dotfiles` on both sides: keep `master` checked out there and put
-feature branches in `git worktree`s. `dotfiles-apply -C <worktree>` deploys the files of a worktree.
+Both sides push to the upstream repository. The container pushes as the collaborator `kvokka-agent`. A ruleset of the
+repository stops it from rewriting or deleting `master`.
 
-## CI
+`dotfiles-apply` deploys the branch that `~/.dotfiles` has checked out. Keep `master` there and use a `git worktree` for a
+feature branch. `dotfiles-apply -C <worktree>` deploys the files of a worktree.
 
-By default CI runs in **light mode** — only mise and the tools the smoke test
-needs are installed; `mise bootstrap` skips `[bootstrap.packages]` and the rest
-of the tool runtimes. This keeps everyday pushes fast.
+For the environments, limits, and sandbox, see the
+[guide to the container](macos/dot-config/docker-compose/local-dev/README.md).
 
-To run a **full installation** (identical to a real machine setup), either:
+## Continuous integration
 
-- Push the `full` tag at the commit:
+The workflows run when a pull request opens or leaves draft. To check a fix, turn the pull request into a draft and mark it
+as ready again.
 
-```bash
+| Workflow | Runs |
+| --- | --- |
+| `hooks` | The global Git hooks and those of this repository on every file, with the tests |
+| `ci` | An installation in an empty home by `tests/install.sh` and a check of the result by `tests/smoke.sh` |
+| `Laws and documentation` | The check of the prose, and a comment with the changes to `engineering/` and the [known vulnerabilities](#tool-updates) |
+
+On a pull request, `ci` installs mise and the files. It skips the system packages, the default shell, the tools, and the
+task that needs them. To install everything as on a real machine, push the tag `full`:
+
+```sh
 git tag full
-git push origin master --tags
+git push origin full
 ```
 
-  The tag push is its own CI run, and that run is the full one.
+You can also open the [workflow](https://github.com/kvokka/dotfiles/actions/workflows/ci.yaml) and choose **Run workflow**.
 
-- Or trigger manually via GitHub Actions → "Run workflow" with the `full` checkbox.
+Delete the tag after the run, or the next push of it fails:
 
-After a full run you can delete the tag so it doesn't carry over:
-
-```bash
+```sh
 git push origin :refs/tags/full
 git tag -d full
 ```
 
 ## License
 
-MIT
+See the [license](LICENSE).
