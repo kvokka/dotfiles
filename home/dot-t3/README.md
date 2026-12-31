@@ -185,7 +185,7 @@ work alone; the workflows run on them.
   skips shell snapshots. Its commands load the project environment through mise inside the sandbox.
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
-  - By the owner's choice no client has instructions for all projects (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
+  - By the owner's choice no client has a global project instructions file (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
     what an agent must know stands in the `AGENTS.md` of the project. `claude-coder` would read the file of Claude too.
   - Claude's `permissions.deny` removes `Workflow` and `NotebookEdit` from the request by their bare names.
   - Both harnesses give a coder session the user's own skills too (`~/.claude/skills`, `~/.agents/skills`). Those made
@@ -207,11 +207,9 @@ work alone; the workflows run on them.
   while a session waits longer than five minutes, and the next turn pays for the whole context again. Codex
   charges double for every token past 272k of context. So a review loop starts a new coder after each CI cycle,
   and an epic a new session for each phase of a seam, instead of resuming one that waited.
-- **No profile names a language.** A session of a workflow writes English for other agents and the owner's
-  language only where its brief says so: [the owner's language](#the-owners-language) gives the
-  owner's reasons. `claude-coder/settings.json` therefore holds `"language": ""`. Without the key a session takes
-  the `language` of the user's settings, the language of the owner's chat, and Claude then writes every reply in
-  it. Codex has no such setting. Do not set a language for a profile or a role.
+- **Language.** The [chat style](#the-owners-language) stays out of workflows. Claude loads the user's
+  settings first, so `claude-coder/settings.json` clears the inherited language with `"language": ""`.
+  The separate home of `codex-coder` keeps it from reading the main Codex instructions.
 - **A project's rules:** both read a project's `CLAUDE.md` or `AGENTS.md`, whichever it has (Claude by the option
   `instructionFiles` of `cc-plugin-agents-md`, Codex by `project_doc_fallback_filenames`), so a reviewer on one
   harness judges by the rules a coder on the other was given.
@@ -237,13 +235,17 @@ It is also the only source of writing rules, because a skill of our own repeated
 
 ## The owner's language
 
+The owner chose Russian in the style of Луркоморье for chat replies. The main Linux clients use
+Claude's `language` and Codex's `developer_instructions`. Revisit this split if a coder starts sharing
+the chat client's settings.
+
 A session of a workflow writes in the owner's language only what the owner reads as the agent wrote it, such as
 questions and summaries. Everything else is in English, whatever language the task is in.
 
 The reasons are the owner's. Agents work best in English. An instruction to write another language does not stay
 with one text: it spreads to everything the session passes on, and the work that follows gets worse. A provider's
-setting cannot draw this line: Claude's `language` covers every reply of a session, and Codex has none. So
-[no profile names a language](#the-coder-profiles), and the prompts of the workflows name it field by field.
+setting cannot draw this line. Claude's `language` covers every reply of a session. The
+[coder profiles](#the-coder-profiles) leave the choice to the workflow prompts, field by field.
 
 `owner_language` under `[vars]` in `~/.config/mise/config.toml` sets it. The next run after an apply reads it.
 
