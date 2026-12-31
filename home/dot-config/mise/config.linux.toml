@@ -116,6 +116,9 @@ dot_prefix = true
 "~/.config/docker-compose/local-dev/agent-env" = { mode = "template" }
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }
+# One source for Claude and Codex. An entry takes its source out of the group, so both targets need one.
+"~/.claude/skills/grilling" = { source = "dot-claude/skills/grilling", mode = "copy" }
+"~/.agents/skills/grilling" = { source = "dot-claude/skills/grilling", mode = "copy" }
 "~/.codex/config.toml/shared" = { source = "../merge/codex.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
 "~/.codex/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.config/ru/config" = { mode = "template" }

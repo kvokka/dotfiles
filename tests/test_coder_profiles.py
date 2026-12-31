@@ -43,6 +43,13 @@ class CoderProfile(unittest.TestCase):
             self.assertFalse((self.home / file).exists(), file)
         self.assertTrue(os.access(self.home / ".local/bin/codex-trusted", os.X_OK))
 
+    @unittest.skipUnless(sys.platform == "linux", "The skill goes to Linux alone")
+    def test_claude_and_codex_get_the_same_skill(self):
+        self.dotfiles.deploy()
+        source = (REPOSITORY / "linux/dot-claude/skills/grilling/SKILL.md").read_text()
+        for folder in (".claude", ".agents"):
+            self.assertEqual((self.home / folder / "skills/grilling/SKILL.md").read_text(), source)
+
     def test_only_chat_clients_use_lurkomorye(self):
         chat, coder = (json.loads(self.claude(path)) for path in CLAUDE)
         self.assertEqual(chat["language"], "Русский в стиле Луркоморья")

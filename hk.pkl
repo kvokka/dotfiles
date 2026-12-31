@@ -66,6 +66,7 @@ local suites = new Mapping {
 
 steps {
   ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
+  ["check_symlinks"] = Builtins.check_symlinks
   // Comments and trailing commas are allowed: the applications here read JSONC.
   ["check_json"] {
     glob = "**/*.json"
