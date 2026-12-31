@@ -4,7 +4,7 @@
 hk = '2.19'
 actionlint = '1.7'
 gitleaks = '8.30'
-hadolint = '2.17'
+hadolint = '2.18'
 python = '3.15'
 "aqua:owenlamont/ryl" = '0.31' # the syntax of YAML
 shellcheck = '0.12'
