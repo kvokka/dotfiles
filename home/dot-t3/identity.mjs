@@ -3,7 +3,7 @@
 //   bun ~/.t3/identity.mjs save      Puts it into fnox. Run it by hand after each `t3 connect`.
 //   bun ~/.t3/identity.mjs restore   Gives it to a T3 that has none yet. The daemon `t3` runs it before each start.
 //
-// fnox holds one identity for each environment, under the hostname. See "Environments and new volumes" in README.md.
+// fnox holds one identity for each environment, under the hostname. See engineering/docs/t3-server.md of the dotfiles.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";

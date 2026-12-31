@@ -78,8 +78,7 @@
 	hunk-header-decoration-style = yellow box
 
 # URL shorthands. On Linux GitHub goes over HTTPS with the token of gh, an SSH remote too: a command of an agent
-# cannot read the SSH keys (macos/dot-config/docker-compose/local-dev/README.md,
-# "Command permissions"), and the checkout of the dotfiles shares its SSH remote with the Mac.
+# cannot read the SSH keys (engineering/docs/sandbox.md), and the checkout of the dotfiles shares its SSH remote with the Mac.
 {% set https = os() == "linux" -%}
 {% set github = "https://github.com/" if https else "git@github.com:" -%}
 {% set gist = "https://gist.github.com/" if https else "git@gist.github.com:" -%}

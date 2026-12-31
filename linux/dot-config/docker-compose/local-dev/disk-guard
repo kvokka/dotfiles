@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""Keep the disk of the container from filling up (README.md next to this, "A disk that fills up"). The daemon
+"""Keep the disk of the container from filling up (engineering/docs/disk-guard.md of the dotfiles). The daemon
 `disk-guard` of mise/config.devcontainer.toml runs it without arguments.
-
-It removes what lies unused in /tmp and prunes package caches while nobody works. When space runs out it finds the
-session that takes it, by the name cg-cmd gives a command's cgroup and by the session's own temporary folder. That
-session is told, then held, and its command is killed; the others go on.
 """
 
 import argparse

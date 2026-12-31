@@ -1,0 +1,113 @@
+---
+type: Guide
+title: Agent sandbox
+description: Find out why a command of an agent gets a permission error, open a path for it and see what the sandbox refuses.
+tags: [container, nono, landlock, permissions, agents]
+---
+
+# Agent sandbox
+
+The sandbox [nono](https://nono.sh/docs/llms.txt) restricts each Claude or Codex session in the container with Landlock,
+including native tools, hooks, and subagents.
+
+| Profile | Used by | Opens |
+| --- | --- | --- |
+| [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
+| [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI and the proxy settings to launch a client |
+
+Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
+shell command. A missing binary or an invalid profile stops the launch.
+
+## Fix a refusal
+
+**Treat a refusal of ordinary work as a bug**, as serious as a hole.
+
+1. Find the refusal in `~/.local/state/nono-denials/denials.log`:
+
+   ```text
+   2026-01-02 10:20:30  codex   python3   read   ~/.config/gcloud/active_config  (in ~/proj/work/sample, session <id>)
+   ```
+
+2. Ask nono which rule caused it:
+
+   ```sh
+   nono why --profile agent-cmd --op read --path ~/some/path
+   ```
+
+3. Add the narrowest path to the profile, with its reason in a comment.
+
+4. Run `mise exec -- python3 -B tests/test_cg_cmd.py`. `dotfiles-apply` deploys the profile.
+
+`[ -r file ]` and `stat` don't show Landlock's answer. Read the file to test access.
+
+The log shows the folder when a command couldn't create a file, and a repeated refusal once a minute. It omits the
+parents of the working folder that zsh lists and the environment of other processes. It records the T3 thread of Claude and Codex's own thread. For errors of the daemon, run `pitchfork logs nono-denials`.
+
+The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
+record of nono itself needs `nono run`, under which a background process loses access once its command has ended.
+
+## Refused to a coder command
+
+| Command | Effect | Instead |
+| --- | --- | --- |
+| `sudo`, nested `claude -p` or `codex exec`, workflow CLI | Fails | |
+| `gcloud` | Fails, its folder contains tokens | |
+| `terraform`, `tofu` | Can't reach Google Cloud | Set `GOOGLE_OAUTH_ACCESS_TOKEN` for them |
+| `firebase` | Fails with the user's `~/.config/configstore` | Give the test its own `HOME` or `XDG_CONFIG_HOME` |
+| `lsof -ti tcp:PORT` | Finds nothing | Save the process ID to a file or use `pkill -f` |
+| Reading the T3 database, the key of fnox, or the environment of another process | Fails | |
+| Publishing a crate | No registry token | Run that step outside nono |
+| `git config`, `git gc`, `git branch -d` in a worktree of `~/.dotfiles` | Fails | |
+| `git push -u` there | Pushes, but can't save the upstream | |
+| `git commit`, `git rebase` there | Prints `Unable to create … packed-refs.lock` and succeeds | |
+
+A program with its own Landlock ruleset can't rename or link between folders (`EXDEV`) unless it handles
+`LANDLOCK_ACCESS_FS_REFER`.
+
+Workflows run their own steps outside nono and can show the output to a session. Keep credentials out of it.
+
+## Tools and caches
+
+- **Project tools:** pin them in the project's `mise.toml` and run `mise install`. Under nono, mise installs into
+  `~/.cache/agent-mise` and finds the owner's versions in `/opt/mise-shared`, a mount without write access.
+- **Caches:** all commands share those of npm, Bun, pnpm, Go, uv, and Cargo. The
+  [disk guard](disk-guard.md#package-caches) prunes them except those of Go and Cargo.
+- **Cargo:** agents use `~/.cargo/agent` as `CARGO_HOME`. Its `registry`, `git`, and locks link to the owner's. Rust
+  toolchains and the Python versions of uv can download again.
+
+### Rust builds
+
+The build cache [mbx](https://mr-boxington.jdx.dev) wraps Cargo and reuses what another worktree compiled. `target` links
+into `~/.cache/mbx`. The cache removes the build of a deleted or long unused worktree and the oldest ones when they take too much
+disk ([settings](../../linux/dot-config/mbx/config.toml)).
+
+- `mbx gc --dry-run` shows what it would remove, and `mbx cache stats` what it holds.
+- `mbx adopt <checkout>` takes over a `target` from before mbx. The next build there does the same.
+
+## Decisions
+
+- **Decision (owner, 2026-12-30):** the sandbox covers the whole session. **Why:** an accidental read of the age key or
+  a local edit of the installed configuration must fail, also through native tools. Change the dotfiles instead. Shared
+  caches and processes of the same user stay outside this guarantee. **Reopen when:** untrusted code needs isolation.
+- **Decision (owner, 2026-12-31):** agents exchange files with the host in `~/proj/share/out/`, and nowhere else in
+  `~/proj/share`. **Why:** both sides have it at the same path. The launcher refuses symlinks there, because nono would
+  open their target. **Reopen when:** the mount moves.
+- **Decision (owner, 2026-12-23):** agents can use the docker socket, although a container started through it can reach
+  everything. **Why:** agents start containers on the host. Closing it needs `nono run`, which takes about 23 ms per
+  command instead of seven and writes an audit file for each. **Reopen when:** that cost falls, or the goal becomes to
+  stop a malicious user.
+- **Decision (owner, 2026-12-23):** HTTPS remotes for Git, and closed SSH keys. **Why:** no command can read a key. On
+  Linux, Git rewrites GitHub's SSH remotes to HTTPS and `gh` gives the token. **Reopen when:** a repository accepts SSH
+  alone.
+- **Decision (owner, 2026-12-24):** agents and builds outside nono share the dependency caches, although an agent can
+  change a dependency there. **Why:** the container isolates already. Inside it, autonomy and stable builds matter more
+  than hostile code. **Reopen when:** untrusted code enters the container, or cache changes make builds disturb one
+  another.
+- **Decision (owner, 2026-12-24):** agents have their own mise installations and read the owner's. **Why:** they can't
+  overwrite tools that run outside nono. **Reopen when:** mise detects Landlock's restrictions as it updates version
+  links.
+- **Decision (owner, 2026-12-24):** tools of a project belong in its `mise.toml`. **Why:** an agent doesn't need a
+  global installation or help from the owner. **Reopen when:** a project needs a tool mise can't install.
+- **Decision (owner, 2026-12-26):** mbx instead of a disk scanner that ran as root. **Why:** mbx also makes the builds
+  faster.

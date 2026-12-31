@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 
 # The variables DEV_* come from `dc` and `dcenv` (zshrc.d/110-local-dev.zsh). They
-# choose the environment (README.md, "Named environments").
+# choose the environment (engineering/docs/container.md).
 name: local-dev${DEV_SUFFIX:-}
 
 x-common-base: &common-base
@@ -78,7 +78,7 @@ services:
       - "${DEV_PORTS:-}4096:4096"
       - "${DEV_PORTS:-}3773:3773" # T3 Code server (t3 daemon of mise/config.devcontainer.toml)
       - "${DEV_PORTS:-}2222:22" # compatibility with ssh-agent forwarding
-      # For the servers agents start (README.md, "Ports for agents")
+      # For the servers agents start (engineering/docs/container.md)
       - "127.0.0.1:${DEV_PORTS:-}6100-${DEV_PORTS:-}6299:6100-6299"
 
   db:
