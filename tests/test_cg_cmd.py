@@ -186,6 +186,43 @@ class CgCmd(unittest.TestCase):
         self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
         self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)
 
+    def test_coder_can_run_the_browser_and_read_but_not_change_video_skills(self):
+        mise = self.home / ".config/mise"
+        shutil.copytree(REPO / "home/dot-config/mise", mise)
+        (self.home / ".local/state/mise").mkdir(parents=True)
+        # Load the installed environment without installing the owner's other tools.
+        self.profile.write_text(self.profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("mise")}",'))
+        self.env.update(AGENT_CONTEXT="session", CODEX_TOOL_CALL_ID="sample", RUNNER_VERSION="1",
+                        MISE_AUTO_INSTALL="false", MISE_OFFLINE="1", MISE_CEILING_PATHS=str(self.home))
+        coder = self.home / ".t3/codex-coder"
+        skill = coder / "plugins/cache/media/media/1/skills/movie/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("sample skill\n")
+        config = coder / "config.toml"
+        config.write_text("private\n")
+        script = self.scripts["no tree"]
+        chrome = self.home / ".agent-browser/browsers/chrome-100.0/chrome"
+        chrome.parent.mkdir(parents=True)
+        chrome.write_text("#!/bin/sh\necho chrome\n")
+        chrome.chmod(0o755)
+        command = '"$HYPERFRAMES_BROWSER_PATH" && cat "' + str(skill) + '"'
+        result = self.run_in(script, command)
+        self.assertEqual((result.returncode, result.stdout), (0, "chrome\nsample skill\n"), result.stderr)
+        platform = {"aarch64": "linux-arm64", "x86_64": "linux64"}[os.uname().machine]
+        for version in ("100.9", "100.10", "100.11"):
+            shell = self.home / ".t3/tools/chrome-headless-shell" / platform / version / "chrome-headless-shell"
+            shell.parent.mkdir(parents=True)
+            shell.write_text(f"#!/bin/sh\necho {version}\n")
+            if version != "100.11":
+                shell.chmod(0o755)
+        result = self.run_in(script, command)
+        self.assertEqual((result.returncode, result.stdout), (0, "100.10\nsample skill\n"), result.stderr)
+        for blocked in (f'cat "{config}"', f'echo edit >> "{skill}"', f'echo edit >> "{chrome}"'):
+            result = self.run_in(script, blocked)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Permission denied", result.stderr)
+        self.assertEqual(skill.read_text(), "sample skill\n")
+
     def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
         program = self.home / ".t3/workflows/bin/sample.sh"
         program.parent.mkdir(parents=True)

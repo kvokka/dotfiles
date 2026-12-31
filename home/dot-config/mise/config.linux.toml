@@ -35,13 +35,8 @@ NONO_NO_UPDATE_CHECK = "1" # it sends an id of the machine; mise updates nono
 # agy updates its own binary in place on start, inside mise's install dir, so
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"
-# HyperFrames renders films (the plugin project-video) with T3's browser: the owner wants an installed one used, not
-# another download. It is the newest version there, which T3 downloads at its first preview, and the
-# `chrome-headless-shell` HyperFrames is made for. The full Chrome of agent-browser
-# works too, but takes half as long again. A new version renders a whole film anew, once. T3 keeps the previous one,
-# so the path in an open shell outlives an update. Without T3's browser the value is empty: on x64 HyperFrames then
-# downloads its own, on arm64, where it has none, the update of a film stops and names this variable.
-HYPERFRAMES_BROWSER_PATH = "{{ exec(command='ls -v ~/.t3/tools/chrome-headless-shell/*/*/chrome-headless-shell 2>/dev/null | tail -n 1') }}"
+# Use an installed browser. On Linux Arm64 HyperFrames cannot download one.
+HYPERFRAMES_BROWSER_PATH = """{{ exec(command='"' ~ mise_config_dir ~ '/hyperframes-browser" ' ~ arch(x64="linux64", arm64="linux-arm64")) }}"""
 
 # upload the whole usage history to tokscale.ai. Not `tokscale
 # autosubmit enable`: its scheduler is a systemd user timer or a crontab, both

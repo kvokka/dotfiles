@@ -166,7 +166,8 @@ work alone; the workflows run on them.
 - **Plugins:** both enable [Engineering Principles](#read-before-an-edit) and selected plugins from
   `kvokka/kvokka-harness-plugins`. By the owner's choice the main clients
   have no plugin for questions, and keep `before-after`, `user-report` and `project-video` with the skills of
-  `hyperframes` installed but off until a chat needs one.
+  `hyperframes` installed but off until a chat needs one. On Linux, [video skills](#video-skills)
+  are on in `codex-coder`.
   `claude-coder` runs on top of the user's settings, so it turns off each plugin the owner may enable there and it
   must not get.
   `gate-guard` is off in both coder profiles by the owner's choice, so no hook keeps a coder from running the whole
@@ -233,6 +234,31 @@ The owner chose Engineering Principles to check direct edits because its hooks c
 delivered at session start. Revisit this choice if the hooks cannot verify delivery for a required file.
 It is also the only source of writing rules, because a skill of our own repeated and contradicted it.
 
+### Video skills
+
+Linux workflows can ask `codex-coder` to make a film. Every session of that provider gets the
+skill descriptions. Claude shares its installation with the chat client and keeps video off.
+
+The Linux bootstrap task `bootstrap:video` refreshes the configured marketplaces and installs
+`project-video` and `hyperframes` in the coder's own Codex home. Codex needs both plugins.
+Keep the tag and sparse paths in [the profile](../../merge/codex-coder.toml.tera) in sync with
+[the plugin's installation instructions](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/project-video#install).
+The tag follows compatibility with the plugin, so update it by hand.
+
+After deploying an update with `dotfiles-apply`, run `mise bootstrap --skip dotfiles` from a personal terminal.
+To retry just the plugin installation, run `mise run --global bootstrap:video`.
+An unsuccessful refresh or install stops the task. Earlier installs can remain in place.
+The shared catalog can also refresh `before-after` and `session-hold`. Bootstrap uses the public
+catalogs before the agent proxy starts and grants no hook approvals. The [launcher](#codex-plugin-hooks)
+checks hooks when the provider starts handling requests. A failed verification blocks the request.
+Start a new coder session and [check its skills](#check-the-coder-profiles).
+
+The coder's shell can read the installed skills. It cannot manage the installation or read the
+coder's configuration. On Linux, mise sets `HYPERFRAMES_BROWSER_PATH` to T3's newest executable
+headless shell for the machine. Before the first preview it uses Chrome from `agent-browser`.
+If neither is present, the variable is empty. On Arm64, run `agent-browser install` in a personal
+terminal and check the path again before rendering. HyperFrames has no browser download for Linux Arm64.
+
 ## The owner's language
 
 The owner chose Russian in the style of Луркоморье for chat replies. The main Linux clients use
@@ -287,8 +313,8 @@ setting cannot draw this line. Claude's `language` covers every reply of a sessi
    claude plugin install --scope user project-video@kvokka-harness-plugins
    ```
 
-4. **The plugins of `codex-coder`** have a separate installation. Use its own home for every command,
-   including the marketplace refresh. Install each missing plugin enabled in its `config.toml`.
+4. **The plugins of `codex-coder`** have a separate installation. Use its own home for every command.
+   Linux [bootstraps the video plugins](#video-skills). Install any missing plugins below.
 
    ```sh
    CODEX_HOME=~/.t3/codex-coder codex plugin marketplace upgrade engineering-principles
@@ -328,16 +354,18 @@ Check both Claude profiles. Expect `engineering-principles` and `session-hold` e
 )
 ```
 
-Check Codex's model-visible skills in a private terminal. Look for `before-after:before-after`. In the interactive
-session open `/hooks` and verify that `engineering-principles` is enabled and trusted.
+Check Codex's model-visible skills in personal zsh so `codex` uses the same launcher as T3.
+Look for `before-after:before-after`.
+On Linux also look for `project-video:project-video`, `hyperframes:hyperframes` and `hyperframes:hyperframes-cli`.
+In the interactive session open `/hooks` and verify that `engineering-principles` is enabled and trusted.
 For an app-server client the corresponding calls are `skills/list` and `hooks/list`. A missing hook
 needs installation even if the trust wrapper starts successfully.
 
 ```sh
 (
   export CODEX_HOME="$HOME/.t3/codex-coder"
-  "$HOME/.local/bin/codex-trusted" debug prompt-input
-  "$HOME/.local/bin/codex-trusted"
+  codex debug prompt-input
+  codex
 )
 ```
 

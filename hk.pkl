@@ -27,7 +27,8 @@ local suites = new Mapping {
   // cg-cmd confines a command with nono (Linux).
   ["test_cg_cmd"] = List(
     "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
-    "linux/dot-config/mbx/config.toml"
+    "linux/dot-config/mbx/config.toml", "home/dot-config/mise/config.linux.toml",
+    "home/dot-config/mise/hyperframes-browser"
   )
   // What disk-guard removes, whom it holds and which command it kills (Linux).
   ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")

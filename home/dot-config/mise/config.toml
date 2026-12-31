@@ -164,7 +164,22 @@ uv_venv_auto = "source"
 
 [tasks.bootstrap]
 description = "Global mise bootstrap"
-depends = ["bootstrap:atuin"]
+depends = ["bootstrap:atuin", "bootstrap:video"]
+
+# Install public plugins before the agent proxy is running. Only the session launcher
+# can verify and approve hooks with the agent's GitHub access.
+[tasks."bootstrap:video"]
+hide = true
+skip_if = '{{ os() != "linux" }}'
+dir = "~"
+env.CODEX_HOME = "{{ env.HOME }}/.t3/codex-coder"
+timeout = "2m"
+run = [
+  "codex plugin marketplace upgrade kvokka-harness-plugins",
+  "codex plugin add project-video@kvokka-harness-plugins",
+  "codex plugin marketplace upgrade hyperframes",
+  "codex plugin add hyperframes@hyperframes",
+]
 
 [tasks."bootstrap:atuin"]
 hide = true
