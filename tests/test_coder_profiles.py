@@ -37,14 +37,25 @@ class CoderProfile(unittest.TestCase):
             config.write_text(previous)
         return tomllib.loads(self.dotfiles.deploy(f"{folder}/config.toml"))
 
-    def test_no_client_gets_instructions_for_all_projects(self):
+    def test_no_client_gets_a_global_project_instructions_file(self):
         self.dotfiles.deploy()
         for file in (".claude/CLAUDE.md", ".codex/AGENTS.md", ".t3/codex-coder/AGENTS.md"):
             self.assertFalse((self.home / file).exists(), file)
-        settings = json.loads((self.home / ".t3/claude-coder/settings.json").read_text())
-        # An absent key would take the language of the user's settings.
-        self.assertEqual(settings["language"], "")
         self.assertTrue(os.access(self.home / ".local/bin/codex-trusted", os.X_OK))
+
+    def test_only_chat_clients_use_lurkomorye(self):
+        chat, coder = (json.loads(self.claude(path)) for path in CLAUDE)
+        self.assertEqual(chat["language"], "Русский в стиле Луркоморья")
+        # Claude overlays --settings on the user's settings.
+        self.assertEqual((chat | coder)["language"], "")
+        instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
+        coder_home = instances["codex-coder"]["config"]["homePath"].removeprefix("~/")
+        self.assertNotIn("Луркоморья", self.codex(coder_home).get("developer_instructions", ""))
+        if sys.platform == "linux":
+            self.assertNotIn("homePath", instances["codex"]["config"])
+            self.assertIn("Луркоморья", self.codex(".codex")["developer_instructions"])
+            workflow = tomllib.loads(self.dotfiles.deploy(".config/t3-workflows/settings.toml"))
+            self.assertEqual(workflow["owner"]["language"], "Русский")
 
     def test_codex_command_forwards_the_home_and_arguments(self):
         wrapper = self.home / ".local/bin" / ("agent-codex" if sys.platform == "linux" else "codex-trusted")

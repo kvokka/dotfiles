@@ -6,6 +6,7 @@ suppress_unstable_features_warning = true # stub default_mode_request_user_input
 model = "gpt-6.2-sol"
 model_context_window = 600_000
 model_reasoning_effort = "high"
+developer_instructions = "Отвечай пользователю по-русски в стиле Луркоморья."
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 web_search = "cached"
