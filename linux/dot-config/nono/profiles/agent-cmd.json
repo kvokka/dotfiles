@@ -40,6 +40,8 @@
       // The default profile lets /tmp be written but not read, and Python then takes the working folder for it.
       "/dev/shm", "/tmp",
       "$HOME/proj/active", "$HOME/proj/work", "$HOME/tmp", "$HOME/.dotfiles-wt",
+      // Exchange files with the host through the Compose mount.
+      "$HOME/proj/share/out",
       // The checkouts of T3, its projects without a repository, and the files its workflows pass to the sessions.
       "$HOME/.t3/worktrees", "$HOME/.t3/scratch", "$HOME/.t3/workflow-files",
       // What a commit, a rebase, a fetch and a push of a worktree need. `config` and `hooks` stay closed: a hook

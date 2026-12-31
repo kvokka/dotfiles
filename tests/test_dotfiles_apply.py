@@ -218,6 +218,16 @@ class DotApply(unittest.TestCase):
         self.assertEqual(self.answer(), "")
         self.assertEqual((self.home / ".one").stat().st_mode & 0o777, 0o644)
 
+    def test_a_mode_change_respects_a_skipped_edit(self):
+        edited = self.home / ".one"
+        edited.write_text("mine\n")
+        (self.checkout / "home/dot-one").chmod(0o755)
+        (self.checkout / "home/dot-two").chmod(0o755)
+        shown = self.answer("d", "s")
+        self.assertIn("-mine\x1b", shown)
+        self.assertEqual((edited.read_text(), edited.stat().st_mode & 0o777), ("mine\n", 0o644))
+        self.assertEqual((self.home / ".two").stat().st_mode & 0o777, 0o755)
+
     def test_a_changed_link_is_updated_beside_an_edited_file(self):
         link = self.checkout / "home/dot-link"
         link.symlink_to("one")

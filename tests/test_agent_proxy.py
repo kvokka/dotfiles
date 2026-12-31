@@ -44,12 +44,22 @@ echo stored
         cli.chmod(0o755)
         killed = self.home / ".local/state/disk-guard/killed"
         killed.mkdir(parents=True)
+        share = self.home / "proj/share"
+        share.mkdir()
         for client in ("claude", "codex"):
             fake = self.home / ".local/bin" / client
             fake.write_text('''#!/usr/bin/python3 -I
 import json, os, subprocess, sys
 from pathlib import Path
 home = Path.home()
+share = home / "proj/share"
+(share / "out/result").write_text("native")
+try:
+    (share / "private").touch()
+except PermissionError:
+    pass
+else:
+    sys.exit("native write outside out")
 for path in (".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/state/agent-fnox"):
     try:
         if (home/path).is_dir():
@@ -84,7 +94,7 @@ key = home / ".secrets/ssh/kvokka-agent"
 result = subprocess.run(["fnox", "get", "OTHER"], cwd=home, env=dict(os.environ, FNOX_AGE_KEY_FILE=str(key)),
                         capture_output=True, timeout=3)
 assert result.stdout.strip() in (b"", os.environ["OTHER"].encode())
-script = 'echo "$OTHER:$FNOX_AGE_KEY_FILE:$CARGO_HOME:$SAMPLE"'
+script = 'echo shell >> ~/proj/share/out/result && echo "$OTHER:$FNOX_AGE_KEY_FILE:$CARGO_HOME:$SAMPLE"'
 if sys.argv[0].endswith("codex"):
     os.environ["CODEX_TOOL_CALL_ID"] = "call"
     os.environ["MISE_CEILING_PATHS"] = str(home)
@@ -109,6 +119,8 @@ subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null &
                     env["CODEX_HOME"] = config["homePath"].replace("~", str(self.home))
                 (killed / "probe").touch()
                 result = self.launch(*args, **env).splitlines()
+                self.assertEqual((share / "out/result").read_text(), "nativeshell\n")
+                self.assertFalse((share / "private").exists())
                 mask, key, cargo, sample = result[0].split(":")
                 self.assertTrue(mask.startswith("fnox_proxy_"))
                 self.assertFalse(key)

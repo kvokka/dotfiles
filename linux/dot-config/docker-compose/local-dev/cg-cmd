@@ -13,6 +13,11 @@
 
 # Both layers need these grants on the first command. Landlock skips missing paths.
 prepare() {
+  # nono follows symlinks when granting access to the host's output directory.
+  if [[ -L ~/proj/share || -L ~/proj/share/out ]]; then
+    echo "cg-cmd: ~/proj/share and its out directory must not be symlinks" >&2
+    exit 1
+  fi
   for dir in ~/.cache ~/.npm ~/.bun/install/cache ~/go/pkg ~/.local/share/pnpm/{store,package-manager-store} \
     ~/.local/state/pnpm ~/.cargo/{agent,git,registry}; do
     [[ -d $dir ]] || mkdir -p "$dir" || exit 1
@@ -33,6 +38,8 @@ prepare() {
 if (( $# > 1 )) && [[ $1 == --session ]]; then
   shift
   prepare
+  # Only the launcher can create out. The session cannot write to the mount root.
+  [[ ! -d ~/proj/share || -d ~/proj/share/out ]] || mkdir -p ~/proj/share/out || exit 1
   mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
     ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
   profile="agent-interactive"

@@ -80,7 +80,7 @@ def parse(text):
         elif match := re.fullmatch(r"  (file type differs: (~?/.*?) is .*)", line):
             change = start(match[2])
             change.lines.append(match[1])
-        elif match := re.fullmatch(r"  (link differs: (~?/.*?): .* \(current\) -> .*)", line):
+        elif match := re.fullmatch(r"  ((?:link differs|permissions differ): (~?/.*?): .* \(current\) -> .*)", line):
             change = start(match[2])
             change.lines.append(match[1])
         elif line.startswith(("--- ", "+++ ", "  desired directory contents: ")) or not line.strip():
@@ -95,7 +95,7 @@ def parse(text):
 
 
 def add_modes(changes, checkout, targets=()):
-    """mise compares the content of a copied file and not its executable bit, so this looks for the bit itself."""
+    """Supply executable bit changes only when mise omits them from the diff."""
     wanted = [os.path.abspath(target) for target in targets]
     for group in ("home", "macos" if sys.platform == "darwin" else "linux"):
         root = Path(checkout) / group
@@ -112,6 +112,8 @@ def add_modes(changes, checkout, targets=()):
             if bool(target.stat().st_mode & 0o100) == executable:
                 continue
             change = next((c for c in changes if c.target == f"~/{name}"), None)
+            if change and any(line.startswith("permissions differ:") for line in change.lines):
+                continue
             if not change:
                 change = Change(f"~/{name}", str(source))
                 changes.append(change)
