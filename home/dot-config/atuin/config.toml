@@ -1,4 +1,4 @@
-# https://docs.atuin.sh/configuration/config/
+# https://docs.atuin.sh/latest/configuration/config/
 enter_accept = true
 search_mode = "daemon-fuzzy"
 

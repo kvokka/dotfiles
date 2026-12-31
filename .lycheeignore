@@ -1,0 +1,34 @@
+# API base URLs and service endpoints that programs call: no page answers a bare request there
+^https:\/\/api\.anthropic\.com/v1$
+^https:\/\/api\.cerebras\.ai/v1$
+^https:\/\/api\.groq\.com/openai/v1$
+^https:\/\/api\.openai\.com/v1$
+^https:\/\/api\.z\.ai/api/paas/v4$
+^https:\/\/bedrock-mantle\.us-east-1\.api\.aws/v1$
+^https:\/\/openrouter\.ai/api/v1$
+^https:\/\/otlp-gateway-prod-ap-southeast-1\.grafana\.net/otlp$
+^https:\/\/p01--cpa--vyz4vtzxq2zw\.code\.run/$
+^https:\/\/p01--cpa--vyz4vtzxq2zw\.code\.run/v1$
+^https:\/\/index\.docker\.io/v1/$
+^https:\/\/index\.docker\.io/v1/access-token$
+^https:\/\/index\.docker\.io/v1/refresh-token$
+# A URL prefix that Git rewrites; GitHub refuses a bare request to it
+^https:\/\/gist\.github\.com/$
+# Hosts that answer only on this machine or inside the compose network
+^http:\/\/127\.0\.0\.1:3784/mcp$
+^http:\/\/host\.docker\.internal:5373/$
+^http:\/\/localhost:8200/$
+^http:\/\/sa-backend:8200/$
+# Addresses that code builds from a variable or that tests invent
+^https:\/\/github\.com/%7Brepo%7D\.git$
+^https:\/\/github\.com/%7Bsource%7D\.git$
+^https:\/\/github\.com/o/%7Bmarket%7D\.git$
+^https:\/\/github\.com/o/sample\.git$
+^https:\/\/github\.com/owner/store\.git$
+^http:\/\/127\.0\.0\.1/$
+^https:\/\/127\.0\.0\.1/$
+# A private repository: it answers 404 without a sign-in
+^https:\/\/github\.com/kvokka-agent/engineering-principles$
+^https:\/\/github\.com/kvokka-agent/engineering-principles\.git$
+# The comment exists, but GitHub loads it after the page, so its fragment is not found
+^https:\/\/github\.com/ghostty-org/ghostty/issues/10749#issuecomment-4825942622$
