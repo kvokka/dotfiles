@@ -62,6 +62,27 @@ class CgCmd(unittest.TestCase):
     def test_profile_is_valid(self):
         subprocess.run(["nono", "profile", "validate", "--strict", PROFILE], check=True, capture_output=True)
 
+    def test_host_exchange_is_limited_to_out(self):
+        share = self.home / "proj/share"
+        (share / "out").mkdir(parents=True)
+        script = self.scripts["no tree"]
+        result = self.run_in(script, "echo exported > ~/proj/share/out/file")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((share / "out/file").read_text(), "exported\n")
+        result = self.run_in(script, "echo private > ~/proj/share/file")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Permission denied", result.stderr)
+        self.assertFalse((share / "file").exists())
+
+    def test_host_exchange_cannot_redirect_the_grant(self):
+        share = self.home / "proj/share"
+        share.mkdir()
+        (share / "out").symlink_to(share)
+        result = self.run_in(self.scripts["no tree"], "echo x > ~/proj/share/file")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlink", result.stderr)
+        self.assertFalse((share / "file").exists())
+
     def test_command_arrives_whole(self):
         for name, script in self.scripts.items():
             with self.subTest(name):

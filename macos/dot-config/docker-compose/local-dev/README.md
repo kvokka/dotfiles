@@ -246,6 +246,11 @@ The owner's decisions:
   local edits of the installed configuration to fail, including through native tools. Put a
   reproducible change in the dotfiles instead. Revisit the boundary if untrusted code needs
   isolation. Shared caches and processes with the same UID remain outside that guarantee.
+- **Exchange files with the host in `~/proj/share/out/`.** The owner chose this folder for
+  Claude and Codex because Compose mounts `~/proj/share/` at the same path on both sides.
+  The launcher creates `out` before a new session starts. Agents can read and change files
+  there. The rest of the mount stays closed. The launcher refuses to start if `share` or
+  `out` is a symlink because nono would grant access to its target. Revisit the path if the mount moves.
 - **The docker socket stays open** so interactive agents can start containers on the host.
   A container started through it can reach everything. Closing it needs `nono run` with
   `linux.af_unix_mediation: "pathname"`: about 23 ms and an audit file per
