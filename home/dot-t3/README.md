@@ -74,13 +74,16 @@ The proxy also permits GET for the account identity and the Spaces list, and POS
 The Hub shares that creation route across repository types. Each caller must check its target account
 and repository before writing. Revisit these grants if the agent stops managing Spaces.
 
-The owner chose to let agents download files from any public Hugging Face model so that changing
-models or revisions needs no proxy edit. The [fnox rules](../dot-config/fnox/config.toml) allow GET
-on model download and cache paths, including nested files and models without an account prefix.
-A short dataset or Space download such as `/datasets/name/resolve/main/file` has the same path
-shape as a model under an account. The download rule also matches these GET requests.
-It grants no use of `HF_TOKEN`. Redirects to other public hosts use the existing tunnel.
-Revisit these rules if a download needs authentication or the Hub changes its routes.
+The owner chose GET on every path of `github.com` and `huggingface.co` so agents and T3 can
+check links and download public models without a policy edit for each new route. This includes
+settings and API pages on those hosts. Each redirect goes through the proxy policy again.
+Downloads from other public hosts use the existing tunnel.
+
+The [public marker](../dot-config/fnox/config.toml) `PUBLIC_GET` grants no use of GitHub or Hub
+tokens. The proxy substitutes credentials only on their own routes. It still forwards cookies
+and authorization headers a client supplies. Send public requests without credentials.
+Revisit this choice if a client starts sending session cookies or a service adds a GET with
+side effects.
 
 On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
 the updated key and permissions. A request already sent can finish. A client must honor the HTTPS

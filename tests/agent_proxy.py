@@ -32,6 +32,10 @@ class Origin(http.server.BaseHTTPRequestHandler):
         if not super().parse_request():
             return False
         self.server.requests.append((self.path, "Authorization" in self.headers))
+        expected = self.server.expected_bearer
+        if expected and self.headers.get("Authorization") != f"Bearer {expected}":
+            self.send_error(401)
+            return False
         return True
 
     def do_GET(self):
@@ -171,6 +175,7 @@ header = "X-Other"
         server.socket = ctx.wrap_socket(server.socket, server_side=True)
         server.seen = []
         server.requests = []
+        server.expected_bearer = None
         server.redirects = {}
         server.files = {}
         thread = threading.Thread(target=server.serve_forever, args=(0.02,))
