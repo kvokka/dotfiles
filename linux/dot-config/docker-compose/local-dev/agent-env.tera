@@ -38,8 +38,10 @@ def launch(mode, *args):
         env.update(json.loads(STATE.read_text()))
         if not Path(env["SSL_CERT_FILE"]).is_file():
             sys.exit("agent-env: fnox proxy stopped. Check pitchfork logs agent-fnox.")
-    except (KeyError, ValueError, OSError):
-        sys.exit("agent-env: no proxy environment. Check pitchfork logs agent-fnox.")
+    except (KeyError, ValueError, OSError) as error:
+        # The name of the error alone: its text can quote the file, which holds the password of the proxy.
+        sys.exit(f"agent-env: cannot read {STATE} ({type(error).__name__}). PermissionError means the sandbox of this "
+                 "command closes it. Otherwise check pitchfork logs agent-fnox.")
     env.update(AGENT_CONTEXT=mode, ZDOTDIR=str(HOME / ".t3/zsh"), CLAUDE_CODE_SHELL_PREFIX=CG_CMD,
                SESSION_HOLD_DIR=str(HOME / ".local/state/disk-guard/sessions"),
                NONO_NO_UPDATE_CHECK="1", DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",

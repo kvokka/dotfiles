@@ -5,9 +5,11 @@
 # packages, accounts, /etc files). So the console bootstraps once per container and
 # marks it outside the volume. On an old volume it leaves the dotfiles alone: the
 # checkout may be in the middle of an edit, and that must not reach a home that
-# works. The other services share the volume and need no system packages: they wait
+# works. A mark in the volume shows a home whose first bootstrap has not succeeded:
+# the next start deploys the dotfiles there again. The other services share the volume and need no system packages: they wait
 # for the console (docker-compose.yml) and leave DOTFILES_BOOTSTRAP_CONTAINER unset.
 bootstrapped=/var/lib/dotfiles-bootstrapped
+unfinished=$HOME/.config/dotfiles-unfinished
 
 # A command of an agent and a terminal each run in a cgroup of their own under
 # `cmd` (cg-cmd, in the folder `linux` of the dotfiles); everything else lives in
@@ -33,24 +35,25 @@ if grep -Eq '^[^ ]+ /sys/fs/cgroup cgroup2 ([^ ,]+,)*rw(,| )' /proc/mounts; then
   '
 fi
 
-if [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]; then
-  keep=
-  if [ -e "$HOME/.config/mise" ]; then
-    keep="--skip dotfiles"
-  else
-    mkdir -p "$HOME/.config"
-    cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
-  fi
-  # shellcheck disable=SC2086 # an option and its value, or nothing
-  curl -fsSL https://mise.run | sh &&
-    "$HOME/.local/bin/mise" bootstrap --yes $keep &&
+bootstrap() {
+  installer=$(curl -fsSL --retry 3 --max-time 60 https://mise.run) &&
+    printf '%s\n' "$installer" | sh &&
+    "$HOME/.local/bin/mise" bootstrap --yes "$@" &&
+    rm -f "$unfinished" &&
     sudo touch "$bootstrapped"
-fi
+}
 
-# # Use this block for mitmproxy, #mitmproxy
-# sudo cp .devcontainer/proxy/mitmproxy/mitmproxy-ca-cert.pem /usr/local/share/ca-certificates/mitmproxy-ca-cert.crt
-# sudo update-ca-certificates
-# export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+new_container() {
+  [ "${DOTFILES_BOOTSTRAP_CONTAINER:-}" = true ] && [ ! -f "$bootstrapped" ]
+}
+if new_container && [ -e "$HOME/.config/mise" ] && [ ! -e "$unfinished" ]; then
+  bootstrap --skip dotfiles
+elif new_container; then
+  mkdir -p "$HOME/.config/mise"
+  touch "$unfinished"
+  cp -R "$HOME/.dotfiles/home/dot-config/mise/." "$HOME/.config/mise/"
+  bootstrap
+fi
 
 if [ $# -eq 0 ]; then
     # No command was given → just start an interactive shell (e.g. `docker run -it` or compose without `command:`)

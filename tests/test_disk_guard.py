@@ -148,8 +148,9 @@ class DiskGuard(unittest.TestCase):
             (written / "sub/new").touch()
             os.utime(written / "sub/new", (later, later))
             self.start(sys.executable, "-c", "import sys; sys.stdin.read()", cwd=entered)
-            self.guard.time.sleep(1.1)
-        with mock.patch.object(self.guard, "remove", slow):
+            clock.return_value += 1.1  # the guard looks again after a second
+        clock = mock.Mock(return_value=time.monotonic())
+        with mock.patch.object(self.guard, "remove", slow), mock.patch.object(self.guard.time, "monotonic", clock):
             self.clean(25)
         self.assertEqual([tree.exists() for tree in (first, written, entered)], [False, True, True])
         self.assertTrue((written / "sub/file").exists() and (entered / "sub/file").exists())
@@ -407,9 +408,9 @@ class DiskGuard(unittest.TestCase):
         guard.writers(clock)
         self.assertFalse(guard.quiet(clock))
 
-    def prune(self):
+    def prune(self, mise='[ "$*" != "latest --installed pnpm" ] || echo 12.0.1'):
         """Prune with stand-ins for the managers and return what they were called with."""
-        for name, ending in (("uv", "exit 1"), ("bun", ""), ("mise", '[ "$*" != "latest --installed pnpm" ] || echo 12.0.1')):
+        for name, ending in (("uv", "exit 1"), ("bun", ""), ("mise", mise)):
             stub = self.root / name
             stub.write_text(f'#!/bin/sh\necho "$0 $*" >> "{self.root}/calls"\n{ending}\n')
             stub.chmod(0o755)
@@ -431,6 +432,20 @@ class DiskGuard(unittest.TestCase):
             "mise latest --installed pnpm", "mise exec pnpm@12.0.1 -- pnpm store prune",
             "mise latest --installed aube", "mise exec aube@latest -- aube store prune", "mise exec aube@latest -- aube cache prune",
         ])
+
+    def test_a_store_of_an_unknown_version_is_left_alone(self):
+        for tool in ("pnpm", "aube"):
+            (self.home / ".local/share" / tool).mkdir(parents=True)
+        calls = self.prune(mise='[ "$*" != "latest --installed pnpm" ]')
+        self.assertFalse([call for call in calls if call.startswith("mise exec pnpm")])
+        self.assertIn("mise exec aube@latest -- aube store prune", calls)
+
+    def test_a_killed_measurement_counts_for_nothing(self):
+        (self.tmp / "agents" / FIRST).mkdir()
+        (self.root / "du").write_text("#!/bin/sh\nkill -9 $$\n")
+        (self.root / "du").chmod(0o755)
+        with mock.patch.dict(os.environ, PATH=f"{self.root}:/usr/bin:/bin"), self.assertRaises(RuntimeError):
+            self.guard.measure()
 
     def test_old_downloads_and_programs_of_npm_go(self):
         def make(path):

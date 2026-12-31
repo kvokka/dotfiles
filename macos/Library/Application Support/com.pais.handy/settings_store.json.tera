@@ -1,4 +1,4 @@
-{% set key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null 2>/dev/null || true") -%}
+{% set key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null || true") -%}
 {
   "settings": {
     "airpods_mode": false,

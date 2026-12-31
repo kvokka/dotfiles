@@ -14,6 +14,6 @@ aicommit2() { _with_model_key aicommit2 "$@"; }
 cli_llm_proxy_models() {
   setopt localoptions pipefail
   # curl expands the header after launch so the key stays out of the argument list.
-  _with_model_key curl --variable %MY_CLI_LLM_PROXY_API_KEY \
+  _with_model_key curl --fail-with-body --max-time 30 --variable %MY_CLI_LLM_PROXY_API_KEY \
     --expand-header 'Authorization: Bearer {{MY_CLI_LLM_PROXY_API_KEY}}' "$MY_CLI_LLM_PROXY_URL/models" | jq
 }

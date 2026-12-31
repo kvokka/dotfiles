@@ -10,6 +10,8 @@ import time
 import unittest
 from pathlib import Path
 
+from dotfiles import kill, run_isolated
+
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "linux/dot-config/docker-compose/local-dev/cg-cmd"
 PROFILE = REPO / "linux/dot-config/nono/profiles/agent-cmd.json"
@@ -54,10 +56,16 @@ class CgCmd(unittest.TestCase):
             self.scripts[name] = script
 
     def run_in(self, script, command, stdin="", **env):
-        return subprocess.run(
-            [script, command], cwd=self.project, env=self.env | env, input=stdin,
-            capture_output=True, text=True, timeout=30,
-        )
+        return run_isolated([script, command], cwd=self.project, env=self.env | env, input=stdin, timeout=10)
+
+    def refused(self, script, command, unchanged=(), **env):
+        """The command is refused by the sandbox, and each of these files is as before or still missing."""
+        before = [Path(file).read_text() if Path(file).exists() else None for file in unchanged]
+        result = self.run_in(script, command, **env)
+        self.assertNotEqual(result.returncode, 0, command)
+        self.assertIn("Permission denied", result.stderr, command)
+        self.assertEqual([Path(file).read_text() if Path(file).exists() else None for file in unchanged], before, command)
+        return result
 
     def test_profile_is_valid(self):
         subprocess.run(["nono", "profile", "validate", "--strict", PROFILE], check=True, capture_output=True)
@@ -103,12 +111,14 @@ class CgCmd(unittest.TestCase):
                 child = subprocess.Popen(
                     [script, "trap 'echo stopped; exit 3' TERM; : > ready; while :; do sleep 0.1; done"],
                     cwd=self.project, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                    start_new_session=True,
                 )
-                deadline = time.monotonic() + 20
+                self.addCleanup(kill, child)
+                deadline = time.monotonic() + 5
                 while not ready.exists() and time.monotonic() < deadline:
                     time.sleep(0.05)
                 child.send_signal(signal.SIGTERM)
-                self.assertEqual((child.communicate(timeout=20)[0], child.returncode), ("stopped\n", 3))
+                self.assertEqual((child.communicate(timeout=5)[0], child.returncode), ("stopped\n", 3))
                 ready.unlink()
 
     def test_only_the_paths_of_the_profile_are_open(self):
@@ -119,15 +129,13 @@ class CgCmd(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.run_in(script, "echo kept > file && cat file").stdout, "kept\n")
                 for command in (f"cat '{self.secret}'", "echo x > ~/planted", f"echo x > '{hook}'"):
-                    result = self.run_in(script, command)
-                    self.assertNotEqual(result.returncode, 0, command)
-                    self.assertIn("Permission denied", result.stderr)
+                    result = self.refused(script, command, [self.home / "planted", hook])
                     self.assertNotIn("synthetic", result.stdout)
                 self.assertEqual(self.run_in(script, "cd ~/.dotfiles/.claude/worktrees/a && echo x > f").returncode, 0)
                 # The patches hk keeps while the hooks of a commit run.
                 self.assertEqual(self.run_in(script, "echo x > ~/.dotfiles/.git/hk/patch").returncode, 0)
                 # The working folder of a command opens nothing by itself.
-                self.assertNotEqual(self.run_in(script, "cd ~/.dotfiles && echo x > planted").returncode, 0)
+                self.refused(script, "cd ~/.dotfiles && echo x > planted", [self.home / ".dotfiles/planted"])
 
     def test_placeholders_survive_while_cargo_and_ssh_stay_private(self):
         shown = ("echo ${SAMPLE_API_KEY-none} ${SSH_AUTH_SOCK-none} ${GITHUB_TOKEN-none} "
@@ -188,14 +196,16 @@ class CgCmd(unittest.TestCase):
         self.assertEqual(self.run_in(script, "cat ~/.cargo/credentials.toml", NONO_PROFILE="").stdout,
                          credentials.read_text())
         for directory in protected:
-            result = self.run_in(script, f'touch "$HOME/{directory}/changed"')
-            self.assertIn("Permission denied", result.stderr, directory)
+            self.refused(script, f'touch "$HOME/{directory}/changed"', [self.home / directory / "changed"])
 
     def test_first_commands_at_once_share_one_cargo_cache(self):
         script = self.scripts["no tree"]
-        started = [subprocess.Popen([script, 'touch "$CARGO_HOME/registry/$$"'], cwd=self.project, env=self.env,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(16)]
-        self.assertEqual([(command.communicate(timeout=20)[0], command.returncode) for command in started], [("", 0)] * 16)
+        started = []
+        for _ in range(16):
+            started.append(subprocess.Popen([script, 'touch "$CARGO_HOME/registry/$$"'], cwd=self.project, env=self.env,
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True))
+            self.addCleanup(kill, started[-1])
+        self.assertEqual([(command.communicate(timeout=10)[0], command.returncode) for command in started], [("", 0)] * 16)
         self.assertEqual(len(list((self.home / ".cargo/registry").iterdir())), 16)
 
     def test_mbx_config_is_open_to_a_build_and_cannot_be_changed(self):
@@ -205,7 +215,7 @@ class CgCmd(unittest.TestCase):
         shutil.copyfile(REPO / "linux/dot-config/mbx/config.toml", config)
         script = self.scripts["no tree"]
         self.assertEqual(self.run_in(script, "cat ~/.config/mbx/config.toml").stdout, config.read_text())
-        self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.config/mbx/config.toml").stderr)
+        self.refused(script, "echo >> ~/.config/mbx/config.toml", [config])
 
     def test_coder_can_run_the_browser_and_read_but_not_change_video_skills(self):
         mise = self.home / ".config/mise"
@@ -239,10 +249,7 @@ class CgCmd(unittest.TestCase):
         result = self.run_in(script, command)
         self.assertEqual((result.returncode, result.stdout), (0, "100.10\nsample skill\n"), result.stderr)
         for blocked in (f'cat "{config}"', f'echo edit >> "{skill}"', f'echo edit >> "{chrome}"'):
-            result = self.run_in(script, blocked)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Permission denied", result.stderr)
-        self.assertEqual(skill.read_text(), "sample skill\n")
+            self.refused(script, blocked, [config, skill, chrome])
 
     def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
         program = self.home / ".t3/workflows/bin/sample.sh"
@@ -250,7 +257,7 @@ class CgCmd(unittest.TestCase):
         program.write_text("echo ran\n")
         script = self.scripts["no tree"]
         self.assertEqual(self.run_in(script, "sh ~/.t3/workflows/bin/sample.sh").stdout, "ran\n")
-        self.assertIn("Permission denied", self.run_in(script, "echo >> ~/.t3/workflows/bin/sample.sh").stderr)
+        self.refused(script, "echo >> ~/.t3/workflows/bin/sample.sh", [program])
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/sessions/commands"

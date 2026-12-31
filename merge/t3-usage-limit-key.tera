@@ -3,5 +3,5 @@
 {% set id = id ~ "-" ~ (vars.t3_usage_field | b64_encode(url_safe=true, padded=false)) -%}
 {% endif -%}
 {% set file = env.HOME ~ "/.t3/userdata/secrets/usage-limit-source-" ~ id ~ ".bin" -%}
-{% set key = exec(command="fnox get MY_CLI_PROXY_MANAGEMENT_PASSWORD </dev/null 2>/dev/null || true") -%}
+{% set key = exec(command="fnox get MY_CLI_PROXY_MANAGEMENT_PASSWORD </dev/null || true") -%}
 {% if key %}{{ key }}{% elif file is file %}{{ read_file(path=file) }}{% endif -%}

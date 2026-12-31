@@ -57,7 +57,21 @@ class Entrypoint(unittest.TestCase):
     def test_a_failed_bootstrap_is_tried_again(self):
         self.start(MISE_FAILS="1")
         self.assertFalse(self.marker.exists())
-        self.assertEqual(len(self.start()), 2)
+        # The first one may have stopped before the dotfiles, and what it copied may be old by now.
+        (self.home / ".dotfiles/home/dot-config/mise/config.toml").write_text("# corrected\n")
+        self.assertEqual(self.start(), ["bootstrap --yes", "bootstrap --yes"])
+        self.assertTrue(self.marker.exists())
+        self.assertEqual((self.home / ".config/mise/config.toml").read_text(), "# corrected\n")
+        self.assertFalse((self.home / ".config/mise/mise").exists())
+        self.marker.unlink()
+        self.assertEqual(self.start()[2:], ["bootstrap --yes --skip dotfiles"])
+
+    def test_without_the_installer_nothing_counts_as_done(self):
+        self.start()
+        self.marker.unlink()
+        self.program("curl", "exit 22\n")
+        self.assertEqual(self.start(), ["bootstrap --yes"])
+        self.assertFalse(self.marker.exists())
 
     def test_the_other_services_do_not_bootstrap(self):
         self.assertEqual(self.start(DOTFILES_BOOTSTRAP_CONTAINER=""), [])

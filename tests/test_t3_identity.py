@@ -129,6 +129,12 @@ class Identity(unittest.TestCase):
         self.assertEqual(stored.returncode, 0, stored.stderr)
         self.assert_new_environment()
 
+    def test_a_failed_save_leaves_t3_as_it_was(self):
+        self.linked()
+        self.source.write_text("broken = [\n")
+        self.assertNotEqual(self.run_script("save").returncode, 0)
+        self.assertTrue((self.userdata / "secrets/cloud-cli-desired-link.bin").exists())
+
     def test_an_unlinked_t3_is_not_saved(self):
         self.linked()
         (self.userdata / "secrets/cloud-linked-user-id.bin").unlink()
