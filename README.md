@@ -61,7 +61,8 @@ to `~/.config/mise` like any other folder.
   leaves the rest. A key that leaves the source leaves the file.
 - A private folder needs the hook `pre-dotfiles`. An entry with `permissions` alone comes too late for a folder that the
   same run creates.
-- mise compares the content of a file and not its executable bit. `dotfiles-apply` sets the bit, `mise dot apply` does not.
+- `dotfiles-apply` lets mise apply the file permissions it reports. If mise omits a change to the executable bit,
+  `dotfiles-apply` sets the bit itself.
 
 ## Git hooks
 
