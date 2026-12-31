@@ -115,7 +115,8 @@ class Trust(unittest.TestCase):
         dump(self.catalog, {"name": "sample", "plugins": [
             {"name": "probe", "source": {"source": "local", "path": "./probe"}}]})
         dump(self.bundle / ".codex-plugin/plugin.json", {"name": "probe"})
-        dump(self.bundle / "hooks/hooks.json", {"hooks": {"Stop": []}})
+        command = {"type": "command", "command": f"echo release-{version}"}
+        dump(self.bundle / "hooks/hooks.json", {"hooks": {"Stop": [{"hooks": [command]}]}})
         (self.bundle / "probe").write_text(str(version))
         files = {wrapper["CATALOG"]: self.catalog}
         files.update({f"probe/{f.relative_to(self.bundle)}": f for f in self.bundle.rglob("*") if f.is_file()})
@@ -130,7 +131,7 @@ class Trust(unittest.TestCase):
         })
         self.hook = {"key": KEY, "source": "plugin", "pluginId": PID, "enabled": True, "isManaged": False,
                          "sourcePath": str(self.bundle / "hooks/hooks.json"), "trustStatus": "modified",
-                         "currentHash": "sha256:" + "a"*64 + "/" + fingerprint(self.bundle)}
+                         "currentHash": f"sha256:{str(version)*64}/" + fingerprint(self.bundle)}
         dump(self.codex / "hooks", [self.hook])
 
     def cli(self, *args):
@@ -142,6 +143,29 @@ class Trust(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (1, ""), result.stderr)
         self.assertIn(reason, result.stderr)
         self.assertFalse((self.codex / "writes").exists())
+
+    def list_hooks(self):
+        requests = [
+            {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "workflow", "version": "1"},
+                                                         "capabilities": None}},
+            {"method": "initialized"},
+            {"id": 2, "method": "hooks/list", "params": {"cwds": [str(self.home)]}},
+        ]
+        result = subprocess.run([WRAPPER, "app-server"], cwd=self.home, env=self.env, text=True,
+                                input="".join(json.dumps(m) + "\n" for m in requests),
+                                capture_output=True, timeout=6, check=True)
+        init, listed = map(json.loads, result.stdout.splitlines())
+        self.assertEqual((init["id"], listed["id"]), (1, 2))
+        return listed
+
+    def test_workflow_trusts_a_verified_command_change_before_the_first_thread(self):
+        for version in (1, 2, 2):
+            self.publish(version)
+            reply = self.list_hooks()
+            self.assertIn("result", reply)
+            [hook] = reply["result"]["data"][0]["hooks"]
+            self.assertEqual((hook["trustStatus"], hook["currentHash"]), ("trusted", self.hook["currentHash"]))
+        self.assertEqual(len((self.codex / "writes").read_text().splitlines()), 2)
 
     def test_name_alone_grants_nothing(self):
         self.policy.unlink()
@@ -191,6 +215,14 @@ class Trust(unittest.TestCase):
         self.hook["currentHash"] = "sha256:" + "a"*64 + "/" + fingerprint(self.bundle)
         dump(self.codex / "hooks", [self.hook])
         self.refuse("unverified file")
+
+    def test_workflow_refuses_a_local_command_change(self):
+        manifest = self.bundle / "hooks/hooks.json"
+        manifest.write_text(manifest.read_text().replace("echo release-1", "echo local"))
+        self.hook["currentHash"] = "sha256:" + "b"*64 + "/" + fingerprint(self.bundle)
+        dump(self.codex / "hooks", [self.hook])
+        self.assertIn("unverified file hooks/hooks.json", self.list_hooks()["error"]["message"])
+        self.assertFalse((self.codex / "writes").exists())
 
     def test_links_and_stale_inventory(self):
         (self.bundle / "extra").symlink_to(self.provider)

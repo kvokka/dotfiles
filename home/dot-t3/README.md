@@ -346,5 +346,12 @@ needs installation even if the trust wrapper starts successfully.
 Both Codex providers run `codex-trusted` inside the Linux session sandbox. See the [launcher and hook policy](https://github.com/kvokka/dotfiles#codex-plugin-hooks)
 for verification and recovery. Each provider uses the policy from its own Codex home.
 
+The owner chose to trust verified updates from the configured publishers because
+pinning each hook declaration would interrupt workflows on plugin upgrades.
+Workflows ask for `hooks/list` before they create a thread, so the launcher verifies
+the installed hooks on that request. Revisit this policy if publishers can no longer
+approve new commands on the owner's behalf. Claude loads the plugin from its shared
+installation and has no Codex trust state.
+
 Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish
 and apply the settings from a separate terminal. The launcher takes effect on the next provider start.

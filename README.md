@@ -136,8 +136,8 @@ Update both the source URL and the pin when a repository moves.
 
 The launcher checks for new and changed hooks at startup and after successful
 `plugin add` and `plugin marketplace upgrade` commands. For stdio app-server
-clients it also checks before starting, resuming or forking a thread and before
-each turn. A running CLI may need reopening after an external update.
+clients it also checks before answering `hooks/list`, starting, resuming or
+forking a thread and starting each turn. A running CLI may need reopening after an external update.
 
 - Use a full HTTPS GitHub checkout of `main`, local plugin entries in the
   marketplace and `hooks/hooks.json`. The launcher checks the repository ID,

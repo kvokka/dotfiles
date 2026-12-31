@@ -25,7 +25,8 @@ METADATA = ".codex-marketplace-install.json"
 HOOKS = "hooks/hooks.json"
 NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
 HASH = r"sha256:[0-9a-f]{64}"
-BOUNDARIES = {"thread/start", "thread/resume", "thread/fork", "turn/start"}
+# T3 checks hooks before it starts the first thread.
+BOUNDARIES = {"hooks/list", "thread/start", "thread/resume", "thread/fork", "turn/start"}
 
 
 def require(condition, message):
