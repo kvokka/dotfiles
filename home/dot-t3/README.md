@@ -12,15 +12,20 @@ itself. This file describes the server, the coder profiles and the manual steps.
   To rename a proxy entry, change
   `t3_generator_id` or `t3_usage_id` there. Change `t3_generator_field` or `t3_usage_field` only if T3 renames
   the secret field. mise uses the same names for the settings and the Base64URL filenames in `userdata/secrets`.
-  T3 omits the field suffix for `managementKey`.
+  T3 omits the field suffix for `managementKey`. For these keys, see [agent credentials](#agent-credentials)
+  and the [manual steps](#manual-steps-once-per-machine).
 - `claude-coder/` holds the Claude provider settings. T3 passes `settings.json` to Claude with `--settings`.
 - `codex-coder/`: the `CODEX_HOME` of the Codex provider instance: `config.toml` and the [plugin policy](#codex-plugin-hooks) for this profile.
+
+Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish
+and apply the settings from a separate terminal. The launcher takes effect on the next provider start.
 
 ## The server
 
 - **Linux (the devcontainer):** the mise daemon `t3` (pitchfork) of `~/.config/mise/config.devcontainer.toml` runs
   `t3 serve --port 3773 --lan` after `agent-fnox` is ready. Compose publishes 3773. Pair a client with
   `t3 pair`. A change of the T3 binary restarts the server and stops running turns.
+  [Check unfinished workflows](#the-workflows) before changing it.
 - **Its name** is the container's hostname, which compose sets from `DEV_ENV`
   (`~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "Several environments").
 - Never `t3 up` or `t3 service install` (they need systemd), nor `t3 update` (it installs into `~/.t3/runtime`,
@@ -46,7 +51,7 @@ Keep it and the proxy URL out of logs. Standalone clients cannot inherit the dae
 T3 and each client load the file at launch, keeping only selected variables from the parent.
 Even a T3 terminal can pick up project credentials before starting a client.
 Shell commands inherit the client's environment. If the daemon itself restarts, start new
-sessions and restart T3 after its workflows finish. A config reload keeps the same proxy.
+sessions and restart T3 after [its workflows finish](#the-workflows). A config reload keeps the same proxy.
 
 The owner chose direct access to CLIProxy for the T3 server. It uses its own saved keys for
 text generation and quota checks. The agent rule for `/v1/**` excludes the management API
@@ -127,11 +132,17 @@ Linux alone, so only the container has them. Its `docs/` describe them, and this
   signs. No repository takes `/t3` commands on its issues now; the file says how to connect one.
 - **The hook `read-only.mjs`** in `codex-coder/config.toml` keeps a Codex session that only reads from writing.
 
-Nothing updates the clone by itself. For a new version, wait until no run is unfinished: a run ends when its version is
-gone.
+Before updating the clone or restarting T3, check for unfinished runs. A restart ends runs whose
+workflow version is gone.
 
 ```sh
 for state in running waiting paused; do t3 workflow list --status "$state"; done
+```
+
+If any runs remain, name them for the owner and wait until the lists are empty.
+The clone updates only by hand. To update it once all runs have finished, run
+
+```sh
 git -C ~/.t3/workflows pull --ff-only
 mise exec bun -- ~/.t3/workflows/install.sh
 pitchfork restart t3
@@ -189,12 +200,7 @@ work alone; the workflows run on them.
   the session (`worktree.baseRef`). Claude removes one left unchanged; one with work stays until someone removes it.
   Do not copy `target` there: it is a link of mbx, and the subagent would build into the session's `target`. Codex
   makes no worktrees for its subagents.
-- **Shell commands of both run under nono** (`NONO_PROFILE` in the `environment` of both instances): what is open to them, how to enable it for another instance and the owner's reasons
-  are in `~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md`, "What a command may touch".
-  A `SessionStart` hook of each profile tells the session what a refusal means. Workflow steps outside nono reuse
-  dependencies cached by the agent. Cargo publishing credentials stay outside nono. Claude's native file tools
-  bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files. Codex
-  skips shell snapshots. Its commands load the project environment through mise inside the sandbox.
+- **File access:** see the [coder sandbox](#coder-sandbox).
 - **What a session of a workflow cannot use stays out of its context:** every request carries the schema of each
   tool and the list of the skills, so each of them is paid for at every call of every session.
   - By the owner's choice no client has a global project instructions file (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`):
@@ -228,7 +234,7 @@ work alone; the workflows run on them.
 - **Models and subagents:** keep the `opus` alias, so Claude Code chooses the release. Pin a version only if the alias
   stops selecting the intended one. By the owner's choice the profiles define no subagents of their own: a session uses
   those of its harness. Leave the model out of Codex's `spawn_agent` call.
-- **Captures:** after [checking the profiles](#check-the-coder-profiles), use the
+- **Captures:** after [checking the installed plugins](#check-installed-plugins), use the
   [`before-after:before-after` skill](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after)
   on demand. Follow the skill's [browser setup](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/before-after#setup)
   once per host.
@@ -262,7 +268,7 @@ An unsuccessful refresh or install stops the task. Earlier installs can remain i
 The shared catalog can also refresh `before-after` and `session-hold`. Bootstrap uses the public
 catalogs before the agent proxy starts and grants no hook approvals. The [launcher](#codex-plugin-hooks)
 checks hooks when the provider starts handling requests. A failed verification blocks the request.
-Start a new coder session and [check its skills](#check-the-coder-profiles).
+Start a new coder session and [check its skills](#check-installed-plugins).
 
 The coder's shell can read the installed skills. It cannot manage the installation or read the
 coder's configuration. On Linux, mise sets `HYPERFRAMES_BROWSER_PATH` to T3's newest executable
@@ -342,10 +348,24 @@ setting cannot draw this line. Claude's `language` covers every reply of a sessi
 
 ## Check the coder profiles
 
-Check the same operation in both profiles whenever either changes. Trace each provider's launch
-settings, shell and native tools. A shell test alone misses file access through a native tool.
-Keep the provider-specific checks in `tests/test_coder_profiles.py` and the shared shell checks in
-`tests/test_cg_cmd.py`.
+When either profile or a shared control changes, trace and test the same operation in `claude-coder`
+and `codex-coder`. Check each provider's launch settings, shell and native tools. Fix gaps in the
+same change. Explain provider differences and cover them in the [profile tests](../../tests/test_coder_profiles.py).
+
+### Coder sandbox
+
+Read [What a command may touch](../../macos/dot-config/docker-compose/local-dev/README.md#what-a-command-may-touch)
+before changing access. Trace native tools through [agent-session](../../linux/dot-config/nono/profiles/agent-session.json)
+and shell commands through [agent-cmd](../../linux/dot-config/nono/profiles/agent-cmd.json).
+Both [provider instances](../../merge/t3-settings.json.tera) set `NONO_PROFILE=agent-cmd`.
+When a tool or workflow needs a new home path for a shell command, document the reason in that profile.
+
+Claude's native tools bypass the shell, so its `Read` and `Edit` rules also cover Cargo's credentials files.
+Codex skips shell snapshots and loads the project environment through mise inside the sandbox.
+Test native tools and the shell together at [both provider entry points](../../tests/test_agent_proxy.py)
+and shared shell restrictions in [the command tests](../../tests/test_cg_cmd.py).
+
+### Check installed plugins
 
 Check on the host before relying on a workflow. If installation fails after a refresh, check the
 [Claude catalog](https://github.com/kvokka/kvokka-harness-plugins/blob/main/.claude-plugin/marketplace.json)
@@ -391,6 +411,3 @@ Workflows ask for `hooks/list` before they create a thread, so the launcher veri
 the installed hooks on that request. Revisit this policy if publishers can no longer
 approve new commands on the owner's behalf. Claude loads the plugin from its shared
 installation and has no Codex trust state.
-
-Changing a provider's `binaryPath` can interrupt active turns. Wait for the affected sessions to finish
-and apply the settings from a separate terminal. The launcher takes effect on the next provider start.
