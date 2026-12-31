@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 
 # The variables DEV_* come from `dc` and `dcenv` (zshrc.d/110-local-dev.zsh). They
-# choose the environment (README.md, "Several environments").
+# choose the environment (README.md, "Named environments").
 name: local-dev${DEV_SUFFIX:-}
 
 x-common-base: &common-base
@@ -80,14 +80,6 @@ services:
       - "${DEV_PORTS:-}2222:22" # compatibility with ssh-agent forwarding
       # For the servers agents start (README.md, "Ports for agents")
       - "127.0.0.1:${DEV_PORTS:-}6100-${DEV_PORTS:-}6299:6100-6299"
-    # # Use this block for mitmproxy, #mitmproxy
-    # environment:
-    #   - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
-    #   - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
-    #   - SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-    #   - PYTHONUNBUFFERED=1
-    #   - http_proxy=http://host.docker.internal:8888
-    #   - https_proxy=http://host.docker.internal:8888
 
   db:
     profiles: [ "sa" ]
@@ -121,17 +113,7 @@ services:
         condition: service_healthy
       console:
         condition: service_healthy
-    command:
-      - zsh
-      - -c
-      - |
-        uv run cli db create
-        uv run cli db migrate
-        uv run cli db seed
-        sudo dpkg -i $(ls -v ~/proj/work/wise-generator/shared/wise-gen_*_arm64.deb | tail -1) || true
-        ENVIRONMENT=test uv run cli db create
-        ENVIRONMENT=test uv run cli db migrate
-        uv run uvicorn src.main:app --host 0.0.0.0 --port 8200 --reload
+    command: /home/ubuntu/.dotfiles/macos/dot-config/docker-compose/local-dev/sa-backend
 
   sa-frontend:
     <<: *common-base
@@ -147,12 +129,7 @@ services:
     depends_on:
       console:
         condition: service_healthy
-    command:
-      - zsh
-      - -c
-      - |
-        bun install
-        bun run dev -- --port 5373
+    command: /home/ubuntu/.dotfiles/macos/dot-config/docker-compose/local-dev/sa-frontend
 
   wg-e2e-report:
     <<: *common-base

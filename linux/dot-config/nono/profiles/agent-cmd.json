@@ -1,5 +1,5 @@
 // What a shell command of a coding agent may touch: cg-cmd runs it under `nono wrap` with this profile
-// (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "What a command may touch").
+// (macos/dot-config/docker-compose/local-dev/README.md, "Command permissions").
 // nono grants neither ~ nor ~/.local/state whole and refuses a deny inside a granted folder, so every folder is listed.
 // It skips a missing one.
 {
@@ -63,7 +63,7 @@
     ],
     "read_file": [
       // ag and the prompt in T3 terminals use the same settings as personal zsh.
-      "$HOME/.config/aicommit2/config.ini", "$HOME/.config/oh-my-posh/config.yaml",
+      "$HOME/.config/aicommit2/config.ini", "$HOME/.config/oh-my-posh/config.toml",
       // The plugin cache of tofu and terraform.
       "$HOME/.terraformrc",
       // mise reads the daemons from it behind each of its shims.

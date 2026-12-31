@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ALIASES = ROOT / "macos/dot-config/zshrc.d/110-local-dev.zsh"
-THEME = ROOT / "home/dot-config/oh-my-posh/config.yaml"
+THEME = ROOT / "home/dot-config/oh-my-posh/config.toml"
 KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts")
 
 
@@ -40,7 +40,7 @@ class LocalDev(unittest.TestCase):
 
     def test_prompt_shows_the_environment_only_inside_the_container(self):
         # Give the theme a synthetic Docker marker and hostname, including in CI outside Docker.
-        theme = self.home / "theme.yaml"
+        theme = self.home / "theme.toml"
         theme.write_text(THEME.read_text().replace("/.dockerenv", "./.dockerenv"))
         data = self.home / "session.json"
         data.write_text('{"version":1,"env":{"HostName":"Build-Box"}}')
@@ -76,15 +76,16 @@ class LocalDev(unittest.TestCase):
             self.assertNotEqual(ended.returncode, 0, name)
             self.assertEqual(ended.stdout, "", name)
 
-    def dce(self, setting_up, bootstrapped):
+    def dce(self, setting_up, bootstrapped, running=True):
         """dce on a container in the given state, played by docker-compose."""
         (self.home / "bin/docker-compose").write_text(f"""#!/bin/sh
 shift 2
 case "$*" in
-  *"while pgrep"*) sleep 0.5; echo waited ;;
+  *" true") exit {0 if running else 1} ;;
+  *"while pgrep"*) until [ -s "$HOME/logs.pid" ]; do sleep 0.01; done; echo waited ;;
   *pgrep*) exit {0 if setting_up else 1} ;;
   *"test -f"*) exit {0 if bootstrapped else 1} ;;
-  logs*) echo $$ > "$HOME/logs.pid"; echo "installing"; exec sleep 60 ;;
+  logs*) echo "installing"; echo $$ > "$HOME/logs.pid"; exec sleep 60 ;;
   *) echo "$*" ;;
 esac
 """)
@@ -93,6 +94,10 @@ esac
     def test_dce_opens_a_ready_container_at_once(self):
         ended = self.dce(setting_up=False, bootstrapped=True)
         self.assertEqual((ended.stdout, ended.stderr), ("exec -it console zsh\n", ""))
+
+    def test_dce_blames_no_bootstrap_for_a_stopped_container(self):
+        ended = self.dce(setting_up=False, bootstrapped=False, running=False)
+        self.assertEqual((ended.returncode, ended.stdout, ended.stderr), (1, "", ""))
 
     def test_dce_shows_the_log_until_the_container_is_set_up(self):
         ended = self.dce(setting_up=True, bootstrapped=True)

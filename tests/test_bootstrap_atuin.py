@@ -8,7 +8,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().parents[1] / "home/dot-config/mise/config.toml"
+CONFIG = Path(__file__).resolve().parents[1] / "home/dot-config/mise"
 # Logged in once `session` exists. A login takes the secrets from the environment alone.
 ATUIN = """#!/bin/sh
 echo "$1" >> "$HOME/calls"
@@ -47,10 +47,9 @@ class BootstrapAtuin(unittest.TestCase):
 
         # The task alone: with the tools of the config, mise would install them first.
         (self.home / ".config/mise").mkdir()
-        task = tomllib.loads(CONFIG.read_text())["tasks"]["bootstrap:atuin"]
-        (self.home / ".config/mise/config.toml").write_text(
-            f"[tasks.\"bootstrap:atuin\"]\nshell = '{task.get('shell', 'sh -e -c')}'\nrun = '''\n{task['run']}'''\n"
-        )
+        run = tomllib.loads((CONFIG / "config.toml").read_text())["tasks"]["bootstrap:atuin"]["run"]
+        (self.home / ".config/mise/config.toml").write_text(f"[tasks.\"bootstrap:atuin\"]\nrun = '{run}'\n")
+        shutil.copy(CONFIG / "bootstrap-atuin", self.home / ".config/mise")
 
     def bootstrap(self):
         # As the entrypoint of the container does: from sh, with nothing of ~/.zshenv.

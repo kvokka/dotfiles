@@ -17,7 +17,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles, REPOSITORY, run_isolated
+from dotfiles import Dotfiles, REPOSITORY, kill, run_isolated
 
 LOCAL = ".config/docker-compose/local-dev"
 # fnox only substitutes on port 443. Use a separate loopback address per test.
@@ -53,6 +53,12 @@ class Origin(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.send_response(200)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
 
 @unittest.skipUnless(sys.platform == "linux", "Linux session and command profiles")
@@ -90,11 +96,14 @@ class AgentProxy(unittest.TestCase):
         daemon = tomllib.loads(config.read_text())["daemons"]["agent-fnox"]
         run = daemon["run"].replace("{{ env.HOME }}", str(self.home))
         run = run.replace("env -i ", 'env -i SSL_CERT_FILE="$HOME/origin.pem" ')
-        self.port = 20000 + secrets.randbelow(30000)
-        run = run.replace(f"--port {daemon['ready_port']}", f"--port {self.port}")
-        self.launcher = subprocess.Popen(["sh", "-c", run], cwd=self.project, env=self.env,
+        # The address of this test alone, where the port of the daemon is free.
+        self.port = daemon["ready_port"]
+        run = run.replace(f"--host 127.0.0.1 --port {self.port}", f"--host {HOST} --port {self.port}")
+        self.assertIn(f"--host {HOST} ", run)
+        self.launcher = subprocess.Popen(["sh", "-c", run], cwd=self.project, env=self.env, start_new_session=True,
                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.expect_warning = False
+        self.addCleanup(kill, self.launcher)
         self.addCleanup(self.shutdown)
         self.headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
         deadline = time.monotonic() + 6
@@ -115,7 +124,7 @@ class AgentProxy(unittest.TestCase):
         self.assert_safe(state.read_text())
 
     def rpc(self, method, params):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=4)
+        conn = http.client.HTTPConnection(HOST, self.port, timeout=4)
         try:
             data = {"jsonrpc": "2.0", "method": method, "params": params}
             if not method.startswith("notifications/"):
@@ -201,8 +210,9 @@ header = "X-Other"
         self.agent = subprocess.Popen([self.local / "agent-env", "session", "/bin/bash", "--norc", "-c",
                                        'echo ready; while IFS= read -r cmd; do '
                                        '"$CLAUDE_CODE_SHELL_PREFIX" "$cmd" || echo refused; done'],
-                                      env=self.env | {"NONO_PROFILE": "agent-cmd"}, cwd=self.project,
+                                      env=self.env | {"NONO_PROFILE": "agent-cmd"}, cwd=self.project, start_new_session=True,
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(kill, self.agent)
         self.addCleanup(self.stop_agent)
         self.assertTrue(select.select([self.agent.stdout], [], [], 5)[0])
         self.assertEqual(self.agent.stdout.readline().strip(), "ready")

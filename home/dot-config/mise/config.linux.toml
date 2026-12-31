@@ -12,7 +12,7 @@ codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-nono = "0.84" # the sandbox of an agent's command (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md)
+nono = "0.84" # the sandbox of an agent's command (macos/dot-config/docker-compose/local-dev/README.md)
 agy = "1" # aqua:google-antigravity/antigravity-cli
 ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 

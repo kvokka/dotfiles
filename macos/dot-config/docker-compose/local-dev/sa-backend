@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# The service sa-backend of docker-compose.yml, in ~/proj/work/sa-web/backend. Without its databases it stops, and
+# compose starts it again.
+set -euo pipefail
+
+uv run cli db create
+uv run cli db migrate
+# With data in the database it asks first, and nobody is here to answer.
+uv run cli db seed < /dev/null || echo "sa-backend: no sample data was added, see above" >&2
+
+package=$(printf '%s\n' ~/proj/work/wise-generator/shared/wise-gen_*_arm64.deb | sort -V | tail -n 1)
+sudo dpkg -i "$package" || echo "sa-backend: wise-gen is not installed, see above. The server starts without it" >&2
+
+ENVIRONMENT="test" uv run cli db create
+ENVIRONMENT="test" uv run cli db migrate
+exec uv run uvicorn src.main:app --host 0.0.0.0 --port 8200 --reload

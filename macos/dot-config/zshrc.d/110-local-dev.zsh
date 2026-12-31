@@ -2,7 +2,7 @@ DC_FILE_LOCAL_DEV="$HOME/.config/docker-compose/local-dev/docker-compose.yml"
 
 # dcenv <name> [port prefix]: the environment the dc commands of this shell act on,
 # or without a name MacDevContainer again (docker-compose/local-dev/README.md,
-# "Several environments"). A host exports DEV_ENV to start with another one.
+# "Named environments"). A host exports DEV_ENV to start with another one.
 dcenv() {
     if (( $# )); then export DEV_ENV=$1 DEV_PORTS=${2:-}; else unset DEV_ENV DEV_PORTS; fi
 }
@@ -42,6 +42,7 @@ alias dcr='dc run --rm -it -e DOTFILES_BOOTSTRAP_CONTAINER=false console zsh'
 dce() {
     setopt local_options no_monitor
     local setup='pgrep -P 1 -f /entrypoint.sh >/dev/null' logs
+    dc exec -T console true || return # not running, as compose says itself
     if dc exec -T console sh -c "$setup"; then
         echo "dce: the container is still being set up, the shell opens after that. Its log:" >&2
         dc logs -f --no-log-prefix --tail=100 console &

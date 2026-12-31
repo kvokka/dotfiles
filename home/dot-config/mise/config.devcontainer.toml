@@ -64,10 +64,7 @@ mode = "0644"
 # (`docker-container` in ~/.ssh/config). The container has no systemd to create
 # sshd's privilege separation dir.
 [daemons.sshd]
-run = """
-sudo mkdir -p /run/sshd
-exec sudo /usr/sbin/sshd -D -e
-"""
+run = "sudo mkdir -p /run/sshd && exec sudo /usr/sbin/sshd -D -e"
 dir = "~"
 ready_port = 22
 retry = true
@@ -88,7 +85,7 @@ retry = true
 auto = ["start"]
 
 # Logs what nono refused to the agents' commands
-# (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "What was refused").
+# (macos/dot-config/docker-compose/local-dev/README.md, "Refusal log").
 [daemons.nono-denials]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/nono-denials"
 dir = "~"
@@ -96,7 +93,7 @@ retry = 10 # about 17 minutes: a terminal opened early starts it before the boot
 auto = ["start"]
 
 # Keeps the agents from filling the disk
-# (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "A disk that fills up").
+# (macos/dot-config/docker-compose/local-dev/README.md, "A disk that fills up").
 [daemons.disk-guard]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"
 dir = "~"
@@ -129,30 +126,9 @@ auto = ["start"]
 # publish (the default takes the first free port from 3773); `--lan` binds
 # 0.0.0.0 and accepts private networks only, so the host and its LAN reach it
 # with a pairing code (`t3 pair`).
-# T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox:
-# Docker's seccomp profile refuses the user namespace the sandbox needs (the
-# kernel has no AppArmor, so `t3 browser setup` does not help), and the
-# container is the boundary instead.
-# Where the container has the cgroup tree of entrypoint.sh (the compose files;
-# ~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md, "A command that runs away"),
-# the server puts itself into `main`: the supervisor that starts it may itself
-# have been started by a command of an agent or in a terminal, inside the
-# limits of that one's cgroup. With the tree or without it, the agents it starts
-# run their commands through cg-cmd: Claude Code by its CLAUDE_CODE_SHELL_PREFIX,
-# Codex by the ZDOTDIR of ~/.t3/zsh. SESSION_HOLD_DIR is where disk-guard leaves word for a session, and the plugin
-# session-hold reads it.
-# identity.mjs gives a T3 on a new volume the identity its clients know
-# (~/.t3/README.md, "Environments and new volumes"). Without a saved one, or
-# without the key to it, the server starts all the same, as a new environment.
 [daemons.t3]
 depends = ["agent-fnox"]
-run = """
-if [ -w /sys/fs/cgroup/cmd ]; then
-  echo $$ > /sys/fs/cgroup/main/cgroup.procs
-fi
-bun {{ env.HOME }}/.t3/identity.mjs restore
-exec env T3CODE_SERVER_BROWSER_SANDBOX=0 {{ env.HOME }}/.config/docker-compose/local-dev/agent-env server t3 serve --port 3773 --lan
-"""
+run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/t3-server"
 dir = "~"
 ready_port = 3773
 watch = ["{{ env.HOME }}/.local/share/mise/installs/github-pingdotgg-t3code/*/t3"]

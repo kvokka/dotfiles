@@ -1,0 +1,21 @@
+#!/bin/sh
+# The daemon `t3` of home/dot-config/mise/config.devcontainer.toml, which says why the server runs so.
+
+# Where the container has the cgroup tree of entrypoint.sh, the server puts itself into `main`: the supervisor that
+# starts it may itself have been started by a command of an agent or in a terminal, inside the limits of that one's
+# cgroup. With the tree or without it, the agents it starts run their commands through cg-cmd: Claude Code by its
+# CLAUDE_CODE_SHELL_PREFIX, Codex by the ZDOTDIR of ~/.t3/zsh. SESSION_HOLD_DIR is where disk-guard leaves word for a
+# session, and the plugin session-hold reads it.
+if [ -w /sys/fs/cgroup/cmd ]; then
+  echo $$ > /sys/fs/cgroup/main/cgroup.procs
+fi
+
+# Gives a T3 on a new volume the identity its clients know. Without a saved one, or without the key to it, the server
+# starts all the same, as a new environment.
+bun "$HOME/.t3/identity.mjs" restore
+
+# T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox: Docker's seccomp profile refuses the
+# user namespace the sandbox needs (the kernel has no AppArmor, so `t3 browser setup` does not help), and the container
+# is the boundary instead.
+exec env T3CODE_SERVER_BROWSER_SANDBOX=0 "$HOME/.config/docker-compose/local-dev/agent-env" \
+  server t3 serve --port 3773 --lan

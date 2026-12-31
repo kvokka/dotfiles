@@ -10,7 +10,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from dotfiles import REPOSITORY, Dotfiles
+from dotfiles import REPOSITORY, Dotfiles, kill
 
 CLAUDE = (".claude/settings.json", ".t3/claude-coder/settings.json")
 # The main Codex goes to Linux alone.
@@ -90,7 +90,6 @@ class CoderProfile(unittest.TestCase):
             repositories.add(source["repo"])
             for skill in owner_skills:
                 self.assertEqual(settings["skillOverrides"].get(skill) == "off", "claude-coder" in path)
-            self.assertIs(settings["enabledPlugins"][report], False)
             self.assertNotIn(retired, settings["enabledPlugins"])
             self.assertNotEqual(settings.get("skillOverrides", {}).get(capture), "off")
             self.assertIn("kvokka-harness-plugins", settings["extraKnownMarketplaces"])
@@ -120,8 +119,9 @@ trusted_content_hash = "content"
             self.assertEqual(profile["hooks"]["state"][keep], {
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
-            self.assertIs(profile["plugins"][plugin]["enabled"], scope == ".t3/codex-coder")
-            self.assertTrue(profile["plugins"][principles]["enabled"])
+            if scope == ".codex":  # test_only_the_linux_codex_coder_gets_video_skills has the whole set of the coder
+                self.assertIs(profile["plugins"][plugin]["enabled"], False)
+                self.assertTrue(profile["plugins"][principles]["enabled"])
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
             self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
@@ -191,9 +191,56 @@ trusted_content_hash = "content"
         self.assertEqual(refused.returncode, 2)
         self.assertIn("refused", refused.stderr)
 
-    def test_hook_declaration_and_saved_trust(self):
-        home, project = self.home, self.home / ".dotfiles"
-        plugin_hash = "sha256:" + "a" * 64
+    def hooks(self, folder):
+        """What the real Codex says about the hooks of this deployed config."""
+        env = self.dotfiles.env | {"CODEX_HOME": str(self.home / folder), "TMPDIR": str(self.home)}
+        server = subprocess.Popen(["codex", "app-server"], cwd=self.home, env=env, text=True, start_new_session=True,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(kill, server)
+        for message in (
+            {"id": 1, "method": "initialize", "params": {
+                "clientInfo": {"name": "test", "version": "1"}, "capabilities": {"experimentalApi": True}}},
+            {"method": "initialized"},
+            {"id": 2, "method": "hooks/list", "params": {"cwds": [str(self.home)]}},
+        ):
+            print(json.dumps(message), file=server.stdin, flush=True)
+        for line in server.stdout:
+            answer = json.loads(line)
+            if answer.get("id") == 2:
+                (group,) = answer["result"]["data"]
+                self.assertEqual(group["errors"] + group["warnings"], [])
+                return group["hooks"]
+        self.fail(server.stderr.read())
+
+    def test_codex_trusts_the_hooks_of_its_configs(self):
+        # Codex skips a hook without the hash of its declaration in silence.
+        for folder in CODEX:
+            config = self.codex(folder)
+            declared = [handler["command"] for groups in config["hooks"].values() if isinstance(groups, list)
+                        for group in groups for handler in group["hooks"]]
+            self.assertTrue(declared)
+            hooks = self.hooks(folder)
+            self.assertCountEqual([hook["command"] for hook in hooks], declared)
+            self.assertEqual({(hook["trustStatus"], hook["enabled"]) for hook in hooks}, {("trusted", True)})
+
+    def test_codex_hooks_of_the_coder(self):
+        hooks = self.codex(".t3/codex-coder")["hooks"]
+        group, *others = hooks["PreToolUse"]
+        self.assertEqual(group["matcher"], "mcp__t3_code__t3_mcp_server_update")
+        (handler,) = group["hooks"]
+        refused = subprocess.run(["sh", "-c", handler["command"]], capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("refused", refused.stderr)
+        if sys.platform == "linux":
+            (reader,) = others
+            self.assertEqual(reader["matcher"], "*")
+            self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
+        # The line is the one claude-coder gets.
+        claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
+        self.assertEqual(hooks["SessionStart"], claude["hooks"]["SessionStart"])
+
+    def test_an_apply_keeps_what_codex_wrote(self):
+        home, plugin_hash = self.home, "sha256:" + "a" * 64
         profile = self.codex(".t3/codex-coder", f"""
 [projects."{home}/o/sample"]
 trust_level = "untrusted"
@@ -203,40 +250,8 @@ enabled = false
 """)
         self.assertEqual(self.codex(".t3/codex-coder"), profile)
         self.assertEqual(profile["projects"][f"{home}/o/sample"], {"trust_level": "untrusted"})
-        self.assertEqual(profile["projects"][str(project)], {"trust_level": "trusted"})
-        hooks = profile["hooks"]
-        group, *others = hooks["PreToolUse"]
-        self.assertEqual(group["matcher"], "mcp__t3_code__t3_mcp_server_update")
-        (handler,) = group["hooks"]
-        self.assertEqual(handler["type"], "command")
-        self.assertIn("exit 2", handler["command"])
-        self.assertEqual(
-            hooks["state"]["z:pre_tool_use:0:0"],
-            {"trusted_hash": plugin_hash, "enabled": False},
-        )
-        key = f"{home}/.t3/codex-coder/config.toml:pre_tool_use:0:0"
-        self.assertEqual(
-            hooks["state"][key],
-            {
-                "trusted_hash": "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
-            },
-        )
-        if sys.platform == "linux":
-            (reader,) = others
-            self.assertEqual(reader["matcher"], "*")
-            self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
-        self.assertEqual(
-            hooks["state"][f"{home}/.t3/codex-coder/config.toml:pre_tool_use:1:0"],
-            {"trusted_hash": "sha256:b25b5d20d79e1465c5bbca7c5fa1bb4e0e41e18e18866565c1e3a15cbdabbc75"},
-        )
-        # Codex skips a hook without its hash in silence; the line itself is the one claude-coder gets.
-        claude = json.loads(self.claude(".t3/claude-coder/settings.json"))
-        self.assertEqual(hooks["SessionStart"], claude["hooks"]["SessionStart"])
-        key = f"{home}/.t3/codex-coder/config.toml:session_start:0:0"
-        self.assertEqual(
-            hooks["state"][key],
-            {"trusted_hash": "sha256:f7d49ea009934f508d09465398955c0fc1c197e4db2573da8f7ba45234e8f4ed"},
-        )
+        self.assertEqual(profile["projects"][f"{home}/.dotfiles"], {"trust_level": "trusted"})
+        self.assertEqual(profile["hooks"]["state"]["z:pre_tool_use:0:0"], {"trusted_hash": plugin_hash, "enabled": False})
 
     def test_nothing_that_runs_here_lies_in_a_working_copy(self):
         self.dotfiles.deploy()
@@ -253,7 +268,9 @@ enabled = false
     def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
-        launch = daemons["t3"]["run"].replace("{{ env.HOME }}", str(self.home)).splitlines()
+        script = "linux/dot-config/docker-compose/local-dev/t3-server"
+        self.assertEqual(daemons["t3"]["run"], f"exec {{{{ env.HOME }}}}/{script.replace('linux/dot-', '.')}")
+        launch = (REPOSITORY / script).read_text().replace("\\\n  ", "").splitlines()
         self.assertEqual(daemons["t3"]["depends"], ["agent-fnox"])
         daemon = daemons["agent-fnox"]
         port = daemon["ready_port"]
@@ -265,10 +282,10 @@ enabled = false
             self.assertEqual(json.loads(self.claude(CLAUDE[0]))["permissions"]["allow"], ["mcp__fnox__get_secret"])
             environment = {e["name"]: e["value"] for e in instances["claude-coder"]["environment"]}
             self.assertEqual(environment["NONO_PROFILE"], "agent-cmd")
-        self.assertIn("agent-env server t3 serve", "\n".join(launch))
+        self.assertIn('agent-env" server t3 serve', "\n".join(launch))
 
         # A new volume: T3 gets its saved identity before the server could make one.
-        restore = launch.index(f"bun {self.home}/.t3/identity.mjs restore")
+        restore = launch.index('bun "$HOME/.t3/identity.mjs" restore')
         self.assertLess(restore, next(n for n, line in enumerate(launch) if " t3 serve " in line))
 
         args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
