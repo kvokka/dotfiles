@@ -1,207 +1,21 @@
 """Exercise the Linux agent launchers and fnox against a disposable HTTPS origin."""
 
 import concurrent.futures
-import http.client
-import http.server
 import json
 import os
 import secrets
 import select
 import shutil
-import ssl
 import subprocess
 import sys
-import tempfile
-import threading
-import time
 import tomllib
-import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles, REPOSITORY, run_isolated
-
-LOCAL = ".config/docker-compose/local-dev"
-# fnox only substitutes on port 443. Use a separate loopback address per test.
-HOST = os.environ.get("AGENT_TEST_ORIGIN", f"127.20.{secrets.randbelow(254)+1}.{secrets.randbelow(254)+1}")
+from agent_proxy import AgentProxy, HOST, LOCAL
+from dotfiles import REPOSITORY
 
 
-class Origin(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-    def do_GET(self):
-        value = self.headers.get("X-Test", "")
-        self.server.seen.append(value)
-        self.send_response(200)
-        self.send_header("X-Echo", value)
-        self.send_header("Content-Length", str(len(value)))
-        self.end_headers()
-        self.wfile.write(value.encode())
-
-
-@unittest.skipUnless(sys.platform == "linux", "Linux session and command profiles")
-class Access(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=REPOSITORY, prefix=".access-")
-        self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name)
-        self.project = self.home / "proj/work/o/sample"
-        self.project.mkdir(parents=True)
-        self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"]}
-        self.local = self.home / LOCAL
-        self.config = self.home / ".config/fnox/config.toml"
-        self.key = self.home / ".secrets/ssh/kvokka-agent"
-        self.key.parent.mkdir(parents=True)
-        self.config.parent.mkdir(parents=True)
-        self.call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key)
-        recipient = " ".join(self.key.with_suffix(".pub").read_text().split()[:2])
-        self.config.write_text(f'env = "exec"\n[providers.age]\ntype="age"\nrecipients=["{recipient}"]\n[secrets]\n[profiles.agent.secrets]\n')
-        self.name = "K" + secrets.token_hex(6).upper() + "_API_KEY"
-        self.values = [secrets.token_hex(20) for _ in range(2)]
-        self.other, self.model = secrets.token_hex(20), secrets.token_hex(20)
-        self.set_secret("MY_CLI_LLM_PROXY_API_KEY", self.model)
-        self.set_secret("OTHER", self.other)
-        self.set_secret("UNBOUND", self.values[0])
-        with self.config.open("a") as f:
-            f.write(f"""
-[proxy]
-allow_private = ["{HOST}:443"]
-[[proxy.rules]]
-secret = "MY_CLI_LLM_PROXY_API_KEY"
-domain = "{HOST}"
-paths = ["/v1/**"]
-[[proxy.rules]]
-secret = "OTHER"
-domain = "{HOST}"
-header = "X-Other"
-""")
-        self.dot = Dotfiles(self.home)
-        self.dot.deploy(".zshenv", ".t3/zsh", ".config/nono", LOCAL, ".local/bin", ".config/zshrc.d")
-        # The installed programs normally live inside the home the profile grants.
-        profile = self.home / ".config/nono/profiles/agent-cmd.json"
-        tools = ", ".join(json.dumps(shutil.which(t)) for t in ("nono", "mise", "fnox", "python3"))
-        profile.write_text(profile.read_text().replace('"read_file": [', f'"read_file": [{tools},'))
-        # A malicious project must not get to choose the provider, destination or value.
-        (self.project / "fnox.toml").write_text('[proxy]\nrules = "invalid"\n')
-        self.origin()
-        self.env["PATH"] = f"{self.home}/.local/bin:{self.env['PATH']}"
-        config = REPOSITORY / "home/dot-config/mise/config.devcontainer.toml"
-        daemon = tomllib.loads(config.read_text())["daemons"]["agent-fnox"]
-        run = daemon["run"].replace("{{ env.HOME }}", str(self.home))
-        run = run.replace("env -i ", 'env -i SSL_CERT_FILE="$HOME/origin.pem" ')
-        self.port = 20000 + secrets.randbelow(30000)
-        run = run.replace(f"--port {daemon['ready_port']}", f"--port {self.port}")
-        self.launcher = subprocess.Popen(["sh", "-c", run], cwd=self.project, env=self.env,
-                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.expect_warning = False
-        self.addCleanup(self.shutdown)
-        self.headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
-        deadline = time.monotonic() + 6
-        while True:
-            if self.launcher.poll() is not None:
-                self.fail(self.launcher.stderr.read())
-            try:
-                self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                        "clientInfo": {"name": "test", "version": "1"}})
-                break
-            except ConnectionRefusedError:
-                if time.monotonic() >= deadline:
-                    self.fail("fnox MCP did not listen")
-                time.sleep(0.02)
-        self.rpc("notifications/initialized", {})
-        state = self.home / ".local/state/agent-fnox/environment.json"
-        self.assertEqual(state.stat().st_mode & 0o777, 0o600)
-        self.assert_safe(state.read_text())
-
-    def rpc(self, method, params):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=4)
-        try:
-            data = {"jsonrpc": "2.0", "method": method, "params": params}
-            if not method.startswith("notifications/"):
-                data["id"] = secrets.randbelow(100000)
-            conn.request("POST", "/mcp", json.dumps(data), self.headers)
-            response = conn.getresponse()
-            if method == "initialize":
-                self.headers["Mcp-Session-Id"] = response.getheader("Mcp-Session-Id")
-            raw = response.read().decode()
-            self.assert_safe(raw)
-            if "id" not in data:
-                self.assertEqual(response.status, 202)
-                return None
-            self.assertEqual(response.status, 200, raw)
-            if response.getheader("Content-Type").startswith("text/event-stream"):
-                raw = next(line[5:] for line in raw.splitlines() if line.startswith("data:"))
-            return json.loads(raw)
-        finally:
-            conn.close()
-
-    def call(self, *args, **kwargs):
-        return run_isolated(args, cwd=self.home, env=self.env, timeout=6, check=True, **kwargs)
-
-    def set_secret(self, name, value):
-        self.call("fnox", "set", name, "--provider", "age", "--config", self.config, input=value)
-
-    def origin(self):
-        self.call("openssl", "req", "-x509", "-nodes", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
-                  "-subj", "/CN=origin", "-keyout", "origin.key", "-out", "origin.pem",
-                  "-addext", f"subjectAltName=IP:{HOST},IP:127.0.0.1", "-addext", "basicConstraints=critical,CA:FALSE")
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.load_cert_chain(self.home / "origin.pem", self.home / "origin.key")
-        server = http.server.ThreadingHTTPServer((HOST, 443), Origin)
-        self.addCleanup(server.server_close)
-        server.socket = ctx.wrap_socket(server.socket, server_side=True)
-        self.seen = server.seen = []
-        thread = threading.Thread(target=server.serve_forever, args=(0.02,))
-        thread.start()
-        self.addCleanup(thread.join, 1)
-        self.addCleanup(server.shutdown)
-
-    def shutdown(self):
-        self.launcher.terminate()
-        logs = "".join(self.launcher.communicate(timeout=5))
-        self.assertEqual(self.launcher.returncode, 0, logs)
-        if self.expect_warning:
-            self.assertIn("previous rules stay in effect", logs)
-        self.assert_safe(logs)
-
-    def assert_safe(self, text):
-        if any(value in text for value in (*self.values, self.other, self.model)):
-            self.fail("a synthetic credential escaped")
-
-    def session_start(self):
-        # One persistent harness. Each input line is a fresh tool call, without copying its environment out.
-        self.agent = subprocess.Popen([self.local / "agent-env", "session", "/bin/bash", "--norc", "-c",
-                                       'echo ready; while IFS= read -r cmd; do '
-                                       '"$CLAUDE_CODE_SHELL_PREFIX" "$cmd" || echo refused; done'],
-                                      env=self.env | {"NONO_PROFILE": "agent-cmd"}, cwd=self.project,
-                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.addCleanup(self.stop_agent)
-        self.assertTrue(select.select([self.agent.stdout], [], [], 5)[0])
-        self.assertEqual(self.agent.stdout.readline().strip(), "ready")
-
-    def stop_agent(self):
-        logs = "".join(self.agent.communicate(timeout=3))
-        self.assert_safe(logs)
-        self.assertEqual(self.agent.returncode, 0, logs)
-
-    def command(self, command):
-        self.agent.stdin.write(command + "\n")
-        self.agent.stdin.flush()
-        self.assertTrue(select.select([self.agent.stdout], [], [], 6)[0])
-        result = self.agent.stdout.readline()
-        self.assert_safe(result)
-        self.assertTrue(result)
-        return result.strip()
-
-    def launch(self, *args, **env):
-        dirty = {"OTHER": self.values[0], self.name: self.values[0], "UNBOUND": self.values[0], "__MISE_ZSH_ACTIVATE_ENV": self.values[0],
-                 "FNOX_AGE_KEY_FILE": str(self.key), "FNOX_AGE_KEY": self.values[0]}
-        proc = run_isolated(args, env=self.env | dirty | env, cwd=self.project, timeout=8)
-        self.assert_safe(proc.stdout + proc.stderr)
-        self.assertNotIn("compdump", proc.stderr)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        return proc.stdout
-
+class Access(AgentProxy):
     def test_provider_entry_points(self):
         # Real provider wrappers, a native tool and its shell, without a model or network login.
         self.dot.deploy(".t3/userdata/settings.json", ".t3/claude-coder/settings.json")
@@ -489,6 +303,108 @@ paths = ["/ok"]
         self.assertEqual(self.command(request("/new")), mask)
         self.assertEqual(self.seen[-1], mask)
         self.assertEqual(self.command(f'echo "${self.name}"'), "")
+
+
+class HubDownloads(AgentProxy):
+    def configure_proxy(self):
+        self.cdn = self.serve("127.0.0.1", 0)
+        shutil.copyfile(self.home / "origin.pem", self.project / "origin.pem")
+        self.set_secret("HF_TOKEN", self.other)
+        settings = tomllib.loads((REPOSITORY / "home/dot-config/fnox/config.toml").read_text())
+        proxy = settings["proxy"]
+        self.public_rules = [rule for rule in proxy["rules"] if rule["secret"] == "HF_PUBLIC_DOWNLOAD"]
+        # Keep the Hub policy, replacing its origin and token inside the fixture.
+        with self.config.open("a") as config:
+            marker = settings["profiles"]["agent"]["secrets"]["HF_PUBLIC_DOWNLOAD"]
+            self.assertEqual(set(marker), {"default", "env"})
+            config.write("\n[profiles.agent.secrets.HF_PUBLIC_DOWNLOAD]\n")
+            for key, value in marker.items():
+                config.write(f"{key} = {json.dumps(value)}\n")
+            config.write(f'\n[proxy]\negress = "{proxy["egress"]}"\n')
+            config.write(f'allow_private = ["{HOST}:443", "127.0.0.1:{self.cdn.server_port}"]\n')
+            for rule in proxy["rules"]:
+                if rule["domain"] == "huggingface.co":
+                    config.write('[[proxy.rules]]\n')
+                    for key, value in (rule | {"domain": HOST}).items():
+                        config.write(f'{key} = {json.dumps(value)}\n')
+
+    def fetch(self, path, *options, token=False, blocked_tunnel=False):
+        script = r"""
+cat "$SSL_CERT_FILE" origin.pem > ca.pem
+if [ "$0" = authenticated ]; then set -- -H "Authorization: Bearer ${HF_TOKEN:?}" "$@"; fi
+curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "$@"
+"""
+        # curl reports a refused CONNECT as a connection or receive error.
+        status = "%{http_connect}" if blocked_tunnel else "%{http_code}"
+        return self.launch(self.local / "agent-env", "session", "sh", "-ec", script,
+                           "authenticated" if token else "public",
+                           "-w", status, *options, f"https://{HOST}{path}", NONO_PROFILE="agent-cmd",
+                           expected_codes=(7, 56) if blocked_tunnel else (0,))
+
+    def test_public_model_downloads(self):
+        for model, revision, filename in [
+            ("o/encoder", "a" * 40, "tokenizer.json"),
+            ("other/vision-2", "main", "config.json"),
+            ("standalone", "v1.2", "assets/vocab.txt"),
+        ]:
+            base = f"/{model}/resolve/{revision}"
+            metadata = f"{base}/{filename}"
+            weights = f"{base}/model.safetensors"
+            cache = f"/api/resolve-cache/models/{model}/{revision}/{filename}?download=true"
+            blob = f"/objects/{model}?ticket=sample"
+            self.cdn.files[blob] = b"synthetic weights"
+            self.server.files[cache] = b"synthetic metadata"
+            self.server.redirects[metadata] = (307, cache)
+            self.server.redirects[weights] = (302, f"https://127.0.0.1:{self.cdn.server_port}{blob}")
+            with self.subTest(model=model):
+                self.assertEqual(self.fetch(weights), "200")
+                self.assertEqual((self.project / "download").read_bytes(), self.cdn.files[blob])
+                self.assertEqual(self.fetch(metadata), "200")
+                self.assertEqual((self.project / "download").read_bytes(), self.server.files[cache])
+                self.assertEqual(self.server.requests[-3:], [(weights, False), (metadata, False), (cache, False)])
+                self.assertEqual(self.cdn.requests[-1:], [(blob, False)])
+
+        self.assertEqual(self.public_rules, [
+            {"secret": "HF_PUBLIC_DOWNLOAD", "domain": "huggingface.co", "methods": ["GET"],
+             "paths": ["/*/resolve/*/**", "/*/*/resolve/*/**", "/api/resolve-cache/models/*/*/**"]},
+        ])
+
+    def test_short_download_paths_share_the_model_pattern(self):
+        for prefix in ("datasets", "spaces"):
+            path = f"/{prefix}/sample/resolve/main/file.txt"
+            with self.subTest(prefix=prefix):
+                self.assertEqual(self.fetch(path), "200")
+                self.assertEqual(self.fetch(path, token=True), "403")
+                self.assertEqual(self.server.requests, [(path, False)])
+                self.server.requests.clear()
+
+    def test_model_refusals(self):
+        path = "/o/encoder/resolve/main/model.safetensors"
+        for target, options in [
+            (path, ["--head"]), (path, ["--data", ""]), (path, ["-X", "DELETE"]),
+            ("/o/encoder/blob/main/config.json", []), ("/api/models/o/encoder", []),
+            ("/datasets/o/sample/resolve/main/file.txt", []),
+            ("/api/resolve-cache/datasets/o/sample/main/file.txt", []),
+            ("/api/resolve-cache/models/o/encoder/main/config.json", ["--data", ""]),
+        ]:
+            with self.subTest(path=target, options=options):
+                self.assertEqual(self.fetch(target, *options), "403")
+        self.assertEqual(self.fetch(path, token=True), "403")
+        self.assertEqual(self.server.requests, [])
+        self.server.redirects[path] = (302, "/api/s3proxy")
+        self.assertEqual(self.fetch(path), "403")
+        self.assertEqual(self.server.requests, [(path, False)])
+        self.assertEqual(self.cdn.requests, [])
+        self.assertEqual(self.fetch("/api/whoami-v2", token=True), "200")
+        self.assertEqual(self.server.requests[-1], ("/api/whoami-v2", True))
+
+    def test_redirect_to_unlisted_private_destination(self):
+        private = self.serve("127.0.0.1", 0)
+        path = "/o/encoder/resolve/main/model.safetensors"
+        self.server.redirects[path] = (302, f"https://127.0.0.1:{private.server_port}/object")
+        self.assertEqual(self.fetch(path, blocked_tunnel=True), "403")
+        self.assertEqual(self.server.requests, [(path, False)])
+        self.assertEqual(private.requests, [])
 
 
 if __name__ == "__main__":
