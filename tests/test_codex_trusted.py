@@ -102,12 +102,13 @@ class Trust(unittest.TestCase):
         self.env = {"HOME": str(self.home), "PATH": f"{self.home}:{Path(sys.executable).parent}:/usr/bin:/bin",
                     "CODEX_HOME": str(self.codex)}
         self.codex.mkdir()
-        self.policy.write_text(f'[marketplaces]\n"{PID}" = "{PIN}"\n')
         self.config.write_text(f'[marketplaces.sample]\nsource_type="git"\nsource="{URL}"\n'
                                f'[plugins."{PID}"]\nenabled=true\n')
         self.publish(1)
+        reviewed = hashlib.sha256((self.bundle / wrapper["HOOKS"]).read_bytes()).hexdigest()
+        self.policy.write_text(f'[marketplaces."{PID}"]\nrepository = "{PIN}"\nhooks_sha256 = "{reviewed}"\n')
 
-    def publish(self, version, ahead=True):
+    def publish(self, version, ahead=True, command="echo reviewed"):
         sha = str(version) * 40
         tree = "f" * 40
         dump(self.market / wrapper["METADATA"], {"source_type": "git", "source": URL, "ref_name": None,
@@ -115,7 +116,7 @@ class Trust(unittest.TestCase):
         dump(self.catalog, {"name": "sample", "plugins": [
             {"name": "probe", "source": {"source": "local", "path": "./probe"}}]})
         dump(self.bundle / ".codex-plugin/plugin.json", {"name": "probe"})
-        dump(self.bundle / "hooks/hooks.json", {"hooks": {"Stop": []}})
+        dump(self.bundle / "hooks/hooks.json", {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command}]}]}})
         (self.bundle / "probe").write_text(str(version))
         files = {wrapper["CATALOG"]: self.catalog}
         files.update({f"probe/{f.relative_to(self.bundle)}": f for f in self.bundle.rglob("*") if f.is_file()})
@@ -142,6 +143,37 @@ class Trust(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (1, ""), result.stderr)
         self.assertIn(reason, result.stderr)
         self.assertFalse((self.codex / "writes").exists())
+
+    def list_hooks(self):
+        requests = [
+            {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "workflow", "version": "1"},
+                                                         "capabilities": None}},
+            {"method": "initialized"},
+            {"id": 2, "method": "hooks/list", "params": {"cwds": [str(self.home)]}},
+        ]
+        result = subprocess.run([WRAPPER, "app-server"], cwd=self.home, env=self.env, text=True,
+                                input="".join(json.dumps(m) + "\n" for m in requests),
+                                capture_output=True, timeout=6, check=True)
+        init, listed = map(json.loads, result.stdout.splitlines())
+        self.assertEqual((init["id"], listed["id"]), (1, 2))
+        return listed
+
+    def test_workflow_checks_hooks_before_any_thread_and_after_reinstall(self):
+        for version in (1, 2, 2):
+            self.publish(version)
+            [hook] = self.list_hooks()["result"]["data"][0]["hooks"]
+            self.assertEqual((hook["trustStatus"], hook["currentHash"]), ("trusted", self.hook["currentHash"]))
+        self.assertEqual(len((self.codex / "writes").read_text().splitlines()), 2)
+
+    def test_verified_publisher_cannot_add_a_different_command(self):
+        self.publish(2, command="echo changed")
+        self.refuse("unreviewed hook declarations")
+        self.assertIn("unreviewed hook declarations", self.list_hooks()["error"]["message"])
+        self.assertFalse((self.codex / "writes").exists())
+
+    def test_repository_alone_cannot_authorize_hooks(self):
+        self.policy.write_text(f'[marketplaces]\n"{PID}" = "{PIN}"\n')
+        self.refuse("invalid pin")
 
     def test_name_alone_grants_nothing(self):
         self.policy.unlink()

@@ -99,7 +99,8 @@ trusted_content_hash = "content"
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
             self.assertEqual(set(trusted), {principles, hold})
             for plugin_id, pin in trusted.items():
-                source, number = pin.split("#")
+                self.assertRegex(pin["hooks_sha256"], r"^[0-9a-f]{64}$")
+                source, number = pin["repository"].split("#")
                 self.assertRegex(number, r"^[1-9][0-9]*$")
                 marketplace_id = plugin_id.split("@")[1]
                 self.assertTrue(profile["plugins"][plugin_id]["enabled"])
