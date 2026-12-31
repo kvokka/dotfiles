@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# T3 installs its faster headless shell on first preview. Until then, use the
+# Chrome installed by agent-browser. A browser update invalidates rendered scenes.
+set -euo pipefail
+
+newest() {
+  local file
+  for file; do
+    if [[ -f $file && -x $file ]]; then
+      printf '%s\n' "$file"
+    fi
+  done | sort -V | tail -n 1
+}
+
+browser=$(newest "$HOME/.t3/tools/chrome-headless-shell/$1"/*/chrome-headless-shell)
+if [[ -n $browser ]]; then
+  printf '%s\n' "$browser"
+else
+  newest "$HOME"/.agent-browser/browsers/chrome-*/chrome
+fi
