@@ -22,7 +22,7 @@ pipx = '1.22'
 
 rumdl = '0.4'
 vale = '3.33'
-lychee = '0.24'
+lychee = '0.25'
 "github:rust-lang/mdBook" = '0.5' # the GitHub backend also has a Linux ARM64 build
 
 bat = '0.27'
