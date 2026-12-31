@@ -8,9 +8,11 @@ import select
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from agent_proxy import AgentProxy, HOST, LOCAL
+from dotfiles import REPOSITORY
 
 
 class Access(AgentProxy):
@@ -301,6 +303,101 @@ paths = ["/ok"]
         self.assertEqual(self.command(request("/new")), mask)
         self.assertEqual(self.seen[-1], mask)
         self.assertEqual(self.command(f'echo "${self.name}"'), "")
+
+
+class HubDownloads(AgentProxy):
+    models = {
+        "shimmer": "5340bba846fb05cd1f1b8f027f2659f5fdbf2f06",
+        "blink-code-16M-int8": "fab6ed20c9564d7c2b285cabcb977b21544bcd2c",
+    }
+
+    def configure_proxy(self):
+        self.cdn = self.serve("127.0.0.1", 0)
+        shutil.copyfile(self.home / "origin.pem", self.project / "origin.pem")
+        self.set_secret("HF_TOKEN", self.other)
+        settings = tomllib.loads((REPOSITORY / "home/dot-config/fnox/config.toml").read_text())
+        proxy = settings["proxy"]
+        self.public_rules = [rule for rule in proxy["rules"] if rule["secret"] == "HF_PUBLIC_DOWNLOAD"]
+        # Keep the Hub policy, replacing its origin and token inside the fixture.
+        with self.config.open("a") as config:
+            marker = settings["profiles"]["agent"]["secrets"]["HF_PUBLIC_DOWNLOAD"]
+            self.assertEqual(set(marker), {"default", "env"})
+            config.write("\n[profiles.agent.secrets.HF_PUBLIC_DOWNLOAD]\n")
+            for key, value in marker.items():
+                config.write(f"{key} = {json.dumps(value)}\n")
+            config.write(f'\n[proxy]\negress = "{proxy["egress"]}"\n')
+            config.write(f'allow_private = ["{HOST}:443", "127.0.0.1:{self.cdn.server_port}"]\n')
+            for rule in proxy["rules"]:
+                if rule["domain"] == "huggingface.co":
+                    config.write('[[proxy.rules]]\n')
+                    for key, value in (rule | {"domain": HOST}).items():
+                        config.write(f'{key} = {json.dumps(value)}\n')
+
+    def fetch(self, path, *options, token=False, blocked_tunnel=False):
+        script = r"""
+cat "$SSL_CERT_FILE" origin.pem > ca.pem
+if [ "$0" = authenticated ]; then set -- -H "Authorization: Bearer ${HF_TOKEN:?}" "$@"; fi
+curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "$@"
+"""
+        # curl reports a refused CONNECT as a connection or receive error.
+        status = "%{http_connect}" if blocked_tunnel else "%{http_code}"
+        return self.launch(self.local / "agent-env", "session", "sh", "-ec", script,
+                           "authenticated" if token else "public",
+                           "-w", status, *options, f"https://{HOST}{path}", NONO_PROFILE="agent-cmd",
+                           expected_codes=(7, 56) if blocked_tunnel else (0,))
+
+    def test_public_model_downloads(self):
+        paths = []
+        for name, revision in self.models.items():
+            base = f"/minishlab/{name}/resolve/{revision}"
+            tokenizer = base + "/tokenizer.json"
+            weights = base + "/model.safetensors"
+            cache = f"/api/resolve-cache/models/minishlab/{name}/{revision}/tokenizer.json?download=true"
+            paths.extend([weights, tokenizer, cache.partition("?")[0]])
+            blob = f"/objects/{name}?ticket=sample"
+            self.cdn.files[blob] = b"synthetic weights"
+            self.server.files[cache] = b'{"sample":true}'
+            self.server.redirects[tokenizer] = (307, cache)
+            self.server.redirects[weights] = (302, f"https://127.0.0.1:{self.cdn.server_port}{blob}")
+            with self.subTest(model=name):
+                self.assertEqual(self.fetch(weights), "200")
+                self.assertEqual((self.project / "download").read_bytes(), self.cdn.files[blob])
+                self.assertEqual(self.fetch(tokenizer), "200")
+                self.assertEqual((self.project / "download").read_bytes(), self.server.files[cache])
+                self.assertEqual(self.server.requests[-3:], [(weights, False), (tokenizer, False), (cache, False)])
+                self.assertEqual(self.cdn.requests[-1:], [(blob, False)])
+
+        self.assertEqual(self.public_rules, [
+            {"secret": "HF_PUBLIC_DOWNLOAD", "domain": "huggingface.co", "methods": ["GET"], "paths": paths},
+        ])
+
+    def test_model_refusals(self):
+        revision = self.models["shimmer"]
+        path = f"/minishlab/shimmer/resolve/{revision}/model.safetensors"
+        for target, options in [
+            (path, ["--head"]), (path, ["--data", ""]), (path, ["-X", "DELETE"]),
+            (path.replace(revision, "main"), []), (path.replace("shimmer", "other"), []),
+            (path.replace("model.safetensors", "config.json"), []),
+            (f"/api/resolve-cache/models/minishlab/shimmer/{revision}/config.json", []),
+        ]:
+            with self.subTest(path=target, options=options):
+                self.assertEqual(self.fetch(target, *options), "403")
+        self.assertEqual(self.fetch(path, token=True), "403")
+        self.assertEqual(self.server.requests, [])
+        self.server.redirects[path] = (302, "/api/s3proxy")
+        self.assertEqual(self.fetch(path), "403")
+        self.assertEqual(self.server.requests, [(path, False)])
+        self.assertEqual(self.cdn.requests, [])
+        self.assertEqual(self.fetch("/api/whoami-v2", token=True), "200")
+        self.assertEqual(self.server.requests[-1], ("/api/whoami-v2", True))
+
+    def test_redirect_to_unlisted_private_destination(self):
+        private = self.serve("127.0.0.1", 0)
+        path = f"/minishlab/shimmer/resolve/{self.models['shimmer']}/model.safetensors"
+        self.server.redirects[path] = (302, f"https://127.0.0.1:{private.server_port}/object")
+        self.assertEqual(self.fetch(path, blocked_tunnel=True), "403")
+        self.assertEqual(self.server.requests, [(path, False)])
+        self.assertEqual(private.requests, [])
 
 
 if __name__ == "__main__":

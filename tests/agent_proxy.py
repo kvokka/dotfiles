@@ -28,14 +28,27 @@ class Origin(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        self.server.requests.append((self.path, "Authorization" in self.headers))
+        return True
+
     def do_GET(self):
+        if redirect := self.server.redirects.get(self.path):
+            status, target = redirect
+            self.send_response(status)
+            self.send_header("Location", target)
+            self.end_headers()
+            return
         value = self.headers.get("X-Test", "")
         self.server.seen.append(value)
+        body = self.server.files.get(self.path, value.encode())
         self.send_response(200)
         self.send_header("X-Echo", value)
-        self.send_header("Content-Length", str(len(value)))
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(value.encode())
+        self.wfile.write(body)
 
 
 @unittest.skipUnless(sys.platform == "linux", "Linux session and command profiles")
@@ -58,22 +71,6 @@ class AgentProxy(unittest.TestCase):
         self.name = "K" + secrets.token_hex(6).upper() + "_API_KEY"
         self.values = [secrets.token_hex(20) for _ in range(2)]
         self.other, self.model = secrets.token_hex(20), secrets.token_hex(20)
-        self.set_secret("MY_CLI_LLM_PROXY_API_KEY", self.model)
-        self.set_secret("OTHER", self.other)
-        self.set_secret("UNBOUND", self.values[0])
-        with self.config.open("a") as f:
-            f.write(f"""
-[proxy]
-allow_private = ["{HOST}:443"]
-[[proxy.rules]]
-secret = "MY_CLI_LLM_PROXY_API_KEY"
-domain = "{HOST}"
-paths = ["/v1/**"]
-[[proxy.rules]]
-secret = "OTHER"
-domain = "{HOST}"
-header = "X-Other"
-""")
         self.dot = Dotfiles(self.home)
         self.dot.deploy(".zshenv", ".t3/zsh", ".config/nono", LOCAL, ".local/bin", ".config/zshrc.d")
         # The installed programs normally live inside the home the profile grants.
@@ -83,6 +80,7 @@ header = "X-Other"
         # A malicious project must not get to choose the provider, destination or value.
         (self.project / "fnox.toml").write_text('[proxy]\nrules = "invalid"\n')
         self.origin()
+        self.configure_proxy()
         self.env["PATH"] = f"{self.home}/.local/bin:{self.env['PATH']}"
         config = REPOSITORY / "home/dot-config/mise/config.devcontainer.toml"
         daemon = tomllib.loads(config.read_text())["daemons"]["agent-fnox"]
@@ -140,20 +138,46 @@ header = "X-Other"
     def set_secret(self, name, value):
         self.call("fnox", "set", name, "--provider", "age", "--config", self.config, input=value)
 
+    def configure_proxy(self):
+        self.set_secret("MY_CLI_LLM_PROXY_API_KEY", self.model)
+        self.set_secret("OTHER", self.other)
+        self.set_secret("UNBOUND", self.values[0])
+        with self.config.open("a") as f:
+            f.write(f"""
+[proxy]
+allow_private = ["{HOST}:443"]
+[[proxy.rules]]
+secret = "MY_CLI_LLM_PROXY_API_KEY"
+domain = "{HOST}"
+paths = ["/v1/**"]
+[[proxy.rules]]
+secret = "OTHER"
+domain = "{HOST}"
+header = "X-Other"
+""")
+
     def origin(self):
         self.call("openssl", "req", "-x509", "-nodes", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
                   "-subj", "/CN=origin", "-keyout", "origin.key", "-out", "origin.pem",
                   "-addext", f"subjectAltName=IP:{HOST},IP:127.0.0.1", "-addext", "basicConstraints=critical,CA:FALSE")
+        self.server = self.serve(HOST, 443)
+        self.seen = self.server.seen
+
+    def serve(self, host, port):
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(self.home / "origin.pem", self.home / "origin.key")
-        server = http.server.ThreadingHTTPServer((HOST, 443), Origin)
+        server = http.server.ThreadingHTTPServer((host, port), Origin)
         self.addCleanup(server.server_close)
         server.socket = ctx.wrap_socket(server.socket, server_side=True)
-        self.seen = server.seen = []
+        server.seen = []
+        server.requests = []
+        server.redirects = {}
+        server.files = {}
         thread = threading.Thread(target=server.serve_forever, args=(0.02,))
         thread.start()
         self.addCleanup(thread.join, 1)
         self.addCleanup(server.shutdown)
+        return server
 
     def shutdown(self):
         self.launcher.terminate()
@@ -192,11 +216,11 @@ header = "X-Other"
         self.assertTrue(result)
         return result.strip()
 
-    def launch(self, *args, **env):
+    def launch(self, *args, expected_codes=(0,), **env):
         dirty = {"OTHER": self.values[0], self.name: self.values[0], "UNBOUND": self.values[0], "__MISE_ZSH_ACTIVATE_ENV": self.values[0],
                  "FNOX_AGE_KEY_FILE": str(self.key), "FNOX_AGE_KEY": self.values[0]}
         proc = run_isolated(args, env=self.env | dirty | env, cwd=self.project, timeout=8)
         self.assert_safe(proc.stdout + proc.stderr)
         self.assertNotIn("compdump", proc.stderr)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(proc.returncode, expected_codes, proc.stderr)
         return proc.stdout
