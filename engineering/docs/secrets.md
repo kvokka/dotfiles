@@ -10,7 +10,8 @@ tags: [secrets, fnox, credentials]
 The secret manager fnox keeps each secret encrypted in [its configuration](../../home/dot-config/fnox/config.toml). For the agents, see
 [agent credentials](agent-credentials.md).
 
-- Add a credential with `fnox set --global --env exec NAME`. A rotation keeps this setting.
+- Add a credential with `fnox set --global --env exec NAME`. A rotation keeps this setting, and a project-wide `env = true` can't
+  override it.
 
 - List each key a command needs. Its children inherit the value:
 

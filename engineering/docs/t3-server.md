@@ -7,9 +7,9 @@ tags: [t3, server, workflows, identity]
 
 # T3 server
 
-- **Container:** the daemon `t3` of [`config.devcontainer.toml`](../../home/dot-config/mise/config.devcontainer.toml) runs
-  the server on port 3773 once `agent-fnox` reports ready. Pair a client with `t3 pair`. Never run `t3 up`,
-  `t3 service install`, or `t3 update`.
+- **Container:** the daemon `t3` of [`config.devcontainer.toml`](../../home/dot-config/mise/config.devcontainer.toml)
+  runs the server on port 3773 once `agent-fnox` reports ready. Pair a client with `t3 pair`. Never run `t3 up` or `t3
+  service install`, which need systemd, or `t3 update`, which installs a copy the daemon doesn't run.
 - **macOS:** the desktop app `t3-code` runs its own server on the same `userdata/`.
 
 ## Update or restart

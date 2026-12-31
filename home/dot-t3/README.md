@@ -1,6 +1,7 @@
 # The home of T3 Code
 
 T3 Code keeps its settings and state here. The dotfiles deploy their part from `home/dot-t3/`.
+From a deployed copy of this page, open the links in `~/.dotfiles/engineering/docs/`.
 
 - `userdata/` contains T3's settings, themes, and secrets.
 - `claude-coder/` and `codex-coder/` contain the settings of the coder profiles.

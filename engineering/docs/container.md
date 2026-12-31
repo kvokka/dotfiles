@@ -56,7 +56,7 @@ dcenv            # back to MacDevContainer
 
 **`dcwipe` and `dcrebuild` delete the volumes of the chosen environment**, including uncommitted work in `~/proj/work`.
 
-**Decision (owner, 2026-11-30):** the prompt shows the environment name. **Why:** a task can have an environment of its
+**Decision (owner, 2026-12-30):** the prompt shows the environment name. **Why:** a task can have an environment of its
 own across repositories. **Reopen when:** services within one environment need distinct labels.
 
 ## Ports for agents

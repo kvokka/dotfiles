@@ -32,7 +32,7 @@ For access to files, read the [sandbox](sandbox.md). Native tools use `agent-ses
   for a chat with the owner. Codex would otherwise read `epic` for an epic's reviewers.
 - **Model:** keep the name `opus`, so that Claude Code chooses the release. Pin one if the name stops selecting the intended
   model. Leave the model out of Codex's `spawn_agent` call.
-- **Claude's Code Mode** stays off. It refuses a session that T3 starts.
+- **Claude's Code Mode:** the profile doesn't request it, because it refuses a session that T3 starts.
 - **Worktrees of Claude's subagents** lie in `.claude/worktrees/` and start at the commit of the session. Don't copy `target`
   there. The subagent would build into the session's `target`. Codex doesn't make worktrees for subagents.
 

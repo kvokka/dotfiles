@@ -17,7 +17,7 @@ As the disk fills, the guard:
 
 1. Removes unused items from `/tmp` sooner and more often.
 2. Tells the session that takes the most how much it holds, and where.
-3. Holds that session to commands that list and delete, and kills its command that writes the most.
+3. Holds that session to commands that list and delete. Kills the agent command that writes the most, in any session.
 4. Kills every agent command that writes much.
 
 A killed or held agent reads the reason. The hold ends when the disk has room again, the session has cleaned up, or

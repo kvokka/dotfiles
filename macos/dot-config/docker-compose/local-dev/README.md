@@ -1,6 +1,7 @@
 # Local dev compose
 
-The image, the compose file, and the entrypoint of the development container. They go to macOS alone. [`linux/`](../../../../linux/dot-config/docker-compose/local-dev) contains the programs that run in the container.
+The image, the compose file, and the entrypoint of the development container. They go to macOS alone. [`linux/`](../../../../linux/dot-config/docker-compose/local-dev) contains the programs that
+run in the container. From a deployed copy of this page, open the links in `~/.dotfiles/engineering/docs/`.
 
 | Task | Page |
 | --- | --- |

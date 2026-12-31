@@ -78,9 +78,9 @@ Workflows run their own steps outside nono and can show the output to a session.
 
 ### Rust builds
 
-The build cache [mbx](https://mr-boxington.jdx.dev) wraps Cargo and reuses what another worktree compiled. `target` links
-into `~/.cache/mbx`. The cache removes the build of a deleted or long unused worktree and the oldest ones when they take too much
-disk ([settings](../../linux/dot-config/mbx/config.toml)).
+The build cache [mbx](https://mr-boxington.jdx.dev) wraps Cargo and reuses what another worktree compiled. `target`
+links into `~/.cache/mbx`. The cache removes the build of a deleted or long unused worktree and the oldest ones when
+they take too much disk ([settings](../../linux/dot-config/mbx/config.toml)).
 
 - `mbx gc --dry-run` shows what it would remove, and `mbx cache stats` what it holds.
 - `mbx adopt <checkout>` takes over a `target` from before mbx. The next build there does the same.
@@ -100,8 +100,7 @@ disk ([settings](../../linux/dot-config/mbx/config.toml)).
 - **Decision (owner, 2026-12-23):** HTTPS remotes for Git, and closed SSH keys. **Why:** no command can read a key. On
   Linux, Git rewrites GitHub's SSH remotes to HTTPS and `gh` gives the token. **Reopen when:** a repository accepts SSH
   alone.
-- **Decision (owner, 2026-12-24):** agents and builds outside nono share the dependency caches, although an agent can
-  change a dependency there. **Why:** the container isolates already. Inside it, autonomy and stable builds matter more
+- **Decision (owner, 2026-12-24):** agents and builds outside nono share the dependency caches and compiled Rust output, although an agent can change both. **Why:** the container isolates already. Inside it, autonomy and stable builds matter more
   than hostile code. **Reopen when:** untrusted code enters the container, or cache changes make builds disturb one
   another.
 - **Decision (owner, 2026-12-24):** agents have their own mise installations and read the owner's. **Why:** they can't

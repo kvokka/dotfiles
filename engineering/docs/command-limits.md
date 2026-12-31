@@ -15,7 +15,8 @@ A process tree that keeps starting itself or leaks memory would starve T3 and th
 | Limit of processes and threads | `cg-cmd` kills the whole tree | A fork fails |
 | Afterwards | Status 137. Stderr names the limit and the processes of the tree. The session continues. | The shell continues |
 
-Never repeat a killed command unchanged. Find what kept growing first.
+Never repeat a killed command unchanged. Stderr names the cause. For a limit of the command, find what kept growing. If all
+commands together used up the memory, try again later. After a kill by the [disk guard](disk-guard.md), delete files first.
 
 ## How it works
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# The daemon `t3` of home/dot-config/mise/config.devcontainer.toml, which says why the server runs so.
+# The daemon `t3` of home/dot-config/mise/config.devcontainer.toml (engineering/docs/t3-server.md).
 
 # A command of an agent or a terminal may have started the supervisor, and the server would inherit its limits.
 if [ -w /sys/fs/cgroup/cmd ]; then
