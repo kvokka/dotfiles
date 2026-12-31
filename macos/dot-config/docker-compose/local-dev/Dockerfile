@@ -5,7 +5,6 @@ ENV TZ=${TZ}
 
 # Over HTTP a package now and then arrives broken, and apt then installs none, here and at the bootstrap of a new
 # container (entrypoint.sh). Ubuntu's image has no certificates for HTTPS, so they come first.
-# hadolint ignore=DL3008 # Take package versions from the base distribution's repositories.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && sed -i 's|http://|https://|' /etc/apt/sources.list.d/ubuntu.sources \

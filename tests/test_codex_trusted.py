@@ -4,13 +4,14 @@
 import hashlib
 import json
 import os
-import random
 import runpy
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 WRAPPER = Path(__file__).resolve().parents[1] / "home/dot-local/bin/codex-trusted"
 wrapper = runpy.run_path(str(WRAPPER))
@@ -167,6 +168,20 @@ class Trust(unittest.TestCase):
             self.assertEqual((hook["trustStatus"], hook["currentHash"]), ("trusted", self.hook["currentHash"]))
         self.assertEqual(len((self.codex / "writes").read_text().splitlines()), 2)
 
+    def test_a_slow_answer_of_github_is_asked_for_again(self):
+        gh, limits = self.home / "gh", wrapper["github"].__globals__
+        for slow, attempts in ((1, 2), (3, 3)):
+            (self.home / "asked").write_text("")
+            gh.write_text('#!/bin/sh\necho >> "$HOME/asked"\n'
+                          f'[ "$(wc -l < "$HOME/asked")" -gt {slow} ] || exec sleep 5\necho \'{{"id": 1}}\'\n')
+            with mock.patch.dict(limits, GITHUB_TIMEOUT=0.5), mock.patch.dict(os.environ, HOME=str(self.home), PATH=self.env["PATH"]):
+                if slow == 1:
+                    self.assertEqual(wrapper["github"]("sample"), {"id": 1})
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "sample failed after 3 attempt.*no answer"):
+                        wrapper["github"]("sample")
+            self.assertEqual(len((self.home / "asked").read_text().splitlines()), attempts)
+
     def test_name_alone_grants_nothing(self):
         self.policy.unlink()
         self.env["CODEX_TRUSTED_MARKETPLACES"] = "sample"
@@ -261,6 +276,11 @@ class Trust(unittest.TestCase):
         command = [WRAPPER, "app-server", "-c", "thread_unload_delay_secs=0"]
         with log.open("w") as errors, subprocess.Popen(command, cwd=self.home, env=self.env, text=True,
                                                        stdin=-1, stdout=-1, stderr=errors) as proc:
+            # A silent process: without its end the block would wait for it after the limit of the test.
+            timer = threading.Timer(15, proc.kill)
+            timer.start()
+            self.addCleanup(timer.cancel)
+
             def request(method, i):
                 print(json.dumps({"method": method, "params": {"text": "example"}, "id": i}),
                       file=proc.stdin, flush=True)
@@ -279,14 +299,6 @@ class Trust(unittest.TestCase):
             self.assertEqual(len((self.codex / "writes").read_text().splitlines()), 2)
             proc.stdin.close()
             self.assertEqual(proc.wait(timeout=4), 0)
-
-
-def load_tests(loader, standard_tests, pattern):
-    seed = int(os.getenv("TEST_SEED", random.SystemRandom().getrandbits(32)))
-    print("seed", seed, flush=True)
-    tests = list(loader.loadTestsFromTestCase(Trust))
-    random.Random(seed).shuffle(tests)
-    return unittest.TestSuite(tests)
 
 
 if __name__ == "__main__":

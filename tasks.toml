@@ -1,0 +1,12 @@
+[check]
+description = "Run every check within the time budget and report all failures"
+run = 'mise run --continue-on-error --timeout "${CI_BUDGET_SECONDS}s" lint ::: docs'
+
+[lint]
+description = "Run both sets of Git hooks as they are in this checkout on every file, the tests among them"
+env = { HK_CONFIG_DIR = "{{ config_root }}/home/dot-config/hk" }
+run = "hk check --all"
+
+[docs]
+description = "Check the prose with Vale and the local links with Lychee"
+run = "check-docs --offline"

@@ -1,3 +1,6 @@
 [global]
-exclude = ["AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "prompts/", "docs/**/*"]
 disable = ["MD013", "MD033"]
+
+# Pages of engineering/docs have a title in the front matter and a heading.
+[MD025]
+front-matter-title = ""

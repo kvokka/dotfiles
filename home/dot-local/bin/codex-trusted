@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 TIMEOUT = 30
+GITHUB_TIMEOUT = 8  # for one of three attempts
 CATALOG = ".agents/plugins/marketplace.json"
 METADATA = ".codex-marketplace-install.json"
 HOOKS = "hooks/hooks.json"
@@ -57,15 +58,19 @@ def github(endpoint):
                                       "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE") if k in os.environ}
     for attempt, delay in enumerate((0, 0.3, 1), 1):
         time.sleep(delay)
-        result = subprocess.run(["gh", "api", "--hostname", "github.com", endpoint],
-                                cwd=Path.home(), env=env, stdin=subprocess.DEVNULL,
-                                capture_output=True, timeout=8, check=False)
+        try:
+            result = subprocess.run(["gh", "api", "--hostname", "github.com", endpoint],
+                                    cwd=Path.home(), env=env, stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=GITHUB_TIMEOUT, check=False)
+        except subprocess.TimeoutExpired:
+            reason = f"no answer within {GITHUB_TIMEOUT} seconds"
+            continue
         if not result.returncode:
             return json.loads(result.stdout)
         status = re.search(rb"HTTP (\d{3})", result.stderr)
+        reason = status[0].decode() if status else f"gh exited {result.returncode}"
         if status and not re.fullmatch(rb"408|429|5\d\d", status[1]):
             break
-    reason = status[0].decode() if status else f"gh exited {result.returncode}"
     raise RuntimeError(f"GitHub request {endpoint} failed after {attempt} attempt(s): {reason}. Check gh access.")
 
 
@@ -207,7 +212,7 @@ def checked_edits(home, config, pins, hooks, history):
         pin = pins[pid]
         require(config["plugins"][pid]["enabled"] is True, f"{pid}: not enabled in user config")
         file = Path(h["sourcePath"])
-        directory = file.parent.parent
+        directory = file.parents[1]
         require(file == directory / HOOKS and directory.parent == home / "plugins/cache" / market / plugin
                 and file.resolve(strict=True) == file, f"{pid}: unexpected hook path")
         if (market, pin) not in origins:

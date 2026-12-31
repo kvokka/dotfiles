@@ -1,17 +1,11 @@
 name: ci
 
 on:
-  push:
-    # Feature branches run through pull_request; a push runs only on master and the `full` tag.
-    branches: [master]
-    tags: [full]
-    # The smoke test covers the installation, not every dotfile.
-    paths:
-    - .github/workflows/**
-    - home/dot-config/mise/**
-    - home/dot-local/bin/codex-trusted
-    - tests/test_codex_trusted.py
   pull_request:
+    types: [opened, ready_for_review]
+  # The full installation, on request alone: a pushed tag `full` or a run by hand.
+  push:
+    tags: [full]
   workflow_dispatch:
     inputs:
       full:
@@ -19,54 +13,34 @@ on:
         type: boolean
         default: true
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   clone-and-install:
+    if: github.event.pull_request.draft != true
     timeout-minutes: 30
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04
       env:
         CODESPACES: true
+    env:
+      # The light installation leaves the host packages and the login shell alone, and installs no tool. `task` goes with
+      # `tools`: the task `bootstrap` runs through `mise run`, which first installs every tool the config lists.
+      SKIP: ${{ !(inputs.full || github.ref_type == 'tag') && 'packages,user,tools,task' || '' }}
     steps:
-        # The event carries the trigger: the workflow_dispatch input, or the
-        # ref of the pushed `full` tag. Reading it from the event needs no
-        # checkout, and `git tag --points-at` inside the container hits
-        # `detected dubious ownership` and silently reports no tag.
-      - name: Detect full mode
-        run: |
-          if [ "${{ inputs.full || (github.ref_type == 'tag' && github.ref_name == 'full') }}" = "true" ]; then
-            echo "::notice::Running FULL installation"
-          else
-            # Light mode: mise bootstrap leaves the host packages and the login
-            # shell alone, and installs only the tools the smoke test runs.
-            # `task` is skipped with `tools`: the `bootstrap` task runs through
-            # `mise run`, which first installs every tool the config lists.
-            echo "LIGHT=--skip=packages,user,tools,task" >> "$GITHUB_ENV"
-            echo "::notice::Running LIGHT installation (push the 'full' tag for the complete run)"
-          fi
-
       - uses: actions/checkout@v7.0.1
-
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Install
-        run: |
-          cp -a "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
-          mkdir -p "$HOME/.config"
-          cp -R "$HOME/.dotfiles/home/dot-config/mise" "$HOME/.config/mise"
-          curl -fsSL https://mise.run | sh
-          "$HOME/.local/bin/mise" bootstrap --yes ${LIGHT:+"$LIGHT"}
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - run: tree -a -L 2 "$HOME"
-
-      - name: smoke test
-        run: |
-          mise --version
-          mise bootstrap status
-          mise dot status --missing
-
-      - name: Check the installed Codex launcher and its trust policy
-        run: |
-          mise install oh-my-posh fnox python
-          test -x "$HOME/.local/bin/codex-trusted"
-          cmp home/dot-local/bin/codex-trusted "$HOME/.local/bin/codex-trusted"
-          mise exec python -- python3 -B tests/test_codex_trusted.py
+        run: tests/install.sh
+      - name: Show what is in the home folder
+        run: tree -a -L 2 "$HOME"
+      - name: Smoke test
+        run: tests/smoke.sh

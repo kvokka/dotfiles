@@ -16,6 +16,17 @@
       "groupName": "tools of the Git hooks"
     },
     {
+      "description": "The same tools for the checks of this repository, whose test wants one version in both files",
+      "matchFileNames": ["mise.toml"],
+      "matchDepNames": ["hk", "actionlint", "gitleaks", "hadolint", "python", "aqua:owenlamont/ryl", "shellcheck"],
+      "groupName": "tools of the Git hooks"
+    },
+    {
+      "description": "The preset moves these together with the workflows",
+      "matchPackageNames": ["kvokka/gh-workflows"],
+      "groupName": "gh-workflows"
+    },
+    {
       "description": "`minimum_release_age_excludes` of home/dot-config/mise/config.toml",
       "matchDepNames": ["opencode", "claude", "codex", "aqua:openai/codex", "github:pingdotgg/t3code", "agy"],
       "minimumReleaseAge": null
