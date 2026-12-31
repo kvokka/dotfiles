@@ -82,6 +82,21 @@ shape as a model under an account. The download rule also matches these GET requ
 It grants no use of `HF_TOKEN`. Redirects to other public hosts use the existing tunnel.
 Revisit these rules if a download needs authentication or the Hub changes its routes.
 
+Agents and T3 can check public links with GET. The proxy permits the home pages of GitHub and
+Hugging Face, GitHub repositories (including `.git` redirects), files and trees, and Hub model
+cards, revision trees, blog posts and model API lists and details. Each redirect needs its own
+allowed destination. The proxy matches paths without the query string.
+
+The `PUBLIC_LINK` marker grants no use of GitHub or Hub tokens. Send these requests without
+credentials. The proxy still forwards a client's own cookies and authorization headers.
+Git operations, release downloads and Hub administration keep their separate rules.
+
+An account page can look like a repository. The [rule generator](../../tests/public_links.py)
+excludes known service names in the first segment, ignoring case. An owner must start with
+an ASCII letter or digit. An escape where a service name could still match also fails closed.
+When a site adds a service route, update the names and replace the `PUBLIC_LINK` rules with
+the output of `python3 -B tests/public_links.py` from the dotfiles root.
+
 On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
 the updated key and permissions. A request already sent can finish. A client must honor the HTTPS
 proxy and trust its CA. Changing a remote vault without editing the file does not trigger reload.
