@@ -14,7 +14,6 @@ from pathlib import Path
 
 from agent_proxy import AgentProxy, HOST, LOCAL
 from dotfiles import REPOSITORY
-from public_links import GITHUB, HUB, public_rules
 
 
 class Access(AgentProxy):
@@ -308,10 +307,13 @@ paths = ["/ok"]
 
 
 class Policy(unittest.TestCase):
-    def test_generated_public_routes(self):
+    def test_public_get_is_limited_to_the_two_web_hosts(self):
         settings = tomllib.loads((REPOSITORY / "home/dot-config/fnox/config.toml").read_text())
-        actual = [rule for rule in settings["proxy"]["rules"] if rule["secret"] == "PUBLIC_LINK"]
-        self.assertTrue(actual == public_rules(), "Refresh the public rules with python3 -B tests/public_links.py")
+        rules = [rule for rule in settings["proxy"]["rules"] if rule["secret"] == "PUBLIC_GET"]
+        self.assertCountEqual(rules, [
+            {"secret": "PUBLIC_GET", "domain": domain, "methods": ["GET"]}
+            for domain in ("github.com", "huggingface.co")
+        ])
 
 
 class PublicLinks(AgentProxy):
@@ -322,16 +324,14 @@ class PublicLinks(AgentProxy):
             self.set_secret(name, value)
         settings = tomllib.loads((REPOSITORY / "home/dot-config/fnox/config.toml").read_text())
         proxy = settings["proxy"]
-        self.download_rules = [rule for rule in proxy["rules"] if rule["secret"] == "HF_PUBLIC_DOWNLOAD"]
         # Keep all rules for one service, redirecting only its origin to the test server.
         rules = [rule for rule in proxy["rules"] if rule["domain"] == self.domain]
         with self.config.open("a") as config:
-            for name in {rule["secret"] for rule in rules} - set(self.tokens):
-                marker = settings["profiles"]["agent"]["secrets"][name]
-                self.assertEqual(set(marker), {"default", "env"})
-                config.write(f"\n[profiles.agent.secrets.{name}]\n")
-                for key, value in marker.items():
-                    config.write(f"{key} = {json.dumps(value)}\n")
+            marker = settings["profiles"]["agent"]["secrets"]["PUBLIC_GET"]
+            self.assertEqual(set(marker), {"default", "env"})
+            config.write("\n[profiles.agent.secrets.PUBLIC_GET]\n")
+            for key, value in marker.items():
+                config.write(f"{key} = {json.dumps(value)}\n")
             config.write(f'\n[proxy]\negress = "{proxy["egress"]}"\n')
             config.write(f'allow_private = ["{HOST}:443", "127.0.0.1:{self.cdn.server_port}"]\n')
             for rule in rules:
@@ -355,8 +355,8 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
                            "-w", status, *options, f"https://{HOST}{path}", NONO_PROFILE="agent-cmd",
                            expected_codes=(7, 56) if blocked_tunnel else (0,))
 
-    def check_links(self, pages, denied):
-        for path in (*pages, "/o/sample/", "/setting/sample", "/settings-lab/sample", "/api2/sample"):
+    def check_links(self, *pages):
+        for path in ("/", "/o/sample", "/o/sample/", "/settings/tokens", "/login/oauth", *pages):
             with self.subTest(path=path):
                 self.assertEqual(self.fetch(path), "200")
                 self.assertEqual(self.server.requests, [(path, False)])
@@ -364,11 +364,6 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
                 for token in self.tokens:
                     self.assertEqual(self.fetch(path, token=token), "403")
                 self.assertEqual(self.server.requests, [])
-        for path in ("/settings/tokens", "/login/oauth", "/oauth/authorize", "/account/security",
-                     "/admin/users", "/settings/tokens/", "/Settings/profile", "/%73ettings/keys", "/o/a%2Fb",
-                     *(f"/{name}/sample" for name in self.reserved), *denied):
-            with self.subTest(path=path):
-                self.assertEqual(self.fetch(path), "403")
         for method in ("HEAD", "POST", "PATCH", "PUT", "DELETE"):
             with self.subTest(method=method):
                 self.assertEqual(self.fetch("/o/sample", "-X", method, "-H", "Content-Length: 0"), "403")
@@ -378,21 +373,20 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
 class GitHubLinks(PublicLinks):
     domain = "github.com"
     tokens = ("GITHUB_TOKEN", "MISE_GITHUB_TOKEN")
-    reserved = GITHUB
 
     def test_repository_pages(self):
         self.check_links(
-            ["/", "/o/sample", "/other-org/lib.v2/tree/main", "/o/sample/tree/main/src/lib",
-             "/o/sample/blob/main/README.md", "/o/sample/blob/v2/docs/index.md"],
-            ["/session/new", "/orgs/new", "/users/login", "/o/sample/settings", "/o/sample/blob/main",
-             "/o/sample/issues/1", "/o/sample/actions", "/o/sample/git-upload-pack/extra"],
+            "/other-org/lib.v2/tree/main", "/o/sample/tree/main/src/lib",
+            "/o/sample/blob/v2/docs/index.md", "/o/sample/issues/1", "/o/sample/pull/2",
         )
         self.server.redirects["/o/sample.git"] = (301, "/o/sample")
         self.assertEqual(self.fetch("/o/sample.git", mode="server"), "200")
         self.assertEqual(self.server.requests, [("/o/sample.git", False), ("/o/sample", False)])
-        self.server.redirects["/o/sample"] = (302, "/settings/tokens")
-        self.assertEqual(self.fetch("/o/sample"), "403")
-        self.assertEqual(self.server.requests[2:], [("/o/sample", False)])
+        # Git authentication must stop at its own path, even on a same-host redirect.
+        git = "/o/sample.git/info/refs"
+        self.server.redirects[git] = (302, "/settings/tokens")
+        self.assertEqual(self.fetch(git, token="GITHUB_TOKEN"), "403")
+        self.assertEqual(self.server.requests[2:], [(git, True)])
 
     def test_git_and_release_credentials(self):
         for path, allowed, refused in [
@@ -408,14 +402,14 @@ class GitHubLinks(PublicLinks):
 class HubLinks(PublicLinks):
     domain = "huggingface.co"
     tokens = ("HF_TOKEN",)
-    reserved = HUB
 
     def test_model_pages(self):
         self.check_links(
-            ["/", "/o/sample", "/other-org/encoder_2/tree/main", "/blog/article", "/blog/o/article",
-             "/api/models", "/api/models?author=o&limit=100", "/api/models/o/sample?blobs=true"],
-            ["/api/s3proxy", "/api/datasets", "/api/repos/create", "/api/models/o/sample/revision/main",
-             "/api/models/o/sample/private", "/api/anything/tree/main", "/o/sample/settings"],
+            "/other-org/encoder_2/tree/main", "/o/encoder/blob/main/config.json", "/blog/o/article",
+            "/api/models", "/api/models?author=o&limit=100", "/api/models/o/sample?blobs=true",
+            "/api/s3proxy", "/api/models/o/sample/revision/main", "/datasets/o/sample",
+            "/datasets/sample/resolve/main/file.txt", "/spaces/sample/resolve/main/file.txt",
+            "/datasets/o/sample/resolve/main/file.txt", "/api/resolve-cache/datasets/o/sample/main/file.txt",
         )
         self.assertEqual(self.fetch("/api/models/o/sample", mode="server"), "200")
         self.assertEqual(self.fetch("/api/spaces/o/demo", token="HF_TOKEN"), "200")
@@ -444,37 +438,16 @@ class HubLinks(PublicLinks):
                 self.assertEqual(self.server.requests[-3:], [(weights, False), (metadata, False), (cache, False)])
                 self.assertEqual(self.cdn.requests[-1:], [(blob, False)])
 
-        self.assertEqual(self.download_rules, [
-            {"secret": "HF_PUBLIC_DOWNLOAD", "domain": "huggingface.co", "methods": ["GET"],
-             "paths": ["/*/resolve/*/**", "/*/*/resolve/*/**", "/api/resolve-cache/models/*/*/**"]},
-        ])
-
-    def test_short_download_paths_share_the_model_pattern(self):
-        for prefix in ("datasets", "spaces"):
-            path = f"/{prefix}/sample/resolve/main/file.txt"
-            with self.subTest(prefix=prefix):
-                self.assertEqual(self.fetch(path), "200")
-                self.assertEqual(self.fetch(path, token="HF_TOKEN"), "403")
-                self.assertEqual(self.server.requests, [(path, False)])
-                self.server.requests.clear()
-
     def test_model_refusals(self):
         path = "/o/encoder/resolve/main/model.safetensors"
         for target, options in [
             (path, ["--head"]), (path, ["--data", ""]), (path, ["-X", "DELETE"]),
-            ("/o/encoder/blob/main/config.json", []),
-            ("/datasets/o/sample/resolve/main/file.txt", []),
-            ("/api/resolve-cache/datasets/o/sample/main/file.txt", []),
             ("/api/resolve-cache/models/o/encoder/main/config.json", ["--data", ""]),
         ]:
             with self.subTest(path=target, options=options):
                 self.assertEqual(self.fetch(target, *options), "403")
         self.assertEqual(self.fetch(path, token="HF_TOKEN"), "403")
         self.assertEqual(self.server.requests, [])
-        self.server.redirects[path] = (302, "/api/s3proxy")
-        self.assertEqual(self.fetch(path), "403")
-        self.assertEqual(self.server.requests, [(path, False)])
-        self.assertEqual(self.cdn.requests, [])
         self.assertEqual(self.fetch("/api/whoami-v2", token="HF_TOKEN"), "200")
         self.assertEqual(self.server.requests[-1], ("/api/whoami-v2", True))
 
