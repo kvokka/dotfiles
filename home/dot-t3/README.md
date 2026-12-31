@@ -74,11 +74,13 @@ The proxy also permits GET for the account identity and the Spaces list, and POS
 The Hub shares that creation route across repository types. Each caller must check its target account
 and repository before writing. Revisit these grants if the agent stops managing Spaces.
 
-For public downloads, agents can GET the weights and tokenizer of the pinned Minishlab models.
-The [fnox rules](../dot-config/fnox/config.toml) list each file and the Hub cache paths for the tokenizers.
-Update those paths together when a model revision changes. Keep them separate from `HF_TOKEN` so
-the proxy refuses to substitute the token on downloads. The client follows redirects to other public
-hosts through the existing tunnel. Those hosts get no new credential rules.
+The owner chose to let agents download files from any public Hugging Face model so that changing
+models or revisions needs no proxy edit. The [fnox rules](../dot-config/fnox/config.toml) allow GET
+on model download and cache paths, including nested files and models without an account prefix.
+A short dataset or Space download such as `/datasets/name/resolve/main/file` has the same path
+shape as a model under an account. The download rule also matches these GET requests.
+It grants no use of `HF_TOKEN`. Redirects to other public hosts use the existing tunnel.
+Revisit these rules if a download needs authentication or the Hub changes its routes.
 
 On a valid edit, existing clients keep their proxy URL, CA and placeholders. The next request uses
 the updated key and permissions. A request already sent can finish. A client must honor the HTTPS

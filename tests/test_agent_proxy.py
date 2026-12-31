@@ -306,11 +306,6 @@ paths = ["/ok"]
 
 
 class HubDownloads(AgentProxy):
-    models = {
-        "shimmer": "5340bba846fb05cd1f1b8f027f2659f5fdbf2f06",
-        "blink-code-16M-int8": "fab6ed20c9564d7c2b285cabcb977b21544bcd2c",
-    }
-
     def configure_proxy(self):
         self.cdn = self.serve("127.0.0.1", 0)
         shutil.copyfile(self.home / "origin.pem", self.project / "origin.pem")
@@ -347,38 +342,50 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
                            expected_codes=(7, 56) if blocked_tunnel else (0,))
 
     def test_public_model_downloads(self):
-        paths = []
-        for name, revision in self.models.items():
-            base = f"/minishlab/{name}/resolve/{revision}"
-            tokenizer = base + "/tokenizer.json"
-            weights = base + "/model.safetensors"
-            cache = f"/api/resolve-cache/models/minishlab/{name}/{revision}/tokenizer.json?download=true"
-            paths.extend([weights, tokenizer, cache.partition("?")[0]])
-            blob = f"/objects/{name}?ticket=sample"
+        for model, revision, filename in [
+            ("o/encoder", "a" * 40, "tokenizer.json"),
+            ("other/vision-2", "main", "config.json"),
+            ("standalone", "v1.2", "assets/vocab.txt"),
+        ]:
+            base = f"/{model}/resolve/{revision}"
+            metadata = f"{base}/{filename}"
+            weights = f"{base}/model.safetensors"
+            cache = f"/api/resolve-cache/models/{model}/{revision}/{filename}?download=true"
+            blob = f"/objects/{model}?ticket=sample"
             self.cdn.files[blob] = b"synthetic weights"
-            self.server.files[cache] = b'{"sample":true}'
-            self.server.redirects[tokenizer] = (307, cache)
+            self.server.files[cache] = b"synthetic metadata"
+            self.server.redirects[metadata] = (307, cache)
             self.server.redirects[weights] = (302, f"https://127.0.0.1:{self.cdn.server_port}{blob}")
-            with self.subTest(model=name):
+            with self.subTest(model=model):
                 self.assertEqual(self.fetch(weights), "200")
                 self.assertEqual((self.project / "download").read_bytes(), self.cdn.files[blob])
-                self.assertEqual(self.fetch(tokenizer), "200")
+                self.assertEqual(self.fetch(metadata), "200")
                 self.assertEqual((self.project / "download").read_bytes(), self.server.files[cache])
-                self.assertEqual(self.server.requests[-3:], [(weights, False), (tokenizer, False), (cache, False)])
+                self.assertEqual(self.server.requests[-3:], [(weights, False), (metadata, False), (cache, False)])
                 self.assertEqual(self.cdn.requests[-1:], [(blob, False)])
 
         self.assertEqual(self.public_rules, [
-            {"secret": "HF_PUBLIC_DOWNLOAD", "domain": "huggingface.co", "methods": ["GET"], "paths": paths},
+            {"secret": "HF_PUBLIC_DOWNLOAD", "domain": "huggingface.co", "methods": ["GET"],
+             "paths": ["/*/resolve/*/**", "/*/*/resolve/*/**", "/api/resolve-cache/models/*/*/**"]},
         ])
 
+    def test_short_download_paths_share_the_model_pattern(self):
+        for prefix in ("datasets", "spaces"):
+            path = f"/{prefix}/sample/resolve/main/file.txt"
+            with self.subTest(prefix=prefix):
+                self.assertEqual(self.fetch(path), "200")
+                self.assertEqual(self.fetch(path, token=True), "403")
+                self.assertEqual(self.server.requests, [(path, False)])
+                self.server.requests.clear()
+
     def test_model_refusals(self):
-        revision = self.models["shimmer"]
-        path = f"/minishlab/shimmer/resolve/{revision}/model.safetensors"
+        path = "/o/encoder/resolve/main/model.safetensors"
         for target, options in [
             (path, ["--head"]), (path, ["--data", ""]), (path, ["-X", "DELETE"]),
-            (path.replace(revision, "main"), []), (path.replace("shimmer", "other"), []),
-            (path.replace("model.safetensors", "config.json"), []),
-            (f"/api/resolve-cache/models/minishlab/shimmer/{revision}/config.json", []),
+            ("/o/encoder/blob/main/config.json", []), ("/api/models/o/encoder", []),
+            ("/datasets/o/sample/resolve/main/file.txt", []),
+            ("/api/resolve-cache/datasets/o/sample/main/file.txt", []),
+            ("/api/resolve-cache/models/o/encoder/main/config.json", ["--data", ""]),
         ]:
             with self.subTest(path=target, options=options):
                 self.assertEqual(self.fetch(target, *options), "403")
@@ -393,7 +400,7 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
 
     def test_redirect_to_unlisted_private_destination(self):
         private = self.serve("127.0.0.1", 0)
-        path = f"/minishlab/shimmer/resolve/{self.models['shimmer']}/model.safetensors"
+        path = "/o/encoder/resolve/main/model.safetensors"
         self.server.redirects[path] = (302, f"https://127.0.0.1:{private.server_port}/object")
         self.assertEqual(self.fetch(path, blocked_tunnel=True), "403")
         self.assertEqual(self.server.requests, [(path, False)])
