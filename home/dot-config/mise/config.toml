@@ -8,7 +8,7 @@ _.path = "./node_modules/.bin"
 biome = '2.6'
 bun = '1.5' # in place of Node and pnpm, one runtime and one package cache; `node` is ~/.local/bin/node
 
-"npm:aicommit2" = "latest"
+"npm:aicommit2" = "2.17"
 "aqua:fallow-rs/fallow" = "4"
 
 golang = '1.27'
@@ -48,7 +48,7 @@ oh-my-posh = '33.6.1'
 
 neovim = '0.13'
 
-gcloud = 'latest'
+gcloud = '596.0'
 
 docker-cli = '29.10'
 terraform = '1.17'
@@ -183,19 +183,4 @@ run = [
 
 [tasks."bootstrap:atuin"]
 hide = true
-# zsh reads ~/.zshenv, which names the key fnox decrypts with. The bootstrap of a new container starts from `sh`, where
-# neither that name nor the Atuin credentials are set.
-shell = "zsh -e -c"
-run = """
-[ -s "$FNOX_AGE_KEY_FILE" ] || { echo "skip: no key of fnox at '$FNOX_AGE_KEY_FILE'"; exit 0; }
-# atuin takes ATUIN_PASSWORD and ATUIN_ENCRYPTION_KEY from the environment
-atuin status >/dev/null 2>&1 || fnox -c "$HOME/.config/fnox/config.toml" exec --only ATUIN_PASSWORD,ATUIN_ENCRYPTION_KEY -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
-
-# the plugin itself comes from the dotfiles (~/.config/oh-my-zsh/plugins/atuin);
-# only the version-specific completions are generated here
-d="$HOME/.config/oh-my-zsh/plugins/atuin"
-mkdir -p "$d"
-atuin gen-completions --shell zsh --out-dir "$d"
-
-atuin sync
-"""
+run = '"{{ mise_config_dir }}/bootstrap-atuin"'

@@ -5,34 +5,34 @@ description: Trigger this if the user says 'council'.
 
 # Council
 
-Before an audit, address outstanding PR comments, fix known issues, and run
-relevant checks. Give council the updated implementation; do not defer known
+Before an audit, fix or answer outstanding PR comments, fix known issues, and run
+relevant checks. Give council the updated implementation. Don't defer known
 fixes until reviews return. If the user wants to discard the implementation
-and explore new ideas, skip fixes to code being replaced.
+and explore new ideas, skip fixes to the code they want to replace.
 
 Bring in `claudeAgent` / `claude-opus-5-6` and `codex` / `gpt-6.3-astra` at
-high reasoning effort, usually for review or feedback. If the user names
-council members, use those.
+high reasoning effort. Most requests call for review or feedback. If the user
+names the members, use those.
 
 In T3 Code, use `orchestrator_capabilities` to check the models, then
 `delegate_task` to start one delegate per model in parallel. Elsewhere, use
-the harness's subagent tools. If a member is unavailable, report it instead of
-substituting.
+the harness's subagent tools. Report an unavailable member instead of
+substituting another.
 
 Give each delegate the request and relevant context. For review or feedback,
-keep their work read-only. Collect their responses and summarize the useful
+don't let them change anything. Collect their responses and summarize the useful
 findings, disagreements, and recommended next steps.
 
-Do not wait idle. When a result arrives, check its findings against the code
-at once and decide what to fix while the other delegate runs. Do not edit
+Don't wait idle. When a result arrives, check its findings in the code
+at once and decide what to fix while the other delegate runs. Don't edit
 files while a delegate still reviews the same checkout. If the user's
-instructions mark a delegate as non-blocking, do not wait for it; treat a
-late result as feedback and do not record its score.
+instructions mark a delegate as non-blocking, don't wait for it. Treat its
+late result as feedback and don't record its score.
 
 For a code review, ask each delegate for a score out of 10.
-Tell code-review delegates not to deduct points for missing permanent tests on
-narrow fixes, UI polish, or exotic edges when the author provides verification
-proof, and to flag low-value or redundant new tests in the diff.
+Narrow fixes, UI polish, and exotic edges can go without permanent tests when the
+change comes with proof of verification. Tell code-review delegates not to deduct
+points for that. Also tell them to flag low-value or redundant new tests in the diff.
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
 
@@ -50,14 +50,14 @@ Rounds: 2
 | GPT Astra | 8/10 | 10/10 |
 ```
 
-If a delegate gives no score, write `no score`. Do not invent one.
-If the PR is open, edit the description. Do not post a comment for this.
-If there is no PR, put the same results in the final reply only.
+If a delegate doesn't give a score, write `no score`. Don't invent one.
+For an open PR, edit the description. Don't post a comment for this.
+Without a PR, put the same results in the final reply and nowhere else.
 
 If you agree with their recommendations, make the changes and request a fresh
-review after. Continue this process until all delegates are satisfied with the
-outcome.
+review after. Continue this process while any delegate remains unsatisfied with
+the outcome.
 
-Do not let repeated reviews result in scope creep. It is your job to fight to
-keep scope limited. Never add tests or extract helpers solely to satisfy
-optional nits or chase a higher score once real bugs are fixed.
+Don't let repeated reviews result in scope creep. Fight to keep the scope
+limited. That job falls to you. Once you have fixed the real bugs, never add
+tests or split out helpers solely to settle optional nits or chase a higher score.

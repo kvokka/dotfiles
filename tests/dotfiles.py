@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import signal
 import subprocess
 from pathlib import Path
 
@@ -18,7 +19,27 @@ proxy_url = "https://example.invalid/v1"
 
 def run_isolated(args, **kwargs):
     """Keep interactive shells, including those a launcher starts, off the Git client's controlling terminal."""
-    return subprocess.run(args, start_new_session=True, text=True, capture_output=True, **kwargs)
+    stdin, timeout, check = kwargs.pop("input", None), kwargs.pop("timeout", None), kwargs.pop("check", False)
+    kwargs.setdefault("stdin", None if stdin is None else subprocess.PIPE)
+    process = subprocess.Popen(args, start_new_session=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               **kwargs)
+    try:
+        output, errors = process.communicate(stdin, timeout=timeout)
+    except BaseException:
+        kill(process)
+        raise
+    if check and process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, args, output, errors)
+    return subprocess.CompletedProcess(args, process.returncode, output, errors)
+
+
+def kill(process):
+    """Stop a process started in a session of its own, with all it started there, and close its pipes."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.communicate()
 
 
 class Dotfiles:

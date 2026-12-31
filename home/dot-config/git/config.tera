@@ -21,11 +21,11 @@
 	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
 
 	# Make `git rebase` safer on OS X
-	# More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
+	# More info: <https://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
 	trustctime = false
 
 	# Prevent showing files whose names contain non-ASCII symbols as unversioned.
-	# http://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
+	# https://michael-kuehnel.de/git/2014/11/21/git-mac-osx-and-german-umlaute.html
 	precomposeunicode = false
 	autocrlf = false
 	hooksPath = ~/.config/git/hooks
@@ -78,8 +78,8 @@
 	hunk-header-decoration-style = yellow box
 
 # URL shorthands. On Linux GitHub goes over HTTPS with the token of gh, an SSH remote too: a command of an agent
-# cannot read the SSH keys (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md,
-# "What a command may touch"), and the checkout of the dotfiles shares its SSH remote with the Mac.
+# cannot read the SSH keys (macos/dot-config/docker-compose/local-dev/README.md,
+# "Command permissions"), and the checkout of the dotfiles shares its SSH remote with the Mac.
 {% set https = os() == "linux" -%}
 {% set github = "https://github.com/" if https else "git@github.com:" -%}
 {% set gist = "https://gist.github.com/" if https else "git@gist.github.com:" -%}

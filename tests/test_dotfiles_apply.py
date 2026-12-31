@@ -166,6 +166,16 @@ class DotApply(unittest.TestCase):
         self.assertEqual(self.read(".two"), "newer\n")
         self.assertEqual(self.read(".one"), "mine\n")
 
+    def test_quitting_deploys_nothing_and_names_what_the_repository_took(self):
+        (self.home / ".one").write_text("mine\n")
+        (self.home / ".two").write_text("mine too\n")
+        self.source("home/dot-rendered.tera", "newer\n")
+        rendered, shown = self.read(".rendered"), self.answer("t", "q")
+        self.assertIn("nothing was deployed", shown)
+        self.assertIn("already has your edit of ~/.one", shown)
+        self.assertEqual((self.status, self.read(".two"), self.read(".rendered")), (3, "mine too\n", rendered))
+        self.assertEqual(self.read(".dotfiles/home/dot-one"), "mine\n")
+
     def test_taking_one_edit_leaves_the_others_alone(self):
         (self.home / ".one").write_text("mine\n")
         (self.home / ".two").write_text("mine too\n")

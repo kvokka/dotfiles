@@ -63,8 +63,6 @@ lseg() { # lseg <bg> <fg> <text>
   left_bg=$bg
 }
 
-command -v jq >/dev/null 2>&1 || { basename "$(pwd)"; exit 0; }
-
 # One jq pass; @sh quotes every value so a path with spaces cannot break eval.
 eval "$(printf '%s' "$input" | jq -r '
   @sh "model=\(.model.display_name // "")",
@@ -88,7 +86,13 @@ label=$(printf '%b' "$label")
 if [ -n "$dir" ] && git --no-optional-locks -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
   head=$(git --no-optional-locks -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null) ||
     head=$(git --no-optional-locks -C "$dir" rev-parse --short HEAD 2>/dev/null)
-  dirty=$(git --no-optional-locks -C "$dir" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+  # A repository Git cannot read is neither clean nor modified: it shows `?`.
+  dirty=0 unread=
+  if status=$(git --no-optional-locks -C "$dir" status --porcelain 2>/dev/null); then
+    [ -n "$status" ] && dirty=$(printf '%s\n' "$status" | wc -l | tr -d ' ')
+  else
+    unread=1
+  fi
   ahead=0
   behind=0
   if counts=$(git --no-optional-locks -C "$dir" rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null); then
@@ -97,7 +101,7 @@ if [ -n "$dir" ] && git --no-optional-locks -C "$dir" rev-parse --git-dir >/dev/
   fi
 
   git_bg=$GIT_CLEAN
-  [ "$dirty" -gt 0 ] && git_bg=$GIT_MODIFIED
+  { [ "$dirty" -gt 0 ] || [ -n "$unread" ]; } && git_bg=$GIT_MODIFIED
   [ "$ahead" -gt 0 ] && git_bg=$GIT_AHEAD
   [ "$behind" -gt 0 ] && git_bg=$GIT_BEHIND
   { [ "$ahead" -gt 0 ] && [ "$behind" -gt 0 ]; } && git_bg=$GIT_DIVERGED
@@ -106,6 +110,7 @@ if [ -n "$dir" ] && git --no-optional-locks -C "$dir" rev-parse --git-dir >/dev/
   [ "$ahead" -gt 0 ] && git_txt="$git_txt $UP$ahead"
   [ "$behind" -gt 0 ] && git_txt="$git_txt $DOWN$behind"
   [ "$dirty" -gt 0 ] && git_txt="$git_txt $I_DIRTY $dirty"
+  [ -n "$unread" ] && git_txt="$git_txt $I_DIRTY ?"
   [ -n "$worktree" ] && git_txt="$git_txt $I_TREE $worktree"
   [ -n "$pr_num" ] && { [ "${pr_kind:-}" = "mr" ] && git_txt="$git_txt !$pr_num" || git_txt="$git_txt #$pr_num"; }
   lseg "$git_bg" "$FG_ON_LIGHT" "$git_txt "
@@ -120,9 +125,7 @@ cand=()
 
 if [ -r /proc/meminfo ]; then
   read -r total avail < <(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print t, a}' /proc/meminfo)
-  if [ "${total:-0}" -gt 0 ]; then
-    cand+=("$BG_RAM|$FG_ON_DARK| $I_RAM $(( (total - avail) * 100 / total ))% ")
-  fi
+  [ "${total:-0}" -gt 0 ] && cand+=("$BG_RAM|$FG_ON_DARK| $I_RAM $(( (total - avail) * 100 / total ))% ")
 fi
 
 if [ -n "$ctx" ]; then

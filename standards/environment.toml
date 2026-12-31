@@ -1,0 +1,11 @@
+# Names and defaults of environment variables that projects set.
+
+[CI_BUDGET_SECONDS]
+default = 300
+index = true
+description = "Time limit in seconds for the full CI command."
+
+[TEST_BUDGET_SECONDS]
+default = 20
+index = true
+description = "Time limit in seconds for one test."

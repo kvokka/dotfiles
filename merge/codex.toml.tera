@@ -1,7 +1,7 @@
 {% set catalog = env.HOME ~ "/" ~ ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json" -%}
 {% if catalog is file %}{% set market = read_json(path=catalog) %}{% else %}{% set market = {"plugins": []} %}{% endif -%}
 {% set releases = [p.source.ref for p in market.plugins if p.name == "hyperframes"] -%}
-{% set release = [...releases, "v0.10.79"] | first -%}
+{% set release = [...releases, "v0.10.81"] | first -%}
 suppress_unstable_features_warning = true # stub default_mode_request_user_input
 model = "gpt-6.2-sol"
 model_context_window = 600_000
@@ -56,9 +56,7 @@ enabled = false
 [features]
 # cg-cmd runs mise for each command. A saved environment would replay revoked placeholders.
 shell_snapshot = false
-search_tool = true
 fast_mode = true
-terminal_resize_reflow = true
 prevent_idle_sleep = true
 plugins = true # required for claude plugins
 # Keep /plugins connected to the daemon. Revisit when the remote catalog fits in a single reply.

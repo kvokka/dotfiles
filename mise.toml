@@ -1,0 +1,38 @@
+# What the checks of this repository run. Nothing here goes to a machine: home/dot-config/mise holds what the dotfiles
+# install. A tool in both has one version, which tests/test_renovate.py checks.
+[tools]
+# Those of home/dot-config/mise/conf.d/hooks.toml: `mise run lint` runs the global hooks of this checkout too.
+hk = "2.19"
+actionlint = "1.7"
+gitleaks = "8.30"
+hadolint = "2.18"
+python = "3.15"
+"aqua:owenlamont/ryl" = "0.31"
+shellcheck = "0.12"
+
+bun = "1.5"
+rumdl = "0.4"
+"github:kvokka/gh-workflows" = "v0.1.0" # check-markers, check-file-lines, check-docs. The workflows pin the same release
+vale = "3.33"
+lychee = "0.25"
+yq = "4.55"
+
+# The tests start these with the configuration of the dotfiles. tests/prepare.sh adds `fnox-agent`.
+codex = "0"
+fnox = "1.58.0"
+gh = "2.108"
+jq = "1.8"
+nono = "0.84"
+"npm:mcp-proxy" = "6.11.9"
+oh-my-posh = "33.6.1"
+
+[env]
+CI_BUDGET_SECONDS = { default = "300" }
+TEST_BUDGET_SECONDS = { default = "20" }
+
+[settings]
+# A locked install takes no npm tool without it.
+npm.package_manager = "bun"
+
+[task_config]
+includes = ["tasks.toml"]

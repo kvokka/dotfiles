@@ -4,7 +4,7 @@
 mise itself asks once for all files and shows no diff. Here a file that still holds what mise wrote is updated without a
 word, and the keys are those of chezmoi. Once everything of ~/.dotfiles is in place, it removes the files mise deployed
 whose source is gone. Runs in a terminal; a script calls `mise dot apply --yes`.
-Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument.
+Exit status: 0 done, 1 mise failed, 2 not a terminal or a wrong argument, 3 you quit and nothing was deployed.
 """
 
 import argparse
@@ -273,7 +273,7 @@ def main():
     changes = parse(mise.read("diff", *options.target))
     add_modes(changes, options.checkout, options.target)
     records = Records()
-    chosen, everything = [], False
+    chosen, taken, everything = [], [], False
     for change in changes:
         if change.new or change.bit_alone or everything or records.untouched(change):
             chosen.append(change)
@@ -286,9 +286,12 @@ def main():
             if answer == "d":
                 show(change)
             if answer == "q":
-                print("nothing was deployed")
-                return 0
+                print("nothing was deployed", file=sys.stderr)
+                if taken:
+                    print(f"{options.checkout} already has your edit of {', '.join(taken)}", file=sys.stderr)
+                return 3
             if answer == "t" and take(change, mise):
+                taken.append(change.target)
                 chosen.append(change)  # the same content now, so this only updates the record of mise
                 break
             if answer == "s":
@@ -308,7 +311,7 @@ def main():
             mode = file.stat().st_mode & 0o777
             file.chmod(mode | 0o111 if change.executable else mode & ~0o111)
     if not done:
-        print("mise did not deploy everything, see above")
+        print("mise did not deploy everything, see above", file=sys.stderr)
     elif not mise.read("diff", *options.target):
         # A file that was in place already gets its record from this, so its next update needs no question.
         # mise prunes only with an apply of everything, so this waits until no skipped edit is left to overwrite. A

@@ -1,42 +1,48 @@
 # Local dev compose
 
-The devcontainer replacement.
+This compose file runs the development container on a Mac and replaces the devcontainer.
 
-These files and the `dc` commands (`zshrc.d/110-local-dev.zsh`) go to macOS
-alone, the host of the container. What the container runs of its own (`cg-cmd`,
-`disk-guard`, `nono-denials`) is in the folder `linux` of the dotfiles and reads
-this page in the mounted checkout. The owner chose this to keep what goes to
-every machine short. Reopen this when a Linux machine is to be the host.
+```sh
+dcupb   # build the image and start the container
+dce     # wait for its setup, then open a shell in it
+```
 
-The host `~/.dotfiles` is bind-mounted at `~/.dotfiles` inside the container,
-and `entrypoint.sh` bootstraps from it: the container applies the same
-checkout the host does and clones nothing. It is mounted outside `~/.local` on purpose: docker creates
-the parent directories of a nested bind mount inside the `home` volume as
-root, which would break mise writing to `~/.local/bin` and `~/.local/share`.
+These files and the [`dc` commands](../../zshrc.d/110-local-dev.zsh) go to macOS alone, the host of the container.
+The programs for the container (`cg-cmd`, `disk-guard`, `nono-denials`) come from
+the [`linux` folder](../../../../linux/dot-config/docker-compose/local-dev) of the dotfiles.
+Their comments refer to this page in the mounted checkout.
+The owner chose this split to limit what every machine receives. Reopen it when a Linux machine becomes the host.
 
-The `home` volume outlives the container, the root filesystem does not. So the
-`console` runs `mise bootstrap` once in each new container (`dcupb`,
-`up --force-recreate`): it installs the apt packages, accounts and `/etc` files
-again. It deploys the dotfiles on a new volume alone, since a checkout in the
-middle of an edit must not reach a home that works. The marker `/var/lib/dotfiles-bootstrapped` lives in the
-container, so a restart does not repeat it. The services of the profiles wait for
-it. Only `console` sets `DOTFILES_BOOTSTRAP_CONTAINER`, since they share its
-volume and must not bootstrap beside it; `dcr` turns it off for its throwaway
-container.
+Compose mounts the host's `~/.dotfiles` at `~/.dotfiles` in the container, and `entrypoint.sh` bootstraps from it.
+The container applies the same checkout as the host and clones nothing. Keep the mount outside `~/.local`.
+Docker creates the parent directories of a nested bind mount inside the `home` volume as root,
+which would stop mise from writing to `~/.local/bin` and `~/.local/share`.
 
-`dcup` returns before that work is done. `dce` waits for it and shows its log,
-then opens the shell. If the bootstrap failed, `dce` says so and opens the shell
-all the same.
+The `home` volume remains when Docker replaces the container, but the root filesystem doesn't.
+The `console` service runs `mise bootstrap` once in each new container (`dcupb`, `up --force-recreate`)
+to install the apt packages, accounts, and `/etc` files again.
 
-## Several environments
+- **Dotfiles:** the bootstrap deploys them on a new volume alone. A checkout in the middle of an edit must not
+  overwrite a working home. A failed first bootstrap leaves the mark `~/.config/dotfiles-unfinished`,
+  and the next start deploys them again.
+- **Restarts:** the marker `/var/lib/dotfiles-bootstrapped` in the container prevents a second bootstrap.
+  The services of the profiles wait for it.
+- **Other containers:** they share the volume of `console` and must not bootstrap beside it.
+  `console` alone sets `DOTFILES_BOOTSTRAP_CONTAINER`, and `dcr` turns it off for its throwaway container.
 
-An environment is a container with volumes of its own, chosen by its name. The
-name is the container's hostname, the name T3 shows, and the one its T3
-identity is saved under (`~/.t3/README.md`, "Environments and new volumes").
-Without a choice it is `MacDevContainer`.
+`dcup` returns before the bootstrap ends. `dce` waits for it, shows its log, and then opens the shell.
+After a failed bootstrap it reports the failure and opens the shell anyway. Without a running container it stops and
+says so.
+
+## Named environments
+
+An environment consists of a container and its own volumes. You choose it by name.
+The container uses the name as its hostname, T3 shows it, and the T3 identity uses it as its key
+([Environments and new volumes](../../../../home/dot-t3/README.md#environments-and-new-volumes)).
+Without a choice, the name defaults to `MacDevContainer`.
 
 The owner chose the environment name for the prompt because a task can have
-its own environment across repositories. Oh My Posh reads the hostname
+its own environment across repositories. `oh-my-posh` reads the hostname
 directly and shows it in lowercase, even over SSH without Docker access.
 Revisit this if services within one environment need distinct labels.
 
@@ -47,152 +53,141 @@ dce              # a shell in it
 dcenv            # back to MacDevContainer
 ```
 
-- **Another host** needs no port prefix. To give it its own default, put
-  `export DEV_ENV=<name>` into `~/.config/zshrc.d/000-dev-env.zsh`, which
-  the dotfiles leave alone.
-- **A second environment on one host** needs a prefix, one digit from 1 to 5: T3
-  is then at `localhost:13773`, sshd at `ssh -p 12222 docker-container`. Only
-  `console` has prefixed ports. Run the services of the profiles in one
-  environment at a time.
-- A name holds letters, digits and hyphens, and two names must differ in more
-  than capitals. The volumes of `Second` are `local-dev-second_*`.
-- `dcwipe` and `dcrebuild` delete the volumes of the chosen environment alone.
-  Its uncommitted work in `~/proj/work` goes with them.
-- **Without the SSH keys** in `~/.secrets/ssh` of the host, `dc` says which are
-  missing and the container gets empty ones. It runs without what they open: the
-  secrets of fnox, a saved T3 identity, SSH from the host. After adding a key,
-  run `dcup`.
+- **Another host** doesn't need a port prefix. To give it its own default, put
+  `export DEV_ENV=<name>` into `~/.config/zshrc.d/000-dev-env.zsh`. The dotfiles leave that file alone.
+- **A second environment on one host** needs a prefix, one digit from 1 to 5. With the prefix 1, T3 listens
+  at `localhost:13773` and sshd at `ssh -p 12222 docker-container`. The prefix applies to `console` alone.
+  Run the services of the profiles in one environment at a time.
+- **Names** contain letters, digits, and hyphens. Names that differ in capitals alone conflict.
+  The volumes of `Second` match `local-dev-second_*`.
+- **Deletion:** `dcwipe` and `dcrebuild` delete the volumes of the chosen environment alone.
+  That includes its uncommitted work in `~/proj/work`.
+- **Without the SSH keys** in `~/.secrets/ssh` of the host, `dc` names the missing ones and the container gets
+  empty files. It then runs without the secrets of fnox and without a saved T3 identity, and the host can't connect
+  over SSH. After adding a key, run `dcup`.
 
 ## Ports for agents
 
-`console` publishes ports 6100 to 6299 for whatever an agent wants to show on
-the host. Nothing else here uses them. The server must listen on `0.0.0.0`: one
-bound to the container's `127.0.0.1` cannot be reached from outside. On the host
-port 6100 is `localhost:6100`, in an environment with the prefix 1
-`localhost:16100`. The container knows the prefix as `HOST_PORT_PREFIX`.
+`console` publishes ports 6100 to 6299 for servers that an agent starts for the host. The other services leave
+them free. The server must listen on `0.0.0.0` because the host can't connect to the container's `127.0.0.1`.
+Port 6100 becomes `localhost:6100` on the host, or `localhost:16100` in an environment with the prefix 1.
+The container gets the prefix as `HOST_PORT_PREFIX`.
 
-The host publishes the range on its own `127.0.0.1`, because such servers rarely
-ask for a password. Other machines in the network do not reach them.
+Most such servers don't ask for a password. For that reason the host publishes the range on its own `127.0.0.1`,
+and other machines in the network can't connect to them.
 
 ## A command that runs away
 
-Every process of the container shares its memory and CPU, so one process tree
-that runs away (a tool that keeps starting itself, a leak) starves T3 and gets
-the other agents killed. A command of an agent is therefore limited and
-killed alone, and a terminal is limited as a whole.
+All processes in the container share its memory and CPU. A process tree can run away when a tool keeps starting
+itself or leaks memory. It would starve T3 and get the other agents killed. To prevent that, the container limits
+each agent command and kills it alone. It limits a terminal as a whole.
 
-`console` starts with `writable-cgroups`. On a writable cgroup v2 mount at
-`/sys/fs/cgroup`, `entrypoint.sh` creates `main` for PID 1 and all it starts
-(T3, the agents) and `cmd` for commands and terminals, each in its own group.
-The groups under `cmd` share a part of the RAM; `main` keeps the rest, and
-when they run out the kernel kills among them alone. `main` gets half of the
-CPU against all of `cmd`, however many processes run there.
+`console` starts with `writable-cgroups`. On a writable cgroup v2 mount at `/sys/fs/cgroup`, `entrypoint.sh`
+creates two groups:
 
-`cg-cmd` makes the group, limited in memory, swap and the number of processes
-and threads; the values are at the top of it, the share of all groups in
-`entrypoint.sh`. What comes to it:
+| Group | Processes | Memory | CPU |
+| --- | --- | --- | --- |
+| `main` | Process 1 and all it starts, such as T3 and the agents | The rest of the RAM | Half when both compete, whatever the number of processes in `cmd` |
+| `cmd` | Commands and terminals, each in its own group | A shared part of the RAM. When it runs out, the kernel kills inside `cmd` alone. | The other half |
 
-- The agents T3 starts. The daemon `t3` (`mise/config.devcontainer.toml`)
-  starts the server with two variables, which every agent inherits. `CLAUDE_CODE_SHELL_PREFIX` is `cg-cmd`, so
-  Claude Code runs every Bash command and every hook through it. Codex has no
-  such setting: `ZDOTDIR` is `~/.t3/zsh`, whose `.zshenv` starts the shell of
-  a Codex tool call (`CODEX_TOOL_CALL_ID`) over through `cg-cmd`.
-- A terminal: `zshrc.d/950-cg-cmd.zsh` puts its first interactive shell, and so
-  all that is started there, an agent outside T3 among it, into one group.
+`cg-cmd` creates the group for each command or terminal. It limits memory, swap, and the number of processes and
+threads. Find these values at the top of `cg-cmd` and the share of all groups in `entrypoint.sh`.
 
-The kernel kills the whole tree of a command over its memory, and `cg-cmd`
-kills one that reaches the limit of tasks. The agent then reads on stderr
-which limit it was and what the tree was made of, with status 137, and its
-session goes on. Nothing waits outside a terminal to tell that: there the
-kernel kills the largest process, a fork at the limit of tasks fails, and the
-shell stays.
+- **Agents that T3 starts:** the daemon `t3` in the
+  [container's mise configuration](../../../../home/dot-config/mise/config.devcontainer.toml) runs `t3-server`.
+  That script starts the server with two variables that every agent inherits. `CLAUDE_CODE_SHELL_PREFIX` names
+  `cg-cmd`, and Claude Code runs every Bash command and every hook through it. Codex lacks such a setting.
+  For Codex, `ZDOTDIR` points to `~/.t3/zsh`. The `.zshenv` there restarts the shell of a Codex tool call
+  (`CODEX_TOOL_CALL_ID`) through `cg-cmd`.
+- **Terminals:** `zshrc.d/950-cg-cmd.zsh` puts the first interactive shell of a terminal into one group.
+  Everything started there joins it, including an agent outside T3.
 
-- Processes a command leaves behind stay in its group, under the same limits,
-  until they end. T3 is no such process: its daemon puts itself into `main`,
-  wherever its supervisor was started.
-- The entrypoint is copied into the image, so a change of it needs `dcupb`; so
-  does the first start with the tree.
-- Without the tree, or in a sandbox that forbids writing it, `cg-cmd` runs a
-  command with no group and no limits, and a terminal stays where it is.
-- None of this reaches macOS: `cg-cmd`, the terminal's snippet and
-  `~/.t3/zsh` are in the folder `linux` of the dotfiles.
-- What goes on in a group: `cat /sys/fs/cgroup/cmd/*/memory.events`, and
-  `memory.peak`, `pids.peak`, `cgroup.procs` next to it.
+When a command exceeds its memory, the kernel kills its whole tree. When it reaches the limit of processes and
+threads, `cg-cmd` kills the tree. The agent then reads on stderr which limit applied and which processes
+the tree contained. The command returns status 137 and the session continues.
+
+A terminal has no such observer outside it. The kernel kills its largest process, or a fork fails at the limit
+of processes and threads. The shell continues in both cases.
+
+- Processes that a command leaves behind remain in its group, under the same limits, until they end. T3 avoids
+  this: its daemon moves itself into `main`, wherever its supervisor started.
+- The image contains a copy of the entrypoint. Run `dcupb` after changing it and for the first start with the groups.
+- Without the groups, or in a sandbox that forbids writing them, `cg-cmd` runs a command without limits.
+  A terminal then remains in its original group.
+- macOS gets none of this. `cg-cmd`, the terminal's snippet, and `~/.t3/zsh` come from the `linux` folder of
+  the dotfiles.
+- To inspect the groups, run `cat /sys/fs/cgroup/cmd/*/memory.events`. See `memory.peak`, `pids.peak`, and
+  `cgroup.procs` next to it.
 
 ## A disk that fills up
 
-The container's `/tmp` and the `home` volume share one disk, and agents can fill
-it within hours. The daemon `disk-guard` (`mise/config.devcontainer.toml`) looks
-at it every few seconds:
+The container's `/tmp` and the `home` volume share one disk, and agents can fill it within hours. The daemon
+`disk-guard` in the [container's mise configuration](../../../../home/dot-config/mise/config.devcontainer.toml)
+checks it every 10 seconds:
 
-| Disk in use | What happens |
+| Disk in use | Effect |
 | --- | --- |
-| any | Every 6 hours the guard removes items in `/tmp` unused for 24 hours. |
-| 80% | Every 5 minutes it removes items unused for 3 hours. |
-| 85% | The session that takes the most reads how much it holds, and where. |
-| 90% | That session can only list and delete. The command that writes the most is killed and its agent reads why. |
-| 95% | Every agent's command that writes much is killed. |
+| Any | Every six hours the guard removes items in `/tmp` unused for 24 hours. |
+| 80% | Every five minutes it removes items unused for three hours. |
+| 85% | It tells the session that takes the most how much it holds, and where. |
+| 90% | It limits that session to commands that list and delete. It kills the command that writes the most and tells its agent why. |
+| 95% | It kills every agent command that writes much. |
 
-A held session goes on once the disk is below 85%, once it has cleaned up, or
-once another one takes more. Its message says so.
+A held session continues once the disk drops below 85%, once it has cleaned up, or once another session takes more.
+Its message says so.
 
-**What goes from `/tmp` cannot be restored**, uncommitted work in a checkout
-there included. The guard checks each item directly inside `/tmp/agents/<session>`
-separately. Once the session folder is empty, it ages from the last change.
+**You can't restore what the guard removes from `/tmp`**, including uncommitted work in a checkout there.
+The guard checks each item directly inside `/tmp/agents/<session>` on its own. The age of an empty session folder
+counts from its last change.
 
-A folder stays as a whole while a process uses a file in it, including through
-a memory map. A recent change anywhere inside it or a recent read of a data
-file also keeps it. Listing directories and reading symlinks do not count.
-The owner chose this so a disk scan with `gdu` cannot keep unused files.
+The guard keeps or removes a folder as a whole. Any of these keeps it:
+
+- A process uses a file in it, including through a memory map.
+- Something inside it changed within the period in the table.
+- A process read a data file in it within that period. Listing directories and reading symlinks don't count.
+
+The owner chose this so that a disk scan with `gdu` can't keep unused files.
 Revisit this if a tool needs the link itself between commands.
 
-An idle session alone cannot keep a model between commands. The kernel can
-update the last read time only once a day, so a file can go hours after a read.
-Keep data you need across long pauses outside `/tmp` and the caches below.
+An idle session alone can't keep a model between commands. The kernel may update the last read time no more than
+once a day, and the guard can remove a file hours after a read. Keep data you need across long pauses outside `/tmp`
+and the caches below.
 
-- `~/.config/docker-compose/local-dev/disk-guard --dry-run` lists what a cleaning
-  would remove now, `--dry-run 3` what lies unused for 3 hours. `pitchfork logs disk-guard` has what went and
-  whom it told, held or killed. The limits are at the top of the script.
-
-- `cg-cmd` puts the session into the name of a command's cgroup and gives each
-  session its own `TMPDIR`, `/tmp/agents/<session>`. By both the guard tells who
-  takes the space. What a session writes elsewhere counts for 10 minutes. A
-  session without a command in that time is not blamed: nobody would answer.
-
-- A terminal is never killed, and an agent started in one is neither told, held
-  nor killed.
-
-- The guard leaves its word in `~/.local/state/disk-guard/sessions`. The plugin
+- **Inspection:** `~/.config/docker-compose/local-dev/disk-guard --dry-run` lists what a cleaning would remove now.
+  `--dry-run 3` lists what nobody used for three hours. `pitchfork logs disk-guard` shows what the guard removed
+  and which sessions it told, held, or killed. Find the limits at the top of the script.
+- **Attribution:** `cg-cmd` puts the session into the name of a command's cgroup and gives each session its own
+  `TMPDIR`, `/tmp/agents/<session>`. Both tell the guard who takes the space. The guard also counts what a
+  session wrote elsewhere in the last 10 minutes. It doesn't blame a session without a command in that time
+  because nobody would answer.
+- **Terminals:** the guard never kills a terminal. It doesn't tell, hold, or kill an agent started in one.
+- **Messages:** the guard writes them to `~/.local/state/disk-guard/sessions`. The plugin
   [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold)
-  passes it to the agent. Without the plugin a session is neither told nor held.
-  The rest works.
+  passes them to the agent. Without the plugin, messages and holds don't work. The rest does.
+- **Without the cgroup groups** the guard neither kills commands nor prunes caches.
 
-- Once a week the package caches are pruned, after 30 minutes in which no agent
-  started a command and none was at work, and with no install running. A busy
-  week goes without.
-  - `uv` and `bun` prune their own.
-  - `~/.npm` loses downloads and programs of `npx` that are 7 days old. npm
-    downloads again what it misses.
-  - `pnpm` and `aube` prune their stores themselves: a project's `node_modules`
-    may be links into them, and only they know the projects.
+Once a week the guard prunes the package caches. It waits for 30 minutes in which no agent started a command or did
+any work, and for running installations to end. Without such a pause it leaves the caches alone.
 
-  The dotfiles install neither npm, pnpm nor aube. The owner wants what they
-  leave cleaned all the same, since side projects and passing tools bring them.
+- `uv` and `bun` prune their own caches.
+- `~/.npm` loses downloads and programs of `npx` that nobody used for seven days. The npm client downloads missing
+  files again.
+- `pnpm` and `aube` prune their stores themselves. A project's `node_modules` may contain links into them,
+  and no other tool knows the projects.
 
-- Without the cgroup tree nothing is killed and no cache is pruned.
+The dotfiles don't install npm, pnpm, or aube. The owner asked to clean up after them all the same, since side
+projects and passing tools bring them.
 
-The owner chose this on 2026-12-27, after agents had put 70 GB into `/tmp` in half
-a day, and allowed the removal by age there. Ready tools fell short. Those that
-clean by age look at single files and take apart a checkout in use, or wait for
-days. `fullstop`, a disk guard for agents, holds every agent alike. The owner
-wanted the one that fills the disk to answer for it, and no systemd. Killing was
-chosen over freezing because a frozen command tells its agent nothing. Reopen
-when an established tool can tell the sessions apart.
+The owner chose this guard on 2026-12-27, after agents had put 70 GB into `/tmp` in half a day, and allowed the
+removal by age there. Existing tools didn't fit. Those that clean by age look at single files and take apart a
+checkout in use, or wait for days. `fullstop`, a disk guard for agents, stops every agent alike. The owner asked for
+a guard that stops the agent responsible and doesn't need systemd. It kills a command instead of freezing it because
+a frozen command tells its agent nothing. Reopen this when an established tool can tell the sessions apart.
 
-## What a command may touch
+## Command permissions
 
-[nono](https://nono.sh/docs/llms.txt) uses Landlock to restrict a whole Claude or Codex session,
-including native tools, plugin hooks, background jobs and subagents. Each profile inherits the previous one.
+The sandbox [nono](https://nono.sh/docs/llms.txt) uses Landlock to restrict a whole Claude or Codex session,
+including native tools, plugin hooks, background jobs, and subagents. Each profile inherits the previous one.
 
 | Profile | Used by | What it opens |
 | --- | --- | --- |
@@ -206,110 +201,100 @@ narrower profile to keep client state private. Their `SessionStart` hooks explai
 A missing binary or invalid profile stops the launch. T3 terminals skip Atuin to keep personal
 history and its key private. See [agent credentials](../../../../home/dot-t3/README.md#agent-credentials).
 
-**What was refused** is in `~/.local/state/nono-denials/denials.log`, a line for
-each refusal, also of one the program kept to itself:
+**Refusal log.** Read it in `~/.local/state/nono-denials/denials.log`. Each refusal gets a line, even when
+the program didn't report it:
 
 ```text
 2026-01-02 10:20:30  codex   python3          read       ~/.config/gcloud/active_config  (in ~/proj/work/sample, session <id>)
 ```
 
-- The kernel alone knows of a refusal, so the daemon `nono-denials` asks it, with
-  `bpftrace` under sudo. For that the console has the capabilities `BPF` and
-  `PERFMON` and the folder `/sys/kernel/tracing`; a change of these needs `dcupb`.
-  Whoever has sudo in the container can use them. A command under nono has not.
-- nono's own record does not do: it needs `nono run` with
-  `security.capability_elevation`, and then a process left in the background can
-  open no file once its command has ended.
-- `cg-cmd` writes down the session of each command. For Claude it is the thread of
-  T3, for Codex its own thread, whose file is in `~/.t3/codex-coder/sessions`.
-- A folder above the one a command runs in, listed by zsh, is left out: `pwd -P`
-  does that and works without.
-- A file that could not be created shows as its folder (`create in`). A refusal a
-  command repeats is logged once a minute. Refusals to read another process
-  (`/proc/<pid>/environ`) are left out.
-- At 5 MB the log becomes `denials.log.1`. The daemon's own errors:
-  `pitchfork logs nono-denials`.
+- The kernel alone knows of a refusal. The daemon `nono-denials` asks it with `bpftrace` under sudo. For that,
+  `console` has the capabilities `BPF` and `PERFMON` and the folder `/sys/kernel/tracing`. Run `dcupb` after
+  changing them. Anyone with sudo in the container can use them. A command under nono doesn't have sudo.
+- The record that nono itself offers can't replace this log. It needs `nono run` with
+  `security.capability_elevation`. A process left in the background then can't open files once its command has ended.
+- `cg-cmd` records the session of each command. For Claude it records the T3 thread. For Codex it records
+  Codex's own thread, with its file in `~/.t3/codex-coder/sessions`.
+- The log omits a parent of the working folder when zsh lists it. `pwd -P` does that and works without access.
+- When a command couldn't create a file, the log shows the folder (`create in`). It records a repeated refusal once a
+  minute. It omits refusals to read another process (`/proc/<pid>/environ`).
+- At 5 MB the log becomes `denials.log.1`. For the daemon's own errors, run `pitchfork logs nono-denials`.
 
-**A refusal of ordinary work is a bug** as serious as a hole. Ask nono which
-rule it was, add the narrowest path to the profile with its reason, and run
-`python3 tests/test_cg_cmd.py`:
+**Treat a refusal of ordinary work as a bug**, as serious as a hole. Ask nono which rule caused it, add the narrowest
+path to the profile with its reason, and run `mise exec -- python3 -B tests/test_cg_cmd.py`:
 
 ```sh
 nono why --profile agent-cmd --op read --path ~/some/path
 ```
 
-`[ -r file ]` and `stat` do not show Landlock's answer. Only a real read does.
+`[ -r file ]` and `stat` don't show Landlock's answer. Read the file to test access.
 
 The owner's decisions:
 
-- **Keep the guard on the whole session.** The owner wants accidental reads of the age key and
-  local edits of the installed configuration to fail, including through native tools. Put a
+- **Keep the guard on the entire session.** The owner asked that accidental reads of the age key and
+  local edits of the installed configuration fail, including through native tools. Put a
   reproducible change in the dotfiles instead. Revisit the boundary if untrusted code needs
-  isolation. Shared caches and processes with the same UID remain outside that guarantee.
+  isolation. Shared caches and processes with the same user ID remain outside that guarantee.
 - **Exchange files with the host in `~/proj/share/out/`.** The owner chose this folder for
   Claude and Codex because Compose mounts `~/proj/share/` at the same path on both sides.
   The launcher creates `out` before a new session starts. Agents can read and change files
-  there. The rest of the mount stays closed. The launcher refuses to start if `share` or
-  `out` is a symlink because nono would grant access to its target. Revisit the path if the mount moves.
-- **The docker socket stays open** so interactive agents can start containers on the host.
+  there and nowhere else in the mount. The launcher refuses to start if it finds a symlink at
+  `share` or `out` because nono would grant access to its target. Revisit the path if the mount moves.
+- **Leave the docker socket open.** Interactive agents need it to start containers on the host.
   A container started through it can reach everything. Closing it needs `nono run` with
-  `linux.af_unix_mediation: "pathname"`: about 23 ms and an audit file per
-  command, against 7 ms. Reopen when that cost falls or the goal becomes to stop
-  an attacker.
-- **Repositories use HTTPS remotes and the SSH keys stay closed**, so no command
-  can read a key. On Linux `~/.config/git/config` turns a GitHub SSH remote into
-  HTTPS, and `gh` gives the token. Reopen when a repository can be reached over
-  SSH alone.
-- **Dependency caches are shared.** The owner accepts the risk that a workflow
+  `linux.af_unix_mediation: "pathname"`. That takes about 23 ms per command instead of seven and writes an audit
+  file for each. Reopen this when that cost falls or the goal changes to stopping a malicious user.
+- **Use HTTPS remotes and close the SSH keys.** This prevents commands from reading a key. On Linux `~/.config/git/config`
+  turns a GitHub SSH remote into HTTPS, and `gh` gives the token. Reopen this when a repository accepts SSH alone.
+- **Share the dependency caches.** The owner accepts the risk that a workflow
   outside nono may build with a dependency an agent modified. The container
   already isolates the environment. Inside it, autonomy and stable builds take
-  priority over defending against hostile code. The sandbox keeps accidental
+  priority over protection from hostile code. The sandbox keeps accidental
   or one-off changes out of the owner's tools and settings.
   Revisit sharing if untrusted code enters this environment or cache changes
   cause builds to interfere with one another.
 - **Agents share their own mise installations.** Under nono, `mise install`
   puts missing tools and shims in `~/.cache/agent-mise` (`MISE_DATA_DIR`).
   It finds the owner's versions through `MISE_SHARED_INSTALL_DIRS`. Docker
-  mounts `~/.local/share/mise/installs` from the same `home` volume read-only
-  at `/opt/mise-shared`. Updates are visible immediately and agents cannot
+  mounts `~/.local/share/mise/installs` from the same `home` volume
+  at `/opt/mise-shared` without write access. Agents see updates at once and can't
   overwrite tools that run outside nono. Revisit the mount if mise can detect
   Landlock's write restrictions when it updates version links.
 - **Project tools belong in the project's `mise.toml`.** Pin an `npm:`,
   `pipx:`, `go:` or `cargo:` tool under `[tools]` and run `mise install` or
-  `mise exec -- <command>`. Include `rust` for a Cargo build. The project
-  selects the tools, so the agent needs no global install or help from the
-  owner. Revisit this if a project needs a tool mise cannot install.
+  `mise exec -- <command>`. For a Cargo build, include `rust`. The project then
+  selects the tools, and the agent doesn't need a global install or help from the
+  owner. Revisit this if a project needs a tool mise can't install.
 
-Commands share the container's npm, Bun, pnpm, Go, uv and Cargo caches.
+Commands share the container's npm, Bun, pnpm, Go, uv, and Cargo caches.
 `cg-cmd` creates missing directories before nono resolves its grants.
-Nothing cleans them on a schedule.
+[The disk guard](#a-disk-that-fills-up) prunes the npm, Bun, pnpm, and uv caches. No schedule covers the Go and
+Cargo caches.
 
-**Rust builds** go through [mbx](https://mr-boxington.jdx.dev)
-(`[wrappers.cargo]` in `~/.config/mise/config.linux.toml`), for the owner and
-for agents alike. A build reuses what another worktree compiled. `target` is a
-link into `~/.cache/mbx`, which agents may write too, so a build outside nono
-can restore what an agent compiled.
+**Rust builds** go through [mbx](https://mr-boxington.jdx.dev), both the owner's and the agents'
+(`[wrappers.cargo]` in `~/.config/mise/config.linux.toml`). A build reuses what another worktree compiled.
+`target` links into `~/.cache/mbx`. Agents can write there too, and a build outside nono can restore what an agent
+compiled.
 
-- `mbx` removes the build of a deleted worktree, one unused for 7 days
-  (`~/.config/mbx/config.toml`), and the oldest above a share of the disk. It
-  does so after a build and every hour (`[daemons.mbx-gc]`).
-- A `target` from before mbx joins on the next build in its checkout. Until
-  then nothing collects it. `mbx adopt <checkout>` moves it without a build.
-- `mbx gc --dry-run` shows what would go and `mbx cache stats` what is there.
+- `mbx` removes the build of a deleted worktree and one unused for seven days (`~/.config/mbx/config.toml`).
+  When builds exceed a share of the disk, it removes the oldest. It does so after a build and every hour
+  (`[daemons.mbx-gc]`).
+- A `target` from before mbx joins on the next build in its checkout. Until then mbx doesn't collect it.
+  `mbx adopt <checkout>` moves it without a build.
+- `mbx gc --dry-run` shows what mbx would remove, and `mbx cache stats` shows the current contents.
 
 The owner chose mbx over a disk scanner that ran as root, because mbx also makes
-the builds faster. What else fills the disk is the work of
-[disk-guard](#a-disk-that-fills-up).
+the builds faster. [The disk guard](#a-disk-that-fills-up) handles everything else that fills the disk.
 
-The agent's `CARGO_HOME` is `~/.cargo/agent`. `cg-cmd` links its `registry`,
+Agents use `~/.cargo/agent` as `CARGO_HOME`. `cg-cmd` links its `registry`,
 `git` and both package locks to the owner's. Cargo keeps separate binaries and usage
-databases. A project can build, test and prepare a package inside nono.
+databases. A project can build, test, and prepare a package inside nono.
 Run a project's publishing step outside nono with the owner's Cargo
 credentials. The sandbox has no access to the owner's credentials files
 or registry tokens. Rust toolchains and uv-managed Python interpreters may
-download again because they live outside mise's shared installs.
+download again because mise's shared installs don't include them.
 
-Docker needs the subdirectory before the entrypoint runs. The Dockerfile
+Docker needs the subdirectory `~/.local/share/mise/installs` before the entrypoint runs. The Dockerfile
 creates it as `ubuntu` for an empty volume. If an interrupted setup left a
 nonempty home without it, run `mkdir -p ~/.local/share/mise/installs` as
 `ubuntu` in the old container first. Run `dotfiles-apply` and `dcupb` on the
@@ -322,18 +307,16 @@ Keep credentials out of that output.
 Limits of coder commands:
 
 - `sudo` fails.
-- `gcloud` fails: its folder holds tokens. So does `firebase` with the user's
-  `~/.config/configstore`: a test gives it a `HOME` or an `XDG_CONFIG_HOME` of its
-  own. A nested `claude -p` or `codex exec` finds neither its credentials nor its
-  keys. The workflows start none.
-- The T3 database and the workflow CLI are closed.
-- A command cannot read another session's process environment or the key that decrypts fnox values.
-- `terraform` and `tofu` reach Google Cloud only with `GOOGLE_OAUTH_ACCESS_TOKEN`
-  set for them, since `gcloud`, which prints that token, is closed.
-- In a worktree of `~/.dotfiles`, `git config`, `git gc`, deleting a branch and
-  saving the upstream of `push -u` are refused. `git commit` and `git rebase`
-  print `Unable to create … packed-refs.lock` and succeed: what git may not do is
-  drop a leftover ref that is not there.
-- `lsof -ti tcp:PORT` finds nothing. Use a PID file or `pkill -f`.
-- A program with a Landlock ruleset of its own cannot rename or link between
-  folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and allows it.
+- `gcloud` fails because its folder contains tokens.
+- `firebase` fails with the user's `~/.config/configstore`. Give a test its own `HOME` or `XDG_CONFIG_HOME`.
+- A nested `claude -p` or `codex exec` finds neither its credentials nor its keys. The workflows don't start either.
+- Commands can't open the T3 database or the workflow CLI.
+- A command can't read another session's process environment or the key that decrypts fnox values.
+- `terraform` and `tofu` need `GOOGLE_OAUTH_ACCESS_TOKEN` to reach Google Cloud. Set it for them, since
+  commands can't use `gcloud`, which prints that token.
+- In a worktree of `~/.dotfiles`, nono refuses `git config`, `git gc`, deleting a branch, and
+  saving the upstream of `push -u`. `git commit` and `git rebase`
+  print `Unable to create … packed-refs.lock` and succeed. Git fails there to drop a leftover ref that doesn't exist.
+- `lsof -ti tcp:PORT` finds nothing. Save the process ID to a file or use `pkill -f`.
+- A program with its own Landlock ruleset can't rename or link between
+  folders (`EXDEV`) unless it handles `LANDLOCK_ACCESS_FS_REFER` and grants it.

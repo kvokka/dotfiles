@@ -1,5 +1,5 @@
 {% set id = vars.t3_generator_id | b64_encode(url_safe=true, padded=false) -%}
 {% set field = vars.t3_generator_field | b64_encode(url_safe=true, padded=false) -%}
 {% set file = env.HOME ~ "/.t3/userdata/secrets/text-generator-" ~ id ~ "-" ~ field ~ ".bin" -%}
-{% set key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null 2>/dev/null || true") -%}
+{% set key = exec(command="fnox get MY_CLI_LLM_PROXY_API_KEY </dev/null || true") -%}
 {% if key %}{{ key }}{% elif file is file %}{{ read_file(path=file) }}{% endif -%}

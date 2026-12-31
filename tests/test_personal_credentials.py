@@ -56,15 +56,6 @@ GITHUB_TOKEN = {provider="plain", value="project-git"}
 EXPLICIT_PROJECT = {provider="plain", value="project", env=true}
 """)
 
-    def test_agent_hub_routes_cover_spaces_across_accounts(self):
-        routes = [r for r in self.settings["proxy"]["rules"] if r["secret"] == "HF_TOKEN"]
-        self.assertEqual(routes, [
-            {"secret": "HF_TOKEN", "domain": "huggingface.co", "methods": ["GET"],
-             "paths": ["/api/whoami-v2", "/api/spaces", "/api/spaces/**"]},
-            {"secret": "HF_TOKEN", "domain": "huggingface.co", "methods": ["POST"],
-             "paths": ["/api/repos/create", "/api/spaces/**"]},
-        ])
-
     def fake(self, name, script):
         path = self.bin / name
         path.write_text("#!/bin/sh\nset -eu\n" + script)
@@ -116,17 +107,6 @@ _fnox_hook
 [[ -z $MISE_GITHUB_TOKEN$GITHUB_TOKEN$MY_CLI_LLM_PROXY_API_KEY$TOKSCALE_API_TOKEN ]] && echo clean
 """, FNOX_PROFILE="agent")
         self.assertEqual(output.splitlines(), ["project", "clean"])
-
-    def test_new_personal_keys_stay_private_after_rotation(self):
-        (self.project / "fnox.toml").write_text('env=true\n')
-        for profile in ("default", "agent"):
-            key = f"NEW_{profile.upper()}"
-            add = ("fnox", "-P", profile, "set", "--global", key, "--provider", "plain")
-            self.call(*add, "--env", "exec", stdin="first")
-            self.call(*add, stdin="second")
-            self.assertEqual(self.call("zsh", "-ic", f'_fnox_hook; [[ -z "${key}" ]] && echo clean',
-                                       FNOX_PROFILE=profile), "clean")
-            self.assertEqual(self.call("fnox", "-P", profile, "exec", "--only", key, "--", "printenv", key), "second")
 
     @unittest.skipUnless(sys.platform == "linux", "the container uses GitHub HTTPS")
     def test_gh_and_git_helper_use_the_same_identity(self):

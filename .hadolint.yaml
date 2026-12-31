@@ -1,0 +1,3 @@
+# Ubuntu's archive keeps only the newest build of a package, so a pinned version breaks the image at the next update. The
+# tag of the base image chooses the release.
+ignored: [DL3008]

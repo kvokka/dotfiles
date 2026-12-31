@@ -1,0 +1,16 @@
+#!/usr/bin/env zsh
+# The task bootstrap:atuin. zsh, since it reads ~/.zshenv, which names the key fnox decrypts with. The bootstrap of a new
+# container starts from `sh`, where neither that name nor the Atuin credentials are set.
+set -e
+
+[ -s "$FNOX_AGE_KEY_FILE" ] || { echo "skip: no key of fnox at '$FNOX_AGE_KEY_FILE'"; exit 0; }
+# atuin takes ATUIN_PASSWORD and ATUIN_ENCRYPTION_KEY from the environment
+atuin status >/dev/null 2>&1 || fnox -c "$HOME/.config/fnox/config.toml" exec --only ATUIN_PASSWORD,ATUIN_ENCRYPTION_KEY -- atuin login -u "${ATUIN_USERNAME:-kvokka}"
+
+# the plugin itself comes from the dotfiles (~/.config/oh-my-zsh/plugins/atuin);
+# only the version-specific completions are generated here
+d="$HOME/.config/oh-my-zsh/plugins/atuin"
+mkdir -p "$d"
+atuin gen-completions --shell zsh --out-dir "$d"
+
+atuin sync

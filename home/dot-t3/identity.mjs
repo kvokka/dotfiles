@@ -1,10 +1,9 @@
-// The identity by which the clients and T3 Connect know the T3 of this container, kept outside its `home` volume:
+// Keeps the identity by which the clients and T3 Connect know the T3 of this container outside its `home` volume.
 //
-//   bun ~/.t3/identity.mjs save      put it into fnox, by hand after each `t3 connect`
-//   bun ~/.t3/identity.mjs restore   give it to a T3 that has none yet; the daemon `t3` does so before each start
+//   bun ~/.t3/identity.mjs save      Puts it into fnox. Run it by hand after each `t3 connect`.
+//   bun ~/.t3/identity.mjs restore   Gives it to a T3 that has none yet. The daemon `t3` runs it before each start.
 //
-// fnox holds one for each environment, under its name, which is the hostname. README.md, "Environments and new
-// volumes", says what an identity holds and why.
+// fnox holds one identity for each environment, under the hostname. See "Environments and new volumes" in README.md.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
@@ -41,12 +40,12 @@ function save() {
   const missing = [ID, ...LINK.map(file)].filter((path) => !existsSync(path));
   if (missing.length) throw new Error(`run \`t3 connect\`, then save again: T3 has no ${missing.join(", ")}`);
   const config = join(homedir(), ".dotfiles/home/dot-config/fnox/config.toml");
-  rmSync(file(RELINKS), { force: true });
   const identity = {
     environmentId: readFileSync(ID, "utf8").trim(),
     link: Object.fromEntries(LINK.map((name) => [name, readFileSync(file(name), "utf8")])),
   };
   run("fnox", ["set", SECRET, "--config", config, ...PROFILE, "--provider", "age_agent", "--env", "false"], JSON.stringify(identity));
+  rmSync(file(RELINKS), { force: true });
   console.log(`identity: ${NAME} is saved, encrypted, as ${SECRET} in ${config}. Commit that file.`);
 }
 

@@ -3,7 +3,7 @@ min_version = "2026.12.20"
 
 [tools]
 
-"npm:agent-browser" = { version = "latest", allow_builds = [
+"npm:agent-browser" = { version = "0.45", allow_builds = [
   "agent-browser",
 ], postinstall = "agent-browser install" } # its build links the native binary, which then fetches the Chrome it drives
 btop = '1.4' # upstream releases linux binaries only, macOS pours the bottle
@@ -12,11 +12,11 @@ codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-nono = "0.84" # the sandbox of an agent's command (~/.dotfiles/macos/dot-config/docker-compose/local-dev/README.md)
+nono = "0.84" # the sandbox of an agent's command (macos/dot-config/docker-compose/local-dev/README.md)
 agy = "1" # aqua:google-antigravity/antigravity-cli
 ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 
-"npm:tokscale" = "latest"
+"npm:tokscale" = "4.28"
 "npm:mcp-proxy" = "6.11.9"
 
 rust = "1"
@@ -116,6 +116,9 @@ dot_prefix = true
 "~/.config/docker-compose/local-dev/agent-env" = { mode = "template" }
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }
+# One source for Claude and Codex. An entry takes its source out of the group, so both targets need one.
+"~/.claude/skills/grilling" = { source = "dot-claude/skills/grilling", mode = "copy" }
+"~/.agents/skills/grilling" = { source = "dot-claude/skills/grilling", mode = "copy" }
 "~/.codex/config.toml/shared" = { source = "../merge/codex.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
 "~/.codex/trusted-marketplaces.toml" = { mode = "copy", permissions = "0600" }
 "~/.config/ru/config" = { mode = "template" }

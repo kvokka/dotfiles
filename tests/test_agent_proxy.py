@@ -150,7 +150,7 @@ source ~/.config/zshrc.d/800-secrets.zsh
         personal = self.call("zsh", "-ic", '_fnox_hook; [[ -z $OTHER && -z $UNBOUND ]] && echo clean')
         self.assertEqual(personal.stdout.splitlines(), ["history-enabled", "clean"])
         terminal = self.launch(self.local / "agent-env", "server", "zsh", "-ic",
-                               'cat "$AICOMMIT_CONFIG_PATH" ~/.config/oh-my-posh/config.yaml >/dev/null || exit 1; '
+                               'cat "$AICOMMIT_CONFIG_PATH" ~/.config/oh-my-posh/config.toml >/dev/null || exit 1; '
                                'echo "$OTHER:$FNOX_AGE_KEY_FILE"; cat ~/.secrets/ssh/kvokka-agent 2>/dev/null && exit 1; '
                                'export UNBOUND=project __MISE_ZSH_ACTIVATE_ENV=project OTHER=project; claude && codex')
         shell, claude, codex = terminal.splitlines()
@@ -426,6 +426,15 @@ class HubLinks(PublicLinks):
         self.assertEqual(self.fetch("/api/models/o/sample", mode="server"), "200")
         self.assertEqual(self.fetch("/api/spaces/o/demo", token="HF_TOKEN"), "200")
         self.assertEqual(self.server.requests, [("/api/models/o/sample", False), ("/api/spaces/o/demo", True)])
+
+    def test_spaces_of_every_account_take_the_token(self):
+        for path in ("/api/repos/create", "/api/spaces/o/demo", "/api/spaces/other/demo/secrets"):
+            self.assertEqual(self.fetch(path, "--data", "{}", token="HF_TOKEN"), "200")
+        self.assertEqual(self.server.requests, [("/api/repos/create", True), ("/api/spaces/o/demo", True),
+                                                ("/api/spaces/other/demo/secrets", True)])
+        for path in ("/api/repos/delete", "/api/models/o/sample", "/o/demo"):
+            self.assertEqual(self.fetch(path, "--data", "{}", token="HF_TOKEN"), "403")
+        self.assertEqual(len(self.server.requests), 3)
 
     def test_public_model_downloads(self):
         for model, revision, filename in [

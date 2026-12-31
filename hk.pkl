@@ -1,13 +1,13 @@
-/// The hooks of this repository alone. hk adds the global ones of home/dot-config/hk/config.pkl to them.
+/// The hooks of this repository alone. hk adds the global ones of home/dot-config/hk/config.pkl to them. mise.toml
+/// declares the programs of both, and tests/prepare.sh what mise.toml can't.
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
 local suites = new Mapping {
   // Workflow instructions and Codex hook trust.
   ["test_coder_profiles"] = List(
-    "merge/codex*", "merge/t3-settings.json.tera", "home/dot-t3/**", "home/dot-local/bin/codex-trusted",
-    "{linux,macos}/dot-config/zshrc.d/510-agents.zsh", "home/dot-config/mise/**", "linux/dot-claude/**",
-    "linux/dot-codex/**", "linux/dot-config/nono/**", "tests/dotfiles.py"
+    // It deploys everything.
+    "{home,linux,macos,merge}/**", "tests/dotfiles.py"
   )
   // The provenance of Codex plugins and the approvals of their hooks.
   ["test_codex_trusted"] = List("home/dot-local/bin/codex-trusted")
@@ -23,14 +23,15 @@ local suites = new Mapping {
     "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
     "linux/dot-config/nono/**", "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
     "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/agent-*", "home/dot-local/bin/codex-trusted",
-    "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py"
+    "home/dot-t3/claude-coder/settings.json", "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py"
   )
   // cg-cmd confines a command with nono (Linux).
   ["test_cg_cmd"] = List(
     "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
-    "linux/dot-config/mbx/config.toml", "home/dot-config/mise/config.linux.toml",
-    "home/dot-config/mise/hyperframes-browser"
+    "linux/dot-config/mbx/config.toml", "home/dot-config/mise/**", "tests/dotfiles.py"
   )
+  // The check of the encrypted secrets refuses what it should.
+  ["test_secrets"] = List("tests/check-secrets.py")
   // What disk-guard removes, whom it holds and which command it kills (Linux).
   ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")
   // The log of what nono refused.
@@ -40,7 +41,7 @@ local suites = new Mapping {
   // A T3 on a new volume gets the identity saved for its environment.
   ["test_t3_identity"] = List("home/dot-t3/identity.mjs")
   // The bootstrap of a new container logs in to atuin.
-  ["test_bootstrap_atuin"] = List("home/dot-config/mise/config.toml")
+  ["test_bootstrap_atuin"] = List("home/dot-config/mise/config.toml", "home/dot-config/mise/bootstrap-atuin")
   // Bun answers what calls node by name.
   ["test_node_shim"] = List(
     "home/dot-local/bin/node", "home/dot-local/bin/node-heap-stats.js", "home/dot-config/zed/npm"
@@ -48,23 +49,24 @@ local suites = new Mapping {
   // Which environment the dc commands act on and the prompt shows.
   ["test_local_dev"] = List(
     "macos/dot-config/zshrc.d/110-local-dev.zsh", "macos/dot-config/docker-compose/local-dev/docker-compose.yml",
-    "home/dot-config/oh-my-posh/config.yaml", "home/dot-config/zshrc.d/900-terminal-settings.zsh", "home/dot-zshenv.tera"
+    "home/dot-config/oh-my-posh/config.toml", "home/dot-config/zshrc.d/900-terminal-settings.zsh", "home/dot-zshenv.tera"
   )
   // dotfiles-apply asks about each file.
-  ["test_dotfiles_apply"] = List("home/dot-local/bin/dotfiles-apply")
+  ["test_dotfiles_apply"] = List("home/dot-local/bin/dotfiles-apply", "home/dot-config/mise/miserc.toml")
   // A new container bootstraps once.
   ["test_entrypoint"] = List("macos/dot-config/docker-compose/local-dev/entrypoint.sh")
-  // Renovate reads every file with tools and waits as long for a release as mise does.
-  ["test_renovate"] = List("renovate.json", "home/dot-config/mise/**")
+  // Renovate reads every file with tools, waits as long for a release as mise does and moves both pins of a tool at once.
+  ["test_renovate"] = List("renovate.json", "mise.toml", "home/dot-config/mise/**")
   // The Git hooks hold with real commits, and the parsers of the global set refuse what they should.
   ["test_git_hooks"] = List(
-    "home/dot-config/hk/**", "home/dot-config/git/hooks/**", "home/dot-config/mise/conf.d/hooks.toml",
+    "hk.pkl", "mise.*", "tasks.toml", "home/dot-config/hk/**", "home/dot-config/git/hooks/**", "home/dot-config/mise/conf.d/hooks.toml",
     "tests/dotfiles.py"
   )
 }
 
 steps {
   ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
+  ["check_symlinks"] = Builtins.check_symlinks
   // Comments and trailing commas are allowed: the applications here read JSONC.
   ["check_json"] {
     glob = "**/*.json"
@@ -72,12 +74,18 @@ steps {
   }
   ["check_toml"] {
     glob = "**/*.toml"
-    exclude = "home/dot-config/mise/miserc.toml" // a template
     check = "python3 -B home/dot-config/hk/check-syntax.py {{files}}"
   }
-  ["max_lines"] {
+  // It needs no decryption key.
+  ["secrets"] {
+    glob = "home/dot-config/fnox/*.toml"
+    check = "python3 -B tests/check-secrets.py {{files}}"
+  }
+  // The check-* commands come from kvokka/gh-workflows.
+  ["markers"] { check = "check-markers" }
+  ["file_lines"] {
     types = List("text")
-    check = "tests/max-lines.sh {{files}}"
+    check = "check-file-lines {{files}}"
   }
   ["rumdl_format"] = Builtins.rumdl_format
 

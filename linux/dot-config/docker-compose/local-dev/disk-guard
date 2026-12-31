@@ -210,13 +210,19 @@ def installing():
     return False
 
 
+def pruning(command, timeout=10 * MINUTE):
+    """What the command printed, or None after a failure, which is logged and stops no other command."""
+    try:
+        return subprocess.run(command, cwd=STATE, capture_output=True, text=True, timeout=timeout, check=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        log("error", "not-pruned", command=" ".join(command), error=error, output=getattr(error, "stderr", ""))
+
+
 def pruners():
     yield from PRUNE
     for tool, tasks in PRUNE_STORES.items():
-        if (SHARE / tool).is_dir():
+        if (SHARE / tool).is_dir() and (asked := pruning(("mise", "latest", "--installed", tool), MINUTE)):
             # Without a version mise would install the newest each time.
-            asked = subprocess.run(("mise", "latest", "--installed", tool), cwd=STATE, capture_output=True, text=True,
-                                   timeout=MINUTE)
             for task in tasks:
                 yield "mise", "exec", f"{tool}@{asked.stdout.strip() or 'latest'}", "--", tool, *task
 
@@ -226,11 +232,7 @@ def prune():
     clean_npm()
     for command in pruners():
         # uv waits for its other processes by itself, for 5 minutes.
-        try:
-            ended = subprocess.run(command, cwd=STATE, capture_output=True, text=True, timeout=10 * MINUTE, check=True)
-        except (OSError, subprocess.SubprocessError) as error:
-            log("error", "not-pruned", command=" ".join(command), error=error, output=getattr(error, "stderr", ""))
-        else:
+        if ended := pruning(command):
             log("info", "pruned", command=" ".join(command), output=(ended.stdout + ended.stderr).strip()[-500:])
 
 
@@ -241,7 +243,10 @@ def measure():
         folders.setdefault(session, []).append(folder)
     held = {}
     for session, tops in folders.items():
-        ended = subprocess.run(["du", "-0xak", "-d2", "--", *tops], capture_output=True, text=True, errors="replace")
+        ended = subprocess.run(["du", "-0xak", "-d2", "--", *tops], capture_output=True, text=True, errors="replace",
+                               timeout=10 * MINUTE)
+        if ended.returncode not in (0, 1):  # 1: a file went away meanwhile
+            raise RuntimeError(f"du ended with {ended.returncode} for session {session}: {ended.stderr[-300:]}")
         rows = (row.split("\t", 1) for row in ended.stdout.split("\0") if row)
         sizes = {Path(path): int(kb) * 1024 for kb, path in rows}
         inner = sorted(((size, path) for path, size in sizes.items() if path not in tops), reverse=True)

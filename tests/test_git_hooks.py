@@ -103,10 +103,11 @@ assert os.tcgetpgrp(0) == os.getpgrp(), "hook took the terminal"
     def test_suite_reports_keep_warnings_and_failures(self):
         tests = self.repo / "tests"
         tests.mkdir()
-        (self.repo / ".git/info/exclude").write_text("hk.pkl\ntests/max-lines.sh\ntests/runner.py\n")
-        shutil.copy(REPOSITORY / "hk.pkl", self.repo)
-        for name in ("max-lines.sh", "runner.py"):
-            shutil.copy(REPOSITORY / "tests" / name, tests)
+        (self.repo / ".git/info/exclude").write_text("hk.pkl\nmise.*\ntasks.toml\ntests/runner.py\n")
+        for name in ("hk.pkl", "mise.toml", "mise.lock", "tasks.toml"):
+            shutil.copy(REPOSITORY / name, self.repo)
+        self.env |= {"MISE_TRUSTED_CONFIG_PATHS": str(self.repo), "MISE_LOCKED": "1"}
+        shutil.copy(REPOSITORY / "tests/runner.py", tests)
         # Use a real project step with a small suite of our own.
         suite = tests / "test_renovate.py"
         suite.write_text("""import unittest

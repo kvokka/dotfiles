@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The service sa-frontend of docker-compose.yml, in ~/proj/work/sa-web/frontend.
+set -euo pipefail
+
+bun install
+exec bun run dev -- --port 5373
