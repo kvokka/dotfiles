@@ -1,0 +1,3 @@
+#!/bin/sh
+# Only the interactive launcher's PATH contains this directory.
+exec "$HOME/.local/bin/agent-request" --cli "$@"

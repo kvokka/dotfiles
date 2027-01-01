@@ -35,8 +35,7 @@ class Access(AgentProxy):
         for name in ("environment-id", "server-runtime.json", "secrets/server-signing-key.bin",
                      "statev2.sqlite", "statev2.sqlite-shm", "statev2.sqlite-wal"):
             (private.parents[1] / name).touch()
-        cli = self.home / ".local/bin/t3"
-        cli.write_text("""#!/bin/sh
+        cli = self.install_t3("""#!/bin/sh
 set -e
 test "$*" = "workflow store set probe true"
 cd "$HOME/.t3/userdata"
@@ -44,7 +43,7 @@ cat environment-id server-runtime.json secrets/server-signing-key.bin >/dev/null
 for db in statev2.sqlite statev2.sqlite-shm statev2.sqlite-wal; do echo x >> "$db"; done
 echo stored
 """)
-        cli.chmod(0o755)
+        (self.home / ".local/bin/t3").symlink_to(cli)
         killed = self.home / ".local/state/disk-guard/killed"
         killed.mkdir(parents=True)
         share = self.home / "proj/share"
