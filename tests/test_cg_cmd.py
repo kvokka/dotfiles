@@ -104,17 +104,14 @@ else:
         self.assertFalse(value in out + err)
         self.assertEqual(child.returncode, 0, err)
 
-    def test_interactive_folders_cannot_redirect_the_grant(self):
-        for path in (".t3/userdata/secrets/files", ".config/fnox/requests"):
-            with self.subTest(path):
-                folder = self.home / path
-                folder.parent.mkdir(parents=True, exist_ok=True)
-                folder.symlink_to(self.home / ".ssh")
-                result = run_isolated([SCRIPT, "--session", "true"], cwd=self.project,
-                                      env=self.env | {"NONO_PROFILE": ""}, timeout=5)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("symlink", result.stderr)
-                folder.unlink()
+    def test_card_folder_cannot_redirect_the_grant(self):
+        folder = self.home / ".t3/userdata/secrets/files"
+        folder.parent.mkdir(parents=True)
+        folder.symlink_to(self.home / ".ssh")
+        result = run_isolated([SCRIPT, "--session", "true"], cwd=self.project,
+                              env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlink", result.stderr)
 
     def test_host_exchange_is_limited_to_out(self):
         share = self.home / "proj/share"

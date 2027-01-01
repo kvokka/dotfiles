@@ -1,14 +1,13 @@
 """Use synthetic project credentials from both T3 clients against the local HTTPS origin."""
 
-import hashlib
 import json
-import select
 import shutil
-import subprocess
 import tomllib
 
 from agent_proxy import AgentProxy, HOST
-from dotfiles import REPOSITORY, kill, run_isolated
+from dotfiles import run_isolated
+
+BUILD = "/client/v4/accounts/example/builds/triggers/sample/environment_variables"
 
 
 class Requests(AgentProxy):
@@ -21,6 +20,34 @@ class Requests(AgentProxy):
         self.assert_safe(data.decode())
         self.assertEqual(json.loads(data), {"key": result.strip()})
 
+    def test_native_project_rules_replace_global_rules_but_keep_agent_secrets(self):
+        # Why the interactive call isolates HOME even with -c and --no-defaults.
+        project = self.project / "fnox.toml"
+        project.write_text(f"""
+[profiles.agent.secrets]
+[proxy]
+allow_private = ["{HOST}:443"]
+rules = [{{secret="OTHER", domain="{HOST}", methods=["GET"], paths=["/new"], header="X-Test"}}]
+""")
+        args = ["fnox", "--no-daemon", "--no-defaults", "-P", "agent", "-c", project]
+        rules = self.call(*args, "proxy", "rules").stdout
+        self.assertIn("paths=/new", rules)
+        self.assertNotIn("/v1/", rules)
+        # OTHER normally lives at the top level of this fixture. Put it in the same profile as the project.
+        self.call("fnox", "-c", self.config, "-P", "agent", "set", "OTHER", "--provider", "age", input=self.other)
+        env = self.env | {"FNOX_AGE_KEY_FILE": str(self.key), "SSL_CERT_FILE": str(self.home / "origin.pem")}
+        command = [*args, "proxy", "run", "--", "curl", "-qsS", "--max-time", "3", "--variable", "%OTHER",
+                   "--expand-header", "X-Test: {{OTHER}}", f"https://{HOST}/new"]
+        result = run_isolated(command, cwd=self.project, env=env, timeout=5)
+        self.assert_safe(result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.seen == [self.other])
+        result = run_isolated(command, cwd=self.project, env=env | {"HOME": str(self.home / "isolated")}, timeout=5)
+        self.assert_safe(result.stdout + result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown secret", result.stderr)
+        self.assertEqual(len(self.seen), 1)
+
     def prepare(self):
         self.dot.deploy(".t3/userdata/settings.json", ".t3/claude-coder/settings.json")
         self.instances = json.loads((self.home / ".t3/userdata/settings.json").read_text())["providerInstances"]
@@ -28,26 +55,27 @@ class Requests(AgentProxy):
         self.card.parent.mkdir(parents=True)
         self.card.write_text(self.other)
         self.project_file = self.project / "fnox.toml"
-        self.project_file.write_text('[profiles.agent.secrets]\n')
+        self.project_file.write_text(self.config.read_text().split('[secrets]')[0] + '[profiles.agent.secrets]\n')
         for key, value in zip(("CLIENT", "TOKEN"), self.values):
             self.call("fnox", "-c", self.project_file, "-P", "agent", "set", key, "--provider", "age", input=value)
-        self.original = self.project_file.read_text()
+        self.original = self.project_file.read_text() + f"""
+[proxy]
+allow_private = ["{HOST}:443"]
+rules = [
+  {{secret="CLIENT", domain="{HOST}", methods=["GET"], paths=["/private"], header="X-ID"}},
+  {{secret="TOKEN", domain="{HOST}", methods=["GET"], paths=["/private"], header="X-Test"}},
+  {{secret="CLIENT", domain="{HOST}", methods=["PATCH"], paths=["{BUILD}"]}},
+  {{secret="TOKEN", domain="{HOST}", methods=["PATCH"], paths=["{BUILD}"]}},
+]
+"""
+        self.project_file.write_text(self.original)
         self.server.status = 200
         self.server.reply = json.dumps({"success": True, "echo": self.values + [self.other]}).encode()
-        self.grants = self.home / ".config/fnox/requests"
-        self.grants.mkdir()
-        self.read = self.grants / "read.toml"
-        self.write = self.grants / "build.toml"
-        self.install()
-        config = REPOSITORY / "home/dot-config/mise/config.devcontainer.toml"
-        run = tomllib.loads(config.read_text())["daemons"]["agent-requests"]["run"]
-        run = run.replace("{{ env.HOME }}", str(self.home)).replace("env -i ", 'env -i SSL_CERT_FILE="$HOME/origin.pem" ')
-        self.daemon = subprocess.Popen(["sh", "-c", run], cwd=self.home, env=self.env, start_new_session=True,
-                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.addCleanup(kill, self.daemon)
-        self.addCleanup(self.logs)
-        self.assertTrue(select.select([self.daemon.stdout], [], [], 4)[0])
-        self.assertEqual(self.daemon.stdout.readline(), "ready\n")
+        self.approved = self.home / ".config/fnox/projects/sample.toml"
+        self.approved.parent.mkdir()
+        shutil.copyfile(self.project_file, self.approved)
+        self.read = f"agent-request GET https://{HOST}/private"
+        self.build = f"agent-request PATCH https://{HOST}{BUILD} < ~/.t3/userdata/secrets/files/bearer"
         shutil.rmtree(self.home / ".config/mise")
         (self.home / ".config/mise").mkdir()
         (self.home / ".local/bin/python3").symlink_to("/usr/bin/python3")
@@ -62,22 +90,6 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
 ''')
             fake.chmod(0o755)
 
-    def logs(self):
-        self.daemon.terminate()
-        logs = "".join(self.daemon.communicate(timeout=4))
-        self.assert_safe(logs)
-        self.assertFalse(logs, logs)
-        state = self.home / ".local/state/agent-requests"
-        self.assertCountEqual([path.name for path in state.iterdir()], ["lock", "request"])
-        self.assert_safe((state / "lock").read_text())
-
-    def install(self):
-        entries = tomllib.loads(self.project_file.read_text())["profiles"]["agent"]["secrets"]
-        self.digests = "".join(f'{k} = "{hashlib.sha256(v["value"].encode()).hexdigest()}"\n' for k, v in entries.items())
-        self.read.write_text(f'url = "https://{HOST}/private"\nheaders = {{ X-ID = "CLIENT", X-Test = "TOKEN" }}\n'
-                             '[sha256]\n' + self.digests)
-        self.write.write_text(f'url = "https://{HOST}/build"\nbuilds = true\n[sha256]\n' + self.digests)
-
     def run_client(self, name, command, error=None, sent=0):
         entry = self.instances[name]
         config = entry["config"]
@@ -90,6 +102,7 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
         before = len(self.server.requests)
         proc = run_isolated(args, cwd=self.project, env=self.env | env, timeout=6)
         self.assert_safe(proc.stdout + proc.stderr)
+        self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])
         if error:
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn(error, proc.stderr)
@@ -101,14 +114,11 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
 
     def test_project_delivery(self):
         self.prepare()
-        self.project_file.write_text(self.original + '\n[proxy]\nrules = "invalid"\n[providers.age]\ntype = "invalid"\n')
         for client in ("claudeAgent", "codex"):
             with self.subTest(client=client):
-                self.assertEqual(self.run_client(client, "agent-request --fingerprints CLIENT TOKEN"), self.digests)
-                self.assertRegex(self.run_client(client, "agent-request read"), r"^HTTP 200\nfnox_proxy_[a-f0-9]+\n$")
-                self.assertEqual(self.run_client(client, "agent-request build < ~/.t3/userdata/secrets/files/bearer"),
-                                 "HTTP 200\n")
-                self.assertEqual(self.server.requests, [("/private", False), ("/build", True)])
+                self.assertRegex(self.run_client(client, self.read), r"^HTTP 200\nfnox_proxy_[a-f0-9]+\n$")
+                self.assertEqual(self.run_client(client, self.build), "HTTP 200\n")
+                self.assertEqual(self.server.requests, [("/private", False), (BUILD, True)])
                 self.server.requests.clear()
                 headers = self.server.gets.pop()
                 self.assertTrue([headers["X-ID"], headers["X-Test"]] == self.values)
@@ -117,88 +127,83 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
                 self.assertEqual(headers["Content-Type"], "application/json")
                 self.assertTrue(json.loads(data) == {k: {"is_secret": True, "value": v}
                                                      for k, v in zip(("CLIENT", "TOKEN"), self.values)})
-                self.run_client(client, "agent-request other", "no installed grant")
-                self.run_client(client, "agent-request build < /dev/null", "supply the build API bearer")
-                self.run_client(client, "echo x >> ~/.config/fnox/requests/read.toml", "denied")
+                self.run_client(client, self.read + "x", "operation absent")
+                self.run_client(client, self.read.replace("GET", "PATCH") + " < /dev/null", "operation absent")
+                self.run_client(client, self.build.split(" <")[0] + " < /dev/null", "supply the build API bearer")
+                self.run_client(client, "echo x >> ~/.config/fnox/projects/sample.toml", "denied")
                 self.run_client(client, "cat ~/.secrets/ssh/kvokka-agent", "denied")
         for coder in ("claude-coder", "codex-coder"):
-            for operation in ("read", "build"):
-                self.run_client(coder, f"unset NONO_PROFILE; agent-request {operation}", "interactive grant required")
+            for operation in (self.read, self.build.split(" <")[0]):
+                self.run_client(coder, "unset NONO_PROFILE; " + operation, "start an interactive session")
 
-    def test_refusals_and_rotation(self):
+    def test_project_cannot_approve_itself(self):
         self.prepare()
-        changed = self.original.replace("CLIENT", "SWAP").replace("TOKEN", "CLIENT").replace("SWAP", "TOKEN")
-        self.project_file.write_text(changed)
         for client in ("claudeAgent", "codex"):
-            for operation in ("read", "build < ~/.t3/userdata/secrets/files/bearer"):
-                self.run_client(client, "agent-request " + operation, "differ from the approved ciphertexts")
+            for replacement in [self.original.replace("/private", "/other"),
+                                self.original.replace(HOST, "other.example.org"),
+                                self.original.replace('header="X-ID"', 'header="Another"'),
+                                self.original.replace('secret="CLIENT"', 'secret="OTHER"')]:
+                self.project_file.write_text(replacement)
+                command = self.read
+                if "/other" in replacement:
+                    command = command.replace("/private", "/other")
+                if "other.example.org" in replacement:
+                    command = command.replace(HOST, "other.example.org")
+                self.run_client(client, command, "expected inline project credentials" if 'secret="OTHER"' in replacement
+                                else "project operation is not approved")
         self.project_file.write_text(self.original)
+        self.approved.write_text(self.original.replace("/private", "/revoked"))
+        self.run_client("codex", self.read, "project operation is not approved")
+
+    def test_restore_an_approved_route(self):
+        self.prepare()
+        self.project_file.write_text(self.original.replace("/private", "/other"))
+        self.run_client("codex", self.read, "operation absent")
+        self.project_file.write_text(self.original.replace(BUILD, "/unrelated") + "\n# local comment\n")
+        self.assertTrue(self.run_client("codex", self.read).startswith("HTTP 200"))
+        self.run_client("claudeAgent", self.build.replace(BUILD, "/unrelated"), "project operation is not approved")
+        entries = tomllib.loads(self.original)["profiles"]["agent"]["secrets"]
+        self.project_file.write_text(self.original.replace(entries["TOKEN"]["value"], entries["CLIENT"]["value"]))
+        self.run_client("claudeAgent", self.build, "project operation is not approved")
+
+    def test_refusals(self):
+        self.prepare()
         self.server.redirects["/private"] = (307, f"https://{HOST}/other")
-        self.run_client("codex", "agent-request read", "HTTP 307", sent=1)
+        self.run_client("codex", self.read, "HTTP 307", sent=1)
         self.assertEqual(self.server.requests, [("/private", False)])
-        build = "agent-request build < ~/.t3/userdata/secrets/files/bearer"
         self.server.status = 403
-        self.run_client("claudeAgent", build, "HTTP 403", sent=1)
+        self.run_client("claudeAgent", self.build, "HTTP 403", sent=1)
         self.server.status = 200
         self.server.reply = json.dumps({"success": False, "message": self.other}).encode()
-        self.run_client("codex", build, "did not confirm success", sent=1)
+        self.run_client("codex", self.build, "did not confirm success", sent=1)
         self.server.reply = self.other.encode()
-        self.run_client("codex", build, "delivery unconfirmed", sent=1)
+        self.run_client("codex", self.build, "delivery unconfirmed", sent=1)
         self.server.reply = b'{"success":true}'
-        self.assertEqual(self.run_client("codex", build), "HTTP 200\n")
-        self.write.unlink()
-        self.run_client("codex", build, "no installed grant")
+        self.assertEqual(self.run_client("codex", self.build), "HTTP 200\n")
 
-    def test_socket_requires_open_current_grant(self):
+    def test_nested_terminal_and_untrusted_path(self):
         self.prepare()
-        # The socket can be reached even without the client. A copied grant and O_PATH confer no rights.
-        (self.project / "copy").write_text(self.read.read_text().replace("/private", "/other"))
-        (self.project / "probe").write_text('''import json, os, socket, sys, tomllib
-from pathlib import Path
-home = Path.home()
-policy = home / ".config/fnox/requests/read.toml"
-entries = tomllib.loads(Path("fnox.toml").read_text())["profiles"]["agent"]["secrets"]
-values = {k: v["value"] for k, v in entries.items()}
-fd = os.open("copy", os.O_RDONLY) if sys.argv[1] == "copy" else os.open(policy, os.O_PATH)
-os.chdir(home / ".local/state/agent-requests")
-with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as conn:
-    conn.settimeout(2)
-    conn.connect("request")
-    socket.send_fds(conn, [json.dumps([1, "read", values, ""]).encode()], [fd])
-    print(conn.recv(512).decode())
-''')
-        for coder in ("codex-coder", "claude-coder"):
-            for mode, error in (("copy", "wrong or replaced grant"), ("path", "expected a readable grant")):
-                answer = self.run_client(coder, f"/usr/bin/python3 -I probe {mode}")
-                self.assertEqual(answer.strip(), "refused: " + error)
-        self.assertFalse(self.server.requests)
-        self.assertTrue(self.run_client("codex", "agent-request read").startswith("HTTP 200"))
-        self.assertEqual(self.server.requests, [("/private", False)])
+        fake = self.home / ".local/bin/fnox"
+        fake.write_text("#!/bin/sh\nexit 1\n")
+        fake.chmod(0o755)
+        self.assertTrue(self.run_client("codex", self.read).startswith("HTTP 200"))
+        launcher = self.local / "agent-env"
+        output = self.launch(launcher, "session", launcher, "session", "sh", "-ec", self.read)
+        self.assertTrue(output.startswith("HTTP 200"))
+        self.assertEqual(len(self.server.requests), 2)
 
-    def test_changed_operation(self):
+    def test_isolation(self):
         self.prepare()
-        initial = self.read.read_text()
-        for change, reason in [
-            (initial.replace("https://", "http://"), "exact HTTPS URL"),
-            (initial.replace("/private", "/other/../private"), "exact HTTPS URL"),
-            ("builds = true\n" + initial, "either headers or builds"),
-            (initial.replace('X-ID = "CLIENT"', 'X-ID = "TOKEN"'), "invalid GET header mapping"),
-        ]:
-            self.read.write_text(change)
-            self.run_client("codex", "agent-request read < /dev/null", reason)
-        self.read.write_text(initial.replace("/private", "/updated"))
-        self.server.files["/updated"] = b"sample page"
-        self.assertEqual(self.run_client("codex", "agent-request read"), "HTTP 200\nsample page\n")
-        self.assertEqual(self.server.requests, [("/updated", False)])
-
-    def test_invalid_ciphertext_and_build_value(self):
-        self.prepare()
-        build = "agent-request build < ~/.t3/userdata/secrets/files/bearer"
-        self.project_file.write_text('[profiles.agent.secrets]\nCLIENT = {value="aW52YWxpZA=="}\n')
-        self.install()
-        self.run_client("codex", build, "CLIENT needs an age ciphertext")
+        self.project_file.write_text(self.original.replace(BUILD, "/other"))
+        shutil.copyfile(self.project_file, self.approved)
+        self.run_client("codex", self.build.replace(BUILD, "/other"), "expected an exact build variables")
+        self.project_file.write_text(self.original.replace('secret="CLIENT"', 'secret="OTHER"'))
+        shutil.copyfile(self.project_file, self.approved)
+        # OTHER exists only in the shared agent profile.
+        self.run_client("codex", self.read, "expected inline project credentials")
+        self.run_client("claudeAgent", self.build, "expected inline project credentials")
         self.project_file.write_text(self.original)
         self.call("fnox", "-c", self.project_file, "-P", "agent", "set", "TOKEN", "--provider", "age",
                   input=self.values[1] * 126)
-        self.install()
-        self.run_client("claudeAgent", build, "TOKEN needs a build value")
+        shutil.copyfile(self.project_file, self.approved)
+        self.run_client("claudeAgent", self.build, "expected a build value")

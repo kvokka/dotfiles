@@ -15,61 +15,62 @@ vendor binary started directly skips the proxy and the [sandbox](sandbox.md).
 
 ## Project credentials
 
-In an interactive Claude Code or Codex session, run these commands beside the project's `fnox.toml`.
-List the approved operations with `ls ~/.config/fnox/requests`. Use the file name without `.toml`.
+Run these commands beside the project's `fnox.toml` in an interactive Claude Code or Codex session.
+Use the exact HTTPS address in the project's `[proxy].rules`.
 
 ```sh
-agent-request read
-agent-request build < "$card"
+fnox -c ./fnox.toml -P agent proxy rules
+agent-request GET https://docs.example.org/private
 ```
 
-Here `read` sends a GET and prints the HTTP status and the page. fnox masks the values it inserted in headers.
-Trust the recipient. A site can return the values in another encoding.
-**The second command replaces the named build secrets.** Set `card` to the path of a
-[T3 file](sandbox.md#t3-secret-cards) with the API bearer. The command prints the status alone.
-It requires both a 2xx response and `success: true`. After a lost reply, check the build settings before you retry.
-Both commands exit with 0 on success and 1 on refusal or failure. Neither follows redirects.
+The GET prints the status and the UTF-8 page. fnox masks the header values it inserted. Trust the site.
+It can send them back in another encoding.
 
-**Decision (owner, 2027-01-01):** Interactive agents handle delivery within an approved operation themselves.
-**Why:** A missing placeholder used to leave the owner a script to run.
-**Reopen when:** fnox can send build secrets in JSON with the same restrictions.
+**The next command replaces the named build secrets.** Set `card` to the path of the
+[T3 file](sandbox.md#t3-secret-cards) with the API bearer and `url` to the approved build variables URL.
 
-### Approve an operation
+```sh
+agent-request PATCH "$url" < "$card"
+```
 
-Each grant binds the encrypted values to one exact HTTPS request. It covers every interactive session with those
-ciphertexts, including other worktrees. A project can't approve itself. A chat message alone creates no file.
+The PATCH sets `is_secret` for each variable and keeps its name. It prints the status alone and requires
+both a 2xx response and `success: true`. After a lost reply, check the build settings before you retry.
+Neither command follows redirects. They exit with 0 on success and 1 on failure.
 
-1. Check the keys in `[profiles.agent.secrets]` of the reviewed project revision. Only inline age ciphertexts work.
-   Get their fingerprints with `agent-request --fingerprints CLIENT TOKEN`. This needs no decryption key.
+**Decision (owner, 2027-01-01):** Use the project's fnox rules and secrets for interactive requests.
+**Why:** Agents can restore an approved route themselves without keeping a second list of paths and fingerprints.
+**Reopen when:** fnox can constrain project rules and send selected secrets in JSON itself.
 
-2. Outside the sandbox, install the grant in `~/.config/fnox/requests`. Keep private addresses and fingerprints out
-   of the dotfiles. Use a regular file, with the output of the previous command under `[sha256]`.
-   For example, in `read.toml`:
+### Approve a project
+
+1. Define the age provider and encrypted values in one `fnox.toml`, with the keys in `[profiles.agent.secrets]`.
+   Add a rule per key and operation, with one exact method and path. For example, in `[proxy]`:
 
    ```toml
-   url = "https://docs.example.org/private"
-   headers = { X-ID = "CLIENT", X-Test = "TOKEN" }
-   [sha256]
-   # Paste both lines here.
+   rules = [
+     { secret = "TOKEN", domain = "docs.example.org", methods = ["GET"], paths = ["/private"], header = "X-Test" },
+     { secret = "TOKEN", domain = "api.example.org", methods = ["PATCH"], paths = ["/client/v4/accounts/example/builds/triggers/sample/environment_variables"] },
+   ]
    ```
 
-   For `build.toml`, use the exact environment variables URL of the approved build trigger and replace the
-   `headers` line with `builds = true`. Each key keeps its name. The PATCH sets `is_secret` to true for every value.
+2. Review the entire file, including every provider. Outside the sandbox, save a regular copy of this revision
+   as `~/.config/fnox/projects/sample.toml`. Use a distinct name per project. Keep it private. Imports, symlinks
+   and hard links don't work. Never automate approval from a writable checkout.
 
-3. Run the GET in a new interactive session. Expect `HTTP 200` and the page. A coder gets
-   `interactive grant required`. Test both operations without contacting a service with
-   `mise exec -- python3 -B tests/test_agent_proxy.py Requests` in the dotfiles checkout.
+3. Start a new interactive session after the first approval. Try the GET. Expect `HTTP 200` and the page.
+   In the dotfiles checkout, `mise exec -- python3 -B tests/test_agent_proxy.py Requests` tests both methods and
+   both coder refusals against a local HTTPS site.
 
-Replace the file after rotation. Remove it to withdraw the grant. The next request reads the change.
-A request already in flight can finish. The command accepts a local message of at most 128 KiB and a UTF-8 page
-smaller than that. The service handles one request at a time with a 15 second deadline.
+Each request compares the matching rules and their secret entries with one approved copy. The same entries work in
+other worktrees. Comments and unrelated changes don't matter. Restore a missing rule in the project. A new destination,
+a new operation or a rotated value needs a new review. Replace the approved copy to update it, or remove it to revoke it.
+A request already in flight can finish.
 
 ### Apply the change
 
-After the [T3 runs finish](t3-server.md#update-or-restart), close the old clients. From a personal shell in the
-container, deploy the merged checkout with `dotfiles-apply`, then run `mise install fnox`.
-Check `fnox --version`, restart `agent-fnox` with `pitchfork restart agent-fnox`, run
-`pitchfork restart agent-requests`, then `pitchfork restart t3`. Start new sessions.
+After the [T3 runs finish](t3-server.md#update-or-restart), close the clients. From a personal shell in the container,
+deploy the merged checkout with `dotfiles-apply` and run `mise install fnox`. Check `fnox --version`, then run
+`pitchfork restart agent-fnox` and `pitchfork restart t3` in order. Start new sessions.
 The old proxy password and certificate no longer work.
 
 ## Add a credential
@@ -116,13 +117,16 @@ could return real values.
 `~/.local/state/agent-fnox`. Each client loads it at launch and drops all but a fixed list of its parent's variables. The
 file contains the proxy's password, so keep it and the proxy address out of logs.
 
-The [agent-requests daemon](../../linux/dot-local/bin/agent-request) checks a read descriptor for the current grant
-on each request. It passes only the matching encrypted values to fnox in a private home. Project providers, imports
-and proxy rules stay out. The GET uses `fnox proxy run` with the approved headers.
-[fnox 1.59](https://github.com/jdx/fnox/blob/v1.59.0/docs/guide/proxy.md) leaves request bodies unchanged.
-Its [push target](https://github.com/jdx/fnox/blob/v1.59.0/docs/targets/cloudflare-workers.md) writes Worker secrets.
-For build variables, the daemon takes `fnox env --json` through a pipe and sends the PATCH itself.
-No client receives the decryption key or the output of `fnox env`.
+[fnox 1.59 replaces the entire proxy table](https://github.com/jdx/fnox/blob/v1.59.0/docs/reference/configuration.md#merge-rules)
+but merges secrets by name. A project can redirect a global agent key even with `--no-defaults`.
+The shared proxy therefore reads only the installed configuration.
+
+When approved projects exist, the interactive launcher starts a [helper](../../linux/dot-local/bin/agent-request)
+outside Landlock for the lifetime of the session. Keep its private socket credentials in `AGENT_REQUEST` out of logs.
+It runs fnox on the approved configuration in an isolated home. GET uses `fnox proxy run`.
+The proxy leaves JSON untouched and [fnox push](https://github.com/jdx/fnox/blob/v1.59.0/docs/targets/cloudflare-workers.md)
+writes Worker secrets. For build variables the helper reads `fnox env --json --keys` through a pipe and sends the PATCH.
+It handles one request at a time with a 15 second deadline and a 128 KiB limit per message, including the project file.
 
 Atuin, tokscale, the T3 identity, and the signatures of workflows run outside the agents.
 

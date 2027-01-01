@@ -40,15 +40,14 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
     profile="agent-session"
   else
     profile="agent-interactive"
-    # A first card or request grant can arrive after Landlock starts. Never grant a symlink target.
-    for dir in ~/.t3 ~/.t3/userdata ~/.t3/userdata/secrets ~/.t3/userdata/secrets/files \
-      ~/.config ~/.config/fnox ~/.config/fnox/requests; do
+    # T3 creates this folder on the first request, too late for Landlock. Never grant a symlink target.
+    for dir in ~/.t3 ~/.t3/userdata ~/.t3/userdata/secrets ~/.t3/userdata/secrets/files; do
       if [[ -L $dir ]]; then
         echo "cg-cmd: $dir must not be a symlink" >&2
         exit 1
       fi
     done
-    (umask 077 && mkdir -p ~/.t3/userdata/secrets/files ~/.config/fnox/requests) || exit 1
+    (umask 077 && mkdir -p ~/.t3/userdata/secrets/files) || exit 1
   fi
   mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
     ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1

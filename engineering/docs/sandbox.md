@@ -14,7 +14,7 @@ including native tools, hooks, and subagents.
 | --- | --- | --- |
 | [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
 | [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
-| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, [secret cards](#t3-secret-cards), [project grants](agent-credentials.md#project-credentials) and the proxy settings to launch a client |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
 
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.

@@ -98,13 +98,6 @@ dir = "~"
 retry = true
 auto = ["start"]
 
-# The interactive profile alone can open the grants in ~/.config/fnox/requests.
-[daemons.agent-requests]
-run = "exec env -i HOME={{ env.HOME }} PATH=\"$PATH\" {{ env.HOME }}/.local/bin/agent-request --serve"
-dir = "~"
-retry = true
-auto = ["start"]
-
 # Only the installed fnox config supplies rules. Keep the MCP child in relay
 # mode even if mcp-proxy filters its environment. Without HTTPS_PROXY the relay fails closed.
 [daemons.agent-fnox]
