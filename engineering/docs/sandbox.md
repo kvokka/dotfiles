@@ -64,7 +64,10 @@ the log uses Claude's session ID or `pid-<number>`. A dash means the collector f
 
 For a failed file creation the log shows the folder. It groups repeats in the same sandbox by minute and omits
 [known probes](../../linux/dot-config/docker-compose/local-dev/nono-denials) by program, operation and path.
-For example, Bun lists the home folder at startup. A request by Bun to list `~/.ssh` still appears.
+
+**Decision (owner, 2027-01-02):** Omit attempts by Bun to list `~/.t3`, even when a script asks for that listing.
+**Why:** Bun probes the folder even for a script that only prints a line.
+The log still shows refusals when Bun lists `~/.t3/userdata` or `ls` lists `~/.t3`.
 
 The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
 record of nono itself needs `nono run`, under which a background process loses access once its command has ended.

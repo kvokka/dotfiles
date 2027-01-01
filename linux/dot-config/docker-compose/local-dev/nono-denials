@@ -82,7 +82,7 @@ def seen_here(device, names, table):
 def probe(program, action, path):
     """Only observed runtime probes. Keep other operations and other callers on the same paths."""
     if action == "list":
-        return ((program == "bun" and path in {"/", "/home", "~"})
+        return ((program == "bun" and path in {"/", "/home", "~", "~/.t3"})
                 or (program == "zsh" and path == "~/.t3")
                 or (program == "libuv-worker" and path == "~/.t3/userdata"))
     if program == "node-MainThread":
