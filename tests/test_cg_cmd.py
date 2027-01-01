@@ -71,6 +71,26 @@ class CgCmd(unittest.TestCase):
     def test_profile_is_valid(self):
         subprocess.run(["nono", "profile", "validate", "--strict", PROFILE], check=True, capture_output=True)
 
+    def test_interactive_t3_settings_are_read_only(self):
+        settings = self.home / ".t3/userdata/settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"defaultAutoPull": true}\n')
+        other = settings.with_name("private.json")
+        other.write_text("{}")
+        for command, allowed in (("cat ~/.t3/userdata/settings.json", True),
+                                 ("echo x >> ~/.t3/userdata/settings.json", False),
+                                 ("cat ~/.t3/userdata/private.json", False)):
+            with self.subTest(command):
+                result = run_isolated([SCRIPT, "--session", "sh", "-c", command], cwd=self.project,
+                                      env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+                if allowed:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, settings.read_text())
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Permission denied", result.stderr)
+        self.assertEqual(settings.read_text(), '{"defaultAutoPull": true}\n')
+
     def test_first_card_arrives_after_the_interactive_session_starts(self):
         folder = self.home / ".t3/userdata/secrets/files"
         child = subprocess.Popen(

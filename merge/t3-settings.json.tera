@@ -36,6 +36,9 @@
     ]
   },
   "idleCompaction": "off",
+  "threadGroupsEnabled": true,
+  "sidebarAutoSettleAfterDays": null,
+  "sidebarAutoSettleOnMerge": false,
   "defaultAutoPull": true,
   "workflowsEnabled": true,
   "defaultThreadEnvMode": "worktree",

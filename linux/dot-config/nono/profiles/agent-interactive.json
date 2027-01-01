@@ -9,6 +9,8 @@
     "read_file": [
       // A T3 terminal can launch another client with the same proxy.
       "$HOME/.local/state/agent-fnox/environment.json",
+      // Compare the owner's T3 preferences with the dotfiles. T3 stores the proxy keys separately.
+      "$HOME/.t3/userdata/settings.json",
       "$HOME/.t3/userdata/environment-id", "$HOME/.t3/userdata/server-runtime.json",
       "$HOME/.t3/userdata/secrets/server-signing-key.bin"
     ],
