@@ -1,0 +1,26 @@
+# Exceptions of the link check for addresses that have no page for a reader. `[:]` keeps Lychee from reading them as links.
+
+# Loopback and private addresses.
+exclude_all_private = true
+
+# Files whose addresses only programs call. Lychee skips them as a whole.
+exclude_path = [
+  "^tests/",
+  "settings_store[.]json[.]tera$",
+  "dot-docker/config[.]json$",
+  "docker-compose[.]yml$",
+]
+
+exclude = [
+  # A brace that code fills in.
+  "%7B",
+  # Services that programs call.
+  "^https[:]//[^/]+[.]code[.]run/",
+  "^https[:]//otlp-gateway-",
+  # A URL prefix that Git rewrites. GitHub refuses a bare request to it.
+  "^https[:]//gist[.]github[.]com/$",
+  # A private repository. It answers 404 without a sign-in.
+  "^https[:]//github[.]com/kvokka-agent/engineering-principles([.]git)?$",
+  # GitHub loads the comments of an issue after the page, so Lychee can't find the fragment.
+  "^https[:]//github[.]com/.*#issuecomment-",
+]
