@@ -19,8 +19,7 @@ from dotfiles import REPOSITORY
 class Access(AgentProxy):
     def test_provider_entry_points(self):
         # Real provider wrappers, a native tool and its shell, without a model or network login.
-        self.dot.deploy(".t3/userdata/settings.json", ".t3/claude-coder/settings.json")
-        settings = json.loads((self.home / ".t3/userdata/settings.json").read_text())
+        settings = json.loads(self.dot.deploy(".t3/userdata/settings.json", ".t3/claude-coder/settings.json"))
         # Replace the tools, including the project's mise environment, inside the fixture.
         shutil.rmtree(self.home / ".config/mise")
         (self.home / ".config/mise").mkdir()
