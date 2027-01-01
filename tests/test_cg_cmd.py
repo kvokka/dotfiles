@@ -404,7 +404,16 @@ else:
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("piped core dumps", result.stderr)
         self.assertEqual(result.stdout, "")
+        # T3 enters Landlock through zsh. It must prepare the mask before Claude starts.
+        self.profile.write_text(self.profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("nono")}",'))
+        for pattern, expected in (("core", "00000033"), ("|/bin/collector", "0")):
+            (local / "pattern").write_text(pattern + "\n")
+            result = run_isolated([script, "--session", "/usr/bin/zsh", "-fc", 'exec "$1" --session "$2"', "test", script, client],
+                                  cwd=self.project, env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+            self.assertEqual((result.returncode, result.stdout), (0, "started\n"), result.stderr)
+            self.assertEqual((local / "mask").read_text(), expected + "\n")
         # A direct launch can set the mask even with the same pipe configured.
+        (local / "mask").write_text("00000033\n")
         result = run_isolated([script, "--session", client], cwd=self.project, env=self.env, timeout=5)
         self.assertEqual((result.returncode, result.stdout), (0, "started\n"), result.stderr)
         self.assertEqual((local / "mask").read_text(), "0\n")

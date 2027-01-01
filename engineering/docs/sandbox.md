@@ -74,9 +74,11 @@ record of nono itself needs `nono run`, under which a background process loses a
 **Decision (owner, 2027-01-02):** Set `/proc/self/coredump_filter` to zero before Claude enters Landlock.
 **Why:** Its commands inherit the mask, while a file grant for the launcher covers only its own process.
 
-Inside a T3 terminal, Landlock can already block the write. Then `cg-cmd` sets the hard limit on core files to zero.
-If the kernel pipes dumps to a program, it ignores that limit. In that case, start Claude from a personal shell
-outside the sandbox. The log omits Claude and zsh writes to their own filter only when `cg-cmd` saw a zero mask.
+Inside a T3 terminal, Landlock can already block the write. Then `cg-cmd` sets Claude's hard limit on core files to zero.
+If the kernel pipes dumps to a program, it ignores that limit. On those hosts `cg-cmd` sets the mask before the T3
+terminal enters Landlock, so all programs in that terminal inherit it. Open a new terminal after deployment.
+If the mask still can't be set there, Claude stops. The log omits Claude and zsh writes to their own filter only
+when `cg-cmd` saw a zero mask.
 
 ## Refused to a coder command
 
