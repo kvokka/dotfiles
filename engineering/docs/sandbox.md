@@ -14,7 +14,7 @@ including native tools, hooks, and subagents.
 | --- | --- | --- |
 | [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
 | [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
-| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, read access to the [refusal log](#fix-a-refusal), [T3 settings](t3-server.md#settings), [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, read access to [daemon logs](#daemon-logs), the [refusal log](#fix-a-refusal), [T3 settings](t3-server.md#settings), [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
 
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.
@@ -56,7 +56,7 @@ diagnose refusals themselves. They can't write the log or read the archive. Code
 
 After `dotfiles-apply` replaces the collector, mise restarts it if it was running. Start a new chat for the new
 permissions and client registration. Rotation keeps the active file open to that chat. The previous log goes to
-`denials.log.1`. For errors of the collector, run `pitchfork logs nono-denials` outside the sandbox.
+`denials.log.1`. For errors of the collector, see [daemon logs](#daemon-logs).
 
 `cg-cmd` registers the client for native tools and each shell command under its own process ID. Interactive commands
 use the same profile as the client. Look for the T3 thread, or for a Codex command, its own thread. Without a thread
@@ -68,6 +68,18 @@ For example, Bun lists the home folder at startup. A request by Bun to list `~/.
 
 The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
 record of nono itself needs `nono run`, under which a background process loses access once its command has ended.
+
+## Daemon logs
+
+In an interactive Claude or Codex chat or a T3 terminal, run `pitchfork logs nono-denials -n 20` from a project under
+`$HOME`. Pitchfork finds short names through the mise configuration registered for that folder. Start a new session
+after deployment or if Pitchfork replaces its registry.
+
+The interactive profile grants read access to the registry and the logs of **all daemons**. Check the output for
+private data before sharing it. Coders have neither grant.
+
+Pitchfork looks for its supervisor in a separate state directory in these sessions. Use a personal shell outside the
+sandbox for `pitchfork list`, `pitchfork status` and daemon control. In a chat, `available` can mean the daemon is running.
 
 ## Claude core dumps
 

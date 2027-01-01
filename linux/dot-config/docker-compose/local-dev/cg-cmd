@@ -86,13 +86,15 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
       fi
     done
     (umask 077 && mkdir -p ~/.t3/userdata/secrets/files) || exit 1
-    # Landlock grants the current inode. Create it even when the daemon has not started.
-    for path in ~/.local ~/.local/state "$denials" "$denials/denials.log"; do
+    # A link at either grant could give an interactive session an unrelated file or directory.
+    for path in ~/.local ~/.local/state "$denials" "$denials/denials.log" \
+      ~/.local/state/pitchfork{,/logs} ~/.config ~/.config/pitchfork{,/registry.toml}; do
       if [[ -L $path ]]; then
         echo "cg-cmd: $path must not be a symlink" >&2
         exit 1
       fi
     done
+    # Landlock grants the current inode. Create it even when the daemon has not started.
     if [[ ! -e $denials/denials.log ]]; then
       (umask 077 && mkdir -p "$denials" && : >> "$denials/denials.log") || exit 1
     fi
