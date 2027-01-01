@@ -19,7 +19,7 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/nono-denials"
 LOG = STATE / "denials.log"
-COMMANDS = STATE / "sessions/commands"  # cg-cmd appends: pid, agent, session, folder
+COMMANDS = STATE / "sessions/commands"  # pid, agent, session, folder, optional verified core mask
 LIMIT = 5 << 20  # bytes of a file before it becomes <name>.1
 
 # landlock_log_denial is called for each refusal, with a dentry whose names are walked up to the root of its file
@@ -110,9 +110,9 @@ def session(pid):
         if file.exists():
             for line in reversed(file.read_text(errors="replace").splitlines()):
                 fields = line.split("\t")
-                if fields[0] == pid and len(fields) == 4:
-                    return fields[1:]
-    return "-", "-", "-"
+                if fields[0] == pid and len(fields) >= 4:
+                    return *fields[1:4], fields[4:] == ["core=0"]
+    return "-", "-", "-", False
 
 
 def reload_collector():
@@ -152,7 +152,10 @@ def main():
             path = seen_here(device, names, table)
             if probe(program, action, path):
                 continue
-            agent, thread, folder = session(pid)
+            agent, thread, folder, zero_core = session(pid)
+            if (zero_core and agent == "claude" and program in ("claude", "zsh")
+                    and action == "write" and path == f"/proc/{pid}/coredump_filter"):
+                continue
             if program == "zsh" and action == "list" and folder.startswith(os.path.expanduser(path) + "/"):
                 continue  # `pwd -P` looks for the name of its folder in the ones above, and finds it without
             rotate(LOG)

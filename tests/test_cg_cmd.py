@@ -1,6 +1,7 @@
 """Run cg-cmd with nono in a home of its own, without the cgroup tree and with a stand-in for it."""
 
 import os
+import resource
 import secrets
 import select
 import shutil
@@ -338,7 +339,7 @@ else:
                 self.run_in(script, ":", T3CODE_THREAD_ID="stale", CODEX_THREAD_ID="codex-thread")
                 self.run_in(script, ":", CLAUDE_PLUGIN_ROOT="/plugin")
                 claude, codex = (line.split("\t") for line in commands.read_text().splitlines())
-                self.assertEqual(claude, [pid, "claude", "thread", str(self.project)])
+                self.assertEqual(claude[:4], [pid, "claude", "thread", str(self.project)])
                 self.assertEqual(codex[1:3], ["codex", "codex-thread"])
 
     def test_clients_and_interactive_commands_register_before_the_first_denial(self):
@@ -346,13 +347,23 @@ else:
         script.parent.mkdir(parents=True)
         shutil.copy(self.scripts["no tree"], script)
         self.profile.write_text(self.profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("nono")}",'))
+        # The runner may already be inside Landlock. Opening for write does not change the mask.
+        mask = Path("/proc/self/coredump_filter")
+        initial = mask.read_text().strip()
+        hard = resource.getrlimit(resource.RLIMIT_CORE)[1]
+        try:
+            os.close(os.open(mask, os.O_WRONLY))
+            can_set = True
+        except PermissionError:
+            can_set = False
         commands = self.home / ".local/state/nono-denials/sessions/commands"
         for name, agent in (("claude", "claude"), ("codex-trusted", "codex")):
             client = self.home / ".local/bin" / name
             client.parent.mkdir(parents=True, exist_ok=True)
-            client.write_text('#!/bin/bash\necho $$\nexport ' + (
+            probe = 'echo $$ "$(< /proc/self/coredump_filter)" "$(ulimit -Hc)"'
+            client.write_text('#!/bin/bash\n' + probe + '\nexport ' + (
                 'CODEX_THREAD_ID=child' if agent == "codex" else 'CLAUDE_CODE_SESSION_ID=child'
-            ) + '\n"$1" \'echo $$\'\n')
+            ) + f'\n"$1" \'{probe}\'\n')
             client.chmod(0o755)
             for profile in ("", "agent-cmd"):
                 with self.subTest(agent=agent, profile=profile):
@@ -361,11 +372,42 @@ else:
                                           env=self.env | {"NONO_PROFILE": profile, "AGENT_CONTEXT": "session",
                                                           "T3CODE_THREAD_ID": "owner"})
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    outer, inner = result.stdout.splitlines()
+                    outer, inner = (line.split() for line in result.stdout.splitlines())
+                    expected = "00000000" if agent == "claude" and can_set else initial
+                    self.assertEqual(outer[1], expected)
+                    self.assertEqual(inner[1:], outer[1:])
+                    if agent == "claude" and expected != "00000000":
+                        self.assertEqual(outer[2], "0")
+                    if agent == "codex":
+                        self.assertEqual(outer[2], "unlimited" if hard == resource.RLIM_INFINITY else str(hard // 1024))
+                    marker = ["core=0"] if agent == "claude" and expected == "00000000" else []
                     self.assertEqual([line.split("\t") for line in commands.read_text().splitlines()], [
-                        [outer, agent, "owner", str(self.project)],
-                        [inner, agent, "child" if agent == "codex" else "owner", str(self.project)],
+                        [outer[0], agent, "owner", str(self.project), *marker],
+                        [inner[0], agent, "child" if agent == "codex" else "owner", str(self.project), *marker],
                     ])
+
+    def test_nested_claude_cannot_rely_on_a_file_limit_for_piped_dumps(self):
+        # A terminal can read this folder but cannot change the simulated kernel settings.
+        local = self.home / ".config/docker-compose/local-dev"
+        local.mkdir(parents=True)
+        script = local / "cg-cmd"
+        code = self.scripts["no tree"].read_text().replace("/proc/self/coredump_filter", str(local / "mask"))
+        script.write_text(code.replace("/proc/sys/kernel/core_pattern", str(local / "pattern")))
+        script.chmod(0o755)
+        (local / "mask").write_text("00000033\n")
+        (local / "pattern").write_text("|/bin/collector\n")
+        client = local / "claude"
+        client.write_text("#!/bin/sh\necho started\n")
+        client.chmod(0o755)
+        result = run_isolated([script, "--session", "sh", "-c", 'exec "$1" --session "$2"', "test", script, client],
+                              cwd=self.project, env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("piped core dumps", result.stderr)
+        self.assertEqual(result.stdout, "")
+        # A direct launch can set the mask even with the same pipe configured.
+        result = run_isolated([script, "--session", client], cwd=self.project, env=self.env, timeout=5)
+        self.assertEqual((result.returncode, result.stdout), (0, "started\n"), result.stderr)
+        self.assertEqual((local / "mask").read_text(), "0\n")
 
     def test_only_interactive_sessions_can_read_the_active_log(self):
         log = self.home / ".local/state/nono-denials/denials.log"
