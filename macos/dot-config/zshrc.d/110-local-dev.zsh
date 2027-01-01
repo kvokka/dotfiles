@@ -1,8 +1,7 @@
 DC_FILE_LOCAL_DEV="$HOME/.config/docker-compose/local-dev/docker-compose.yml"
 
 # dcenv <name> [port prefix]: the environment the dc commands of this shell act on,
-# or without a name MacDevContainer again (docker-compose/local-dev/README.md,
-# "Named environments"). A host exports DEV_ENV to start with another one.
+# or without a name MacDevContainer again (engineering/docs/container.md). A host exports DEV_ENV to start with another one.
 dcenv() {
     if (( $# )); then export DEV_ENV=$1 DEV_PORTS=${2:-}; else unset DEV_ENV DEV_PORTS; fi
 }

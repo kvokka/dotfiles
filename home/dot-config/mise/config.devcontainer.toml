@@ -5,7 +5,7 @@ login_shell = "/usr/bin/zsh"
 [bootstrap.hooks.post-user]
 run = '[ "$(getent passwd root | cut -d: -f7)" = /usr/bin/zsh ] || sudo usermod -s /usr/bin/zsh root'
 
-# The workflows of T3 (~/.t3/README.md, "The workflows"). `dotfiles-repos` leaves them out: the owner updates them.
+# The workflows of T3 (engineering/docs/t3-server.md). `dotfiles-repos` leaves them out: the owner updates them.
 [bootstrap.repos]
 "~/.t3/workflows" = { url = "https://github.com/kvokka/t3-workflows.git" }
 
@@ -84,16 +84,14 @@ dir = "~"
 retry = true
 auto = ["start"]
 
-# Logs what nono refused to the agents' commands
-# (macos/dot-config/docker-compose/local-dev/README.md, "Refusal log").
+# engineering/docs/sandbox.md
 [daemons.nono-denials]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/nono-denials"
 dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
-# Keeps the agents from filling the disk
-# (macos/dot-config/docker-compose/local-dev/README.md, "A disk that fills up").
+# engineering/docs/disk-guard.md
 [daemons.disk-guard]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"
 dir = "~"
@@ -115,17 +113,9 @@ dir = "~"
 retry = true
 auto = ["start"]
 
-# T3 Code server, for the desktop and web clients and for T3 Connect (remote
-# access through the T3 account; its link and token live in
-# ~/.t3/userdata/secrets). Not `t3 up` or `t3 service install`: they need a
-# systemd user manager. `t3` comes from mise, so the server runs the pinned
-# version, and `watch` restarts it once mise installs another one, which stops
-# running agent turns. pitchfork expands no `~` or variables in `watch`, hence
-# the rendered path. Never `t3 update`: it installs into ~/.t3/runtime, which
-# this daemon does not run. The fixed port is for `ready_port` and the compose
-# publish (the default takes the first free port from 3773); `--lan` binds
-# 0.0.0.0 and accepts private networks only, so the host and its LAN reach it
-# with a pairing code (`t3 pair`).
+# engineering/docs/t3-server.md of the dotfiles. `t3` comes from mise, so the server runs the pinned version, and `watch`
+# restarts it once mise installs another one. pitchfork expands no `~` or variables in `watch`, hence the rendered path.
+# `ready_port` and the compose publish need the fixed port. `--lan` binds 0.0.0.0 and accepts private networks alone.
 [daemons.t3]
 depends = ["agent-fnox"]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/t3-server"

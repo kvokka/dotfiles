@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Log what nono refused to the commands of the agents, one line per refusal (README.md next to this, "What was
-refused"). The daemon `nono-denials` of mise/config.devcontainer.toml runs it.
+"""Log what nono refused to the commands of the agents, one line per refusal (engineering/docs/sandbox.md
+of the dotfiles). The daemon `nono-denials` of mise/config.devcontainer.toml runs it.
 
 The kernel alone knows of a refusal: `nono wrap` is gone by then, and the program sees a plain error. bpftrace
 reports each one from there. The kernel names the process that entered the sandbox, and cg-cmd has written down

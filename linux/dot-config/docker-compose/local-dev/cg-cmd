@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 
-# A command of an agent runs in a cgroup of its own, so a process tree that
-# runs away (a tool that keeps starting itself, a leak) is killed alone and the
-# agent reads why, while its session, T3 and the other agents go on.
-# entrypoint.sh builds the tree and sets the memory all commands share.
+# Runs a command of an agent in a cgroup and, with NONO_PROFILE, a sandbox of its own
+# (engineering/docs/command-limits.md and sandbox.md of the dotfiles). entrypoint.sh builds the tree.
 #
-# The agents T3 starts come here (its daemon in mise/config.devcontainer.toml).
-# Claude Code hands this script every Bash command and every hook as one
-# string: it is its CLAUDE_CODE_SHELL_PREFIX. Codex has no such setting, so
-# ~/.t3/zsh/.zshenv sends the shell of its tool call here. Without a command,
-# the terminal that calls this is limited as a whole (zshrc.d/950-cg-cmd.zsh).
+#   cg-cmd <command>          the command as one string, as Claude Code and ~/.t3/zsh/.zshenv pass it
+#   cg-cmd --session <argv>   a client in the sandbox of its session
+#   cg-cmd                    limits the terminal that calls it
 
 # Both layers need these grants on the first command. Landlock skips missing paths.
 prepare() {
@@ -96,11 +92,8 @@ case ${shell##*/} in
   *) shell=$SHELL ;;
 esac
 
-# Where the agent's provider instance sets NONO_PROFILE, its commands run under
-# nono, which opens only the paths of that profile to them (README.md next to
-# this, "Command permissions"). nono reads the variable itself. Without its
-# binary or the profile the command fails; it never runs bare. Claude marks the
-# hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
+# nono reads NONO_PROFILE itself. Without its binary or the profile the command
+# fails; it never runs bare. Claude marks the hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
 # places closed to a command, so they keep the session sandbox.
 run=("$shell" -c "$1")
 # Codex skips shell snapshots. Resolve the project environment inside the sandbox.

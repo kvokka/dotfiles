@@ -29,8 +29,10 @@ the shells and agent sessions from before the change first, or the whole contain
 ## Changes to a client's configuration
 
 An apply rewrites `~/.claude/settings.json` as a whole and drops what someone added there. It merges
-`~/.codex/config.toml`, so an entry of `codex mcp add` stays. The owner chose the merge because Codex saves the trust in
-its hooks in that file. Reopen the choice when servers nobody wanted appear there.
+`~/.codex/config.toml`, so an entry of `codex mcp add` stays.
+
+**Decision (owner):** merge the file of Codex. **Why:** in that file, Codex records the trust in its hooks. **Reopen when:** servers
+nobody wanted appear in it.
 
 Both configurations of Codex, `merge/codex.toml.tera` and `merge/codex-coder.toml.tera`, set their own keys and keep the
 rest, such as `[projects]` and `[hooks.state]`. They also pin the trust in the hooks they declare. Change a hook and its

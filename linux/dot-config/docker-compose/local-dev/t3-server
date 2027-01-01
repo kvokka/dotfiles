@@ -1,11 +1,7 @@
 #!/bin/sh
-# The daemon `t3` of home/dot-config/mise/config.devcontainer.toml, which says why the server runs so.
+# The daemon `t3` of home/dot-config/mise/config.devcontainer.toml (engineering/docs/t3-server.md).
 
-# Where the container has the cgroup tree of entrypoint.sh, the server puts itself into `main`: the supervisor that
-# starts it may itself have been started by a command of an agent or in a terminal, inside the limits of that one's
-# cgroup. With the tree or without it, the agents it starts run their commands through cg-cmd: Claude Code by its
-# CLAUDE_CODE_SHELL_PREFIX, Codex by the ZDOTDIR of ~/.t3/zsh. SESSION_HOLD_DIR is where disk-guard leaves word for a
-# session, and the plugin session-hold reads it.
+# A command of an agent or a terminal may have started the supervisor, and the server would inherit its limits.
 if [ -w /sys/fs/cgroup/cmd ]; then
   echo $$ > /sys/fs/cgroup/main/cgroup.procs
 fi
