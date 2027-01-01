@@ -1,4 +1,4 @@
-"""Deploy T3's proxy settings and secrets with mise and fnox in an isolated home."""
+"""Deploy T3's settings and secrets with mise and fnox in an isolated home."""
 
 import base64
 import json
@@ -35,6 +35,18 @@ class T3Settings(unittest.TestCase):
         self.assertNotIn("sample-api", text)
         self.assertNotIn("sample-management", text)
         return json.loads(text)
+
+    def test_thread_groups_and_manual_sidebar_cleanup(self):
+        self.data.mkdir(parents=True)
+        (self.data / "settings.json").write_text(json.dumps({
+            "threadGroupsEnabled": False, "sidebarAutoSettleAfterDays": 7,
+            "sidebarAutoSettleOnMerge": True, "githubStarPromptDismissed": True,
+        }))
+        settings = self.apply()
+        self.assertIs(settings["threadGroupsEnabled"], True)
+        self.assertIsNone(settings["sidebarAutoSettleAfterDays"])
+        self.assertIs(settings["sidebarAutoSettleOnMerge"], False)
+        self.assertIs(settings["githubStarPromptDismissed"], True)
 
     def test_default_key_files_match_the_ids_in_settings(self):
         settings = self.apply()

@@ -14,14 +14,10 @@ including native tools, hooks, and subagents.
 | --- | --- | --- |
 | [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
 | [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
-| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, read access to [T3 settings](t3-server.md#settings), [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
 
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.
-
-**Decision (owner, 2027-01-01):** Interactive sessions can read `~/.t3/userdata/settings.json` to compare it with the
-[settings in the dotfiles](t3-server.md#settings). **Why:** T3 stores the proxy keys in separate files.
-**Reopen when:** T3 stores a secret in the settings file.
 
 ## T3 secret cards
 
