@@ -7,9 +7,12 @@ reports each one from there. The kernel names the process that entered the sandb
 which session that was.
 """
 
+import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -32,8 +35,9 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
   if ($kind == 10) { $d = $r->audit.u.dentry; }
   if ($kind == 11) { $d = $r->audit.u.op->path.dentry; }
   if ($kind == 12) { $d = $r->audit.u.file->f_path.dentry; }
-  if ((uint64)$d != 0 && !has_key(@seen, ($h->id, (uint64)$d, $r->access))) {
-    @seen[$h->id, (uint64)$d, $r->access] = 1;
+  // A runtime probe must not hide another program's refusal on the same path.
+  if ((uint64)$d != 0 && !has_key(@seen, ($h->id, (uint64)$d, $r->access, comm))) {
+    @seen[$h->id, (uint64)$d, $r->access, comm] = 1;
     $pid = $h->details->pid;
     $n = nsecs;
     $dev = $d->d_sb->s_dev;
@@ -72,12 +76,32 @@ def seen_here(device, names, table):
     for dev, root, here in table:
         if dev == device and (path + "/").startswith(root.rstrip("/") + "/"):
             return shown(os.path.normpath(here + "/" + path[len(root.rstrip("/")):]))
-    return path
+    return shown(path)
+
+
+def probe(program, action, path):
+    """Only observed runtime probes. Keep other operations and other callers on the same paths."""
+    if action == "list":
+        return ((program == "bun" and path in {"/", "/home", "~"})
+                or (program == "zsh" and path == "~/.t3")
+                or (program == "libuv-worker" and path == "~/.t3/userdata"))
+    if program == "node-MainThread":
+        return ((action == "create in" and re.fullmatch(r"/proc/[0-9]+", path))
+                or (action == "write" and re.fullmatch(r"/proc/[0-9]+/comm", path)))
+    return program == "ng" and action == "read" and path.startswith("/sys/fs/cgroup/") and path.endswith("/cpu.max")
 
 
 def rotate(file):
     if file.exists() and file.stat().st_size > LIMIT:
-        file.replace(f"{file}.1")
+        if file == LOG:
+            # The only writer is this daemon. Keep the inode that Landlock granted the reader.
+            archive = LOG.with_suffix(".log.new")
+            shutil.copyfile(LOG, archive)
+            archive.replace(f"{LOG}.1")
+            with LOG.open("r+b") as log:
+                log.truncate(0)
+        else:
+            file.replace(f"{file}.1")
 
 
 def session(pid):
@@ -91,9 +115,20 @@ def session(pid):
     return "-", "-", "-"
 
 
+def reload_collector():
+    """The new collector and cg-cmd must agree where sessions register, also on the first upgrade."""
+    if not STATE.exists():
+        return
+    running = subprocess.run(["pitchfork", "list", "--project", "--status", "running", "--json"],
+                             cwd=HOME, timeout=60, check=True, stdout=subprocess.PIPE)
+    for daemon in json.loads(running.stdout):
+        if daemon["name"] == "nono-denials":
+            subprocess.run(["pitchfork", "restart", "--quiet", daemon["id"]], cwd=HOME, timeout=60, check=True)
+
+
 def main():
     COMMANDS.parent.mkdir(parents=True, exist_ok=True)
-    COMMANDS.touch()  # cg-cmd writes only where this is
+    COMMANDS.touch()
     table = mounts()
     observer = subprocess.Popen(
         ["sudo", "bpftrace", "-B", "line", "-e", PROGRAM],
@@ -103,20 +138,24 @@ def main():
     for line in observer.stdout:
         kind, _, rest = line.rstrip("\n").partition(" ")
         key, _, rest = rest.partition(" ")
-        if kind == "D":
+        if kind == "-":
+            # Commands register even during minutes when all refusals are noise.
+            rotate(COMMANDS)
+            COMMANDS.touch()
+        elif kind == "D":
             pending[key] = (rest.split(" ", 3), [])
         elif kind == "N" and key in pending:
             pending[key][1].append(rest)
         elif kind == "E" and key in pending:
             (pid, access, device, program), names = pending.pop(key)
             action = "+".join(name for bits, name in ACTIONS if int(access, 16) & bits)
-            agent, thread, folder = session(pid)
             path = seen_here(device, names, table)
+            if probe(program, action, path):
+                continue
+            agent, thread, folder = session(pid)
             if program == "zsh" and action == "list" and folder.startswith(os.path.expanduser(path) + "/"):
                 continue  # `pwd -P` looks for the name of its folder in the ones above, and finds it without
             rotate(LOG)
-            rotate(COMMANDS)
-            COMMANDS.touch()
             with LOG.open("a") as log:
                 log.write("  ".join((
                     time.strftime("%F %T"), agent.ljust(6), program.ljust(15), action.ljust(9),
@@ -126,4 +165,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--reload"]:
+        reload_collector()
+    elif sys.argv[1:]:
+        sys.exit("usage: nono-denials [--reload]")
+    else:
+        main()

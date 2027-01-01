@@ -93,6 +93,7 @@ auto = ["start"]
 
 # engineering/docs/disk-guard.md
 [history.reload]
+"~/.config/docker-compose/local-dev/nono-denials" = '"$HOME/.config/docker-compose/local-dev/nono-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
 
 [daemons.disk-guard]

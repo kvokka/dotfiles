@@ -5,6 +5,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -26,24 +27,81 @@ E 3
 
 
 class NonoDenials(unittest.TestCase):
+    def replay(self, home, report):
+        sudo = home / "sudo"
+        sudo.write_text(f"#!/bin/sh\ncat <<'END'\n{report}END\n")
+        sudo.chmod(0o755)
+        ended = subprocess.run([sys.executable, SCRIPT], timeout=5, capture_output=True,
+                               env={"HOME": str(home), "PATH": f"{home}:{os.environ['PATH']}"})
+        # The daemon exits nonzero so pitchfork restarts it when the observer ends.
+        self.assertEqual((ended.returncode, ended.stderr), (1, b""))
+        return (home / ".local/state/nono-denials/denials.log").read_text().splitlines()
+
+    def test_runtime_probes_leave_other_refusals_and_keep_the_active_inode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            state = home / ".local/state/nono-denials"
+            state.mkdir(parents=True)
+            log = state / "denials.log"
+            previous = b"x" * ((5 << 20) + 1)
+            log.write_bytes(previous)
+            inode = log.stat().st_ino
+            events = [
+                ("bun", 8, "/"), ("bun", 8, "/home"), ("bun", 8, home),
+                ("zsh", 8, home / ".t3"), ("libuv-worker", 8, home / ".t3/userdata"),
+                ("node-MainThread", 256, "/proc/123"), ("node-MainThread", 2, "/proc/123/comm"),
+                ("ng", 4, "/sys/fs/cgroup/container/sample/cpu.max"),
+                ("bun", 8, home / ".ssh"), ("ls", 8, home), ("zsh", 4, home / ".t3"),
+                ("node-MainThread", 2, "/proc/123/other"), ("python", 2, "/proc/123/comm"),
+                ("ng", 4, "/sys/fs/cgroup/container/sample/memory.max"),
+            ]
+            report = ""
+            for i, (program, access, path) in enumerate(events):
+                report += f"D {i} 99 {access:x} 999:1 {program}\n"
+                report += "".join(f"N {i} {name}\n" for name in reversed(Path(path).parts[1:]))
+                report += f"E {i}\n"
+            paths = [line.partition("  (in ")[0].split()[-1] for line in self.replay(home, report)]
+            self.assertEqual(paths, ["~/.ssh", "~", "~/.t3", "/proc/123/other", "/proc/123/comm",
+                                     "/sys/fs/cgroup/container/sample/memory.max"])
+            self.assertEqual(log.stat().st_ino, inode)
+            self.assertEqual((state / "denials.log.1").read_bytes(), previous)
+
+    def test_deploy_restarts_only_the_running_collector(self):
+        config = SCRIPT.parents[4] / "home/dot-config/mise/config.devcontainer.toml"
+        target = "~/.config/docker-compose/local-dev/nono-denials"
+        reload = tomllib.loads(config.read_text())["history"]["reload"][target]
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            deployed = home / target[2:]
+            deployed.parent.mkdir(parents=True)
+            deployed.write_bytes(SCRIPT.read_bytes())
+            deployed.chmod(0o755)
+            (home / ".local/state/nono-denials").mkdir(parents=True)
+            pitchfork = home / "pitchfork"
+            pitchfork.write_text("""#!/bin/sh
+case "$*" in
+  'list --project --status running --json') echo "$RUNNING";;
+  'restart --quiet test/nono-denials') echo restarted;;
+  *) exit 2;;
+esac
+""")
+            pitchfork.chmod(0o755)
+            for running, expected in [('[]', ''), ('[{"id":"test/nono-denials","name":"nono-denials"}]', 'restarted')]:
+                result = subprocess.run(["sh", "-c", reload], timeout=5, capture_output=True, text=True,
+                                        env={"HOME": tmp, "PATH": f"{home}:{os.environ['PATH']}", "RUNNING": running})
+                self.assertEqual((result.returncode, result.stdout.strip()), (0, expected), result.stderr)
+
     def test_log(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
-            sudo = home / "bin/sudo"
-            sudo.parent.mkdir()
             above = "".join(f"N 4 {name}\n" for name in reversed(home.parts[1:]))  # `pwd -P` in ~/proj
             report = f"{REPORT}D 4 41 8 999:1 zsh\n{above}E 4\n"
-            sudo.write_text(f"#!/bin/sh\ncat <<'END'\n{report}END\n")
-            sudo.chmod(0o755)
             state = home / ".local/state/nono-denials"
             (state / "sessions").mkdir(parents=True)
             (state / "sessions/commands").write_text(
                 f"41\tclaude\told\t/x\n42\tcodex\ttwo\t/work\n41\tclaude\tone\t{home}/proj\n"
             )
-            env = {"HOME": str(home), "PATH": f"{sudo.parent}:{os.environ['PATH']}"}
-            ended = subprocess.run([sys.executable, SCRIPT], env=env, timeout=20)
-            self.assertNotEqual(ended.returncode, 0)  # the daemon is started again when bpftrace ends
-            lines = [line.split(None, 2)[2].split("  ") for line in (state / "denials.log").read_text().splitlines()]
+            lines = [line.split(None, 2)[2].split("  ") for line in self.replay(home, report)]
             self.assertEqual([[part.strip() for part in line if part.strip()] for line in lines], [
                 ["codex", "zsh", "create in", "/folder", "(in /work, session two)"],
                 ["claude", "python3", "read", "/.secret/key", "(in ~/proj, session one)"],

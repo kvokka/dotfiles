@@ -41,7 +41,7 @@ local suites = new Mapping {
   )
   ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
   // The log of what nono refused.
-  ["test_nono_denials"] = List("linux/dot-config/docker-compose/local-dev/nono-denials")
+  ["test_nono_denials"] = List("linux/dot-config/docker-compose/local-dev/nono-denials", "home/dot-config/mise/config.devcontainer.toml")
   // The proxy keys follow the names in T3's settings.
   ["test_t3_settings"] = List("merge/t3-*.tera", "home/dot-config/mise/**", "tests/dotfiles.py")
   // A T3 on a new volume gets the identity saved for its environment.

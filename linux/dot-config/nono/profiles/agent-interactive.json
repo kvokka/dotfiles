@@ -7,6 +7,8 @@
     // T3 delivers request_secret files for all threads here, even after the session starts.
     "read": ["$HOME/.t3/userdata/secrets/files"],
     "read_file": [
+      // Only the active log. The collector retains its inode across rotation.
+      "$HOME/.local/state/nono-denials/denials.log",
       // A T3 terminal can launch another client with the same proxy.
       "$HOME/.local/state/agent-fnox/environment.json",
       // Compare the owner's T3 preferences with the dotfiles. T3 stores the proxy keys separately.

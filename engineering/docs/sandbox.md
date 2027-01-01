@@ -14,7 +14,7 @@ including native tools, hooks, and subagents.
 | --- | --- | --- |
 | [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
 | [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
-| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, read access to [T3 settings](t3-server.md#settings), [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, read access to the [refusal log](#fix-a-refusal), [T3 settings](t3-server.md#settings), [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
 
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.
@@ -51,8 +51,20 @@ After you deploy the profile, start a new session. The T3 server can keep runnin
 
 `[ -r file ]` and `stat` don't show Landlock's answer. Read the file to test access.
 
-The log shows the folder when a command couldn't create a file, and a repeated refusal once a minute. It omits the
-parents of the working folder that zsh lists and the environment of other processes. It records the T3 thread of Claude and Codex's own thread. For errors of the daemon, run `pitchfork logs nono-denials`.
+**Decision (owner, 2027-01-02):** Interactive sessions can read the active log of all sessions. **Why:** Agents can
+diagnose refusals themselves. They can't write the log or read the archive. Coders can't read either file.
+
+After `dotfiles-apply` replaces the collector, mise restarts it if it was running. Start a new chat for the new
+permissions and client registration. Rotation keeps the active file open to that chat. The previous log goes to
+`denials.log.1`. For errors of the collector, run `pitchfork logs nono-denials` outside the sandbox.
+
+`cg-cmd` registers the client for native tools and each shell command under its own process ID. Interactive commands
+use the same profile as the client. Look for the T3 thread, or for a Codex command, its own thread. Without a thread
+the log uses Claude's session ID or `pid-<number>`. A dash means the collector found no registration.
+
+For a failed file creation the log shows the folder. It groups repeats in the same sandbox by minute and omits
+[known probes](../../linux/dot-config/docker-compose/local-dev/nono-denials) by program, operation and path.
+For example, Bun lists the home folder at startup. A request by Bun to list `~/.ssh` still appears.
 
 The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
 record of nono itself needs `nono run`, under which a background process loses access once its command has ended.
