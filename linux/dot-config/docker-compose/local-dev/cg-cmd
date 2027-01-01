@@ -70,7 +70,7 @@ make() {
   echo "$tasks" > "$group/pids.max"
 }
 
-# A terminal: nothing waits outside of it to tell what happened, so the kernel
+# A terminal: nothing waits outside it to tell what happened, so the kernel
 # kills its largest process and the shell stays to show it.
 if (($# == 0)); then
   session=
@@ -165,7 +165,7 @@ picture() {
 ) &
 watcher=$!
 
-# A signal for this script is one for the command: for all of its tree, since
+# A signal for this script is one for the command: for its whole tree, since
 # a shell that is told to stop leaves its children running.
 trap 'kill -TERM $(< "$group/cgroup.procs") 2> /dev/null' TERM
 trap 'kill -INT $(< "$group/cgroup.procs") 2> /dev/null' INT

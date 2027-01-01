@@ -252,7 +252,7 @@ def sync(call, home, last_version=None):
         edits = checked_edits(home, current, pins, hooks, history)
         if not edits:
             return version
-        write([], False)  # Re-read declarations as well as the bytes checked by Codex.
+        write([], False)  # Re-read declarations and the bytes checked by Codex.
         require(pins == policy(home) and hooks == inventory(call, home, pins), "hooks changed during verification")
         with tempfile.NamedTemporaryFile(dir=home, mode="w", delete=False) as out:
             json.dump(history, out)
