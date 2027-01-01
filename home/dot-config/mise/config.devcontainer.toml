@@ -104,9 +104,9 @@ auto = ["start"]
 run = """
 exec env -i HOME={{ env.HOME }} PATH="$PATH" FNOX_DAEMON=off FNOX_NON_INTERACTIVE=1 \
     FNOX_AGE_KEY_FILE={{ env.HOME }}/.secrets/ssh/kvokka-agent \
-    fnox-agent -c {{ env.HOME }}/.config/fnox/config.toml -P agent proxy run --reload -- \
+    fnox -c {{ env.HOME }}/.config/fnox/config.toml -P agent proxy run --reload -- \
     {{ env.HOME }}/.config/docker-compose/local-dev/agent-env mcp \
-    mcp-proxy --host 127.0.0.1 --port 3784 --server stream -- env FNOX_PROXY_MCP=1 fnox-agent mcp
+    mcp-proxy --host 127.0.0.1 --port 3784 --server stream -- env FNOX_PROXY_MCP=1 fnox mcp
 """
 ready_port = 3784
 dir = "~"

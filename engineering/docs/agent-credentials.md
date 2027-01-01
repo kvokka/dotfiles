@@ -50,8 +50,7 @@ Remove its rules. The proxy then stops replacing the old variable. A session can
 ## How it works
 
 The daemon `agent-fnox` runs `fnox proxy run --reload` with the installed configuration in a clean environment, and
-`mcp-proxy` with the relay `fnox-agent mcp` under it. The bootstrap builds `fnox-agent` from a pinned revision for the reload. Switch
-to the regular binary once its release passes the proxy tests. **Never run a standalone fnox MCP server for the agents.** It
+`mcp-proxy` with the relay `fnox mcp` under it. Both use fnox 1.59.0. **Never run a standalone fnox MCP server for the agents.** It
 could return real values.
 
 [`agent-env`](../../linux/dot-config/docker-compose/local-dev/agent-env.tera) saves the environment of the proxy in

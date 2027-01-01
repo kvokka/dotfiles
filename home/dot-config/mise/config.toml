@@ -37,7 +37,7 @@ ripgrep = '16.0'
 direnv = '2.38'
 zoxide = '0.11'
 gh = '2.108'
-fnox = '1.58.0'
+fnox = '1.59.0'
 
 oras = '1.5'
 
