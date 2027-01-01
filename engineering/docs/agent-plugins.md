@@ -14,7 +14,6 @@ Install the others once per machine.
 | --- | --- | --- | --- |
 | `engineering-principles` | On | On | On |
 | `before-after` | On | On | On |
-| `user-report` | On with the [change report hook](#change-reports) | Off | Off |
 | `project-video` | On | On | On |
 | `hyperframes` | Off | Off | Off |
 
@@ -25,25 +24,13 @@ You can enable an optional plugin for a chat. The next deployment restores the t
   hooks also credit rules delivered at session start. A separate skill repeated and contradicted them. **Reopen when:**
   the hooks can't verify delivery for a required file.
 
-## Change reports
+## Screenshots in chat
 
-**Decision (owner, 2027-01-02):** Show one short, self-contained answer in the main chat after edits, with images inline.
-**Why:** The owner reads it on a phone and a computer. Loading screenshots into the lead agent's context costs more
-than the answer.
+**Decision (owner, 2027-01-02):** Use Engineering Principles for the final answer and `before-after` for inline images.
+**Why:** The owner switches tasks on a phone and a computer. Reading the screenshots again wastes the lead agent's context.
 
-Start with the problem and what now works. Follow with evidence, limits and links. Include commits and accepted
-work from helpers. Skip the format for chat, unrelated edits or a full undo. Workers keep their own output format.
-
-The [report hook](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/user-report) gives a short
-reminder after edits. The agent decides what remains. T3 displays the Markdown images from their paths.
-For publication, have a helper check both images for private data and return a verdict and paths only.
-
-Install both updated plugins before deployment. Claude checks the user installation for `hooks/summary.py`.
-Codex checks the installed copy of the version in its marketplace. The templates keep the old reporting hook off.
-Review `before-after` in both Codex homes under `/hooks` and `user-report` in the main one. Neither gets automatic trust.
-
-Try one edit and then ask what the change means. Expect one short summary followed by an ordinary answer.
-For a visual change, check that both images appear in the reply without a separate report or a second image review.
+T3 displays Markdown images by path. For publication, have a helper check the pair for private data and return
+only the paths and a verdict. Workers keep their own output format.
 
 ## Claude
 
@@ -53,9 +40,7 @@ Both Claude clients share `~/.claude/plugins`.
 claude plugin marketplace add kvokka-agent/engineering-principles
 claude plugin marketplace add kvokka/kvokka-harness-plugins
 claude plugin install --scope user engineering-principles@engineering-principles
-for plugin in before-after user-report; do
-  claude plugin install --scope user "$plugin@kvokka-harness-plugins"
-done
+claude plugin install --scope user before-after@kvokka-harness-plugins
 ```
 
 ## Codex
@@ -72,7 +57,7 @@ codex plugin add before-after@kvokka-harness-plugins
 )
 ```
 
-For main Codex, also add `user-report@kvokka-harness-plugins`.
+Review the image hook of `before-after` under `/hooks` in both Codex homes. It has no automatic approval.
 
 ## Video on demand
 

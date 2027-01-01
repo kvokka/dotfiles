@@ -82,13 +82,6 @@ enabled = true
 [plugins."project-video@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."user-report@kvokka-harness-plugins"]
-{# The previous hook starts a second agent on every answer. Require the installed hook of the catalog version. #}
-{% set manifest = env.HOME ~ "/.codex/.tmp/marketplaces/kvokka-harness-plugins/plugins/user-report/.codex-plugin/plugin.json" -%}
-{% if manifest is file %}{% set plugin = read_json(path=manifest) %}{% else %}{% set plugin = {} %}{% endif -%}
-{% set cache = env.HOME ~ "/.codex/plugins/cache/kvokka-harness-plugins/user-report/" -%}
-enabled = {{ plugin.version is defined and (cache ~ plugin.version ~ "/hooks/summary.py") is file }}
-
 [plugins."hyperframes@hyperframes"]
 enabled = false
 

@@ -66,13 +66,6 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
 
 - Label the options of a question A, B and C, so that the owner can answer with a number and a letter.
 
-- When edits remain, give the owner one [change report](engineering/docs/agent-plugins.md#change-reports).
-  Lead with the problem and outcome. Follow with checks, gaps and links. Include commits and accepted work
-  from helpers. Helpers keep their caller's format.
-
-- For a status update alone, give the commit or pull request link and any failures, skipped checks or unfinished work.
-  Answer ordinary questions without a report.
-
 - When the owner chooses an option or explains a behaviour, record it in the same change on the page of that behaviour,
   in one to three sentences: `**Decision (owner, <date>):** what applies. **Why:** the reason. **Reopen when:** the event.`
 

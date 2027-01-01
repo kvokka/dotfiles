@@ -9,9 +9,6 @@ local suites = new Mapping {
     // It deploys everything.
     "{home,linux,macos,merge}/**", "tests/dotfiles.py"
   )
-  ["test_report_profiles"] = List(
-    "linux/dot-claude/**", "home/dot-t3/**", "merge/codex*", "home/dot-config/mise/**", "tests/dotfiles.py"
-  )
   // The provenance of Codex plugins and the approvals of their hooks.
   ["test_codex_trusted"] = List("home/dot-local/bin/codex-trusted")
   ["test_personal_credentials"] = List(
@@ -39,7 +36,7 @@ local suites = new Mapping {
   ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")
   ["test_disk_guard_hook"] = List(
     "linux/dot-config/docker-compose/local-dev/{disk-guard*,cg-cmd}", "linux/dot-config/nono/profiles/**",
-    "linux/dot-claude/settings.json.tera", "home/dot-t3/claude-coder/settings.json", "merge/codex*.tera",
+    "linux/dot-claude/settings.json", "home/dot-t3/claude-coder/settings.json", "merge/codex*.tera",
     "home/dot-config/mise/**", "tests/dotfiles.py"
   )
   ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")

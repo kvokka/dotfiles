@@ -1,8 +1,3 @@
-{% set index = env.HOME ~ "/.claude/plugins/installed_plugins.json" -%}
-{% if index is file %}{% set installs = read_json(path=index) %}{% else %}{% set installs = {} %}{% endif -%}
-{% set reports = installs?.plugins?["user-report@kvokka-harness-plugins"] | default(value=[]) -%}
-{% set paths = [p.installPath for p in reports if p.scope == "user"] -%}
-{% set report = paths | first | default(value="") -%}
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
@@ -76,7 +71,6 @@
     "before-after@kvokka-harness-plugins": true,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": true,
-    "user-report@kvokka-harness-plugins": {{ report != "" and (report ~ "/hooks/summary.py") is file }},
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,
     "telemetry@builtin": false

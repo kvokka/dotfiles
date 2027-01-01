@@ -52,9 +52,6 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."user-report@kvokka-harness-plugins"]
-enabled = false
-
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = false
 

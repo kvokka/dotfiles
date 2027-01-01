@@ -25,10 +25,8 @@ class CoderProfile(unittest.TestCase):
 
     def claude(self, path):
         # The user's settings go to Linux alone.
-        if path == ".claude/settings.json" and sys.platform != "linux":
-            from unittest.mock import patch
-            with patch.dict(self.dotfiles.env, MISE_ENV="linux"):
-                return self.dotfiles.deploy(path)
+        if path == ".claude/settings.json":
+            return (REPOSITORY / "linux/dot-claude/settings.json").read_text()
         return self.dotfiles.deploy(path)
 
     def codex(self, folder, previous=None):
@@ -92,6 +90,7 @@ class CoderProfile(unittest.TestCase):
         for path in CLAUDE:
             settings = json.loads(self.claude(path))
             self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertNotIn(report, settings["enabledPlugins"])
             self.assertTrue(settings["enabledPlugins"][principles])
             self.assertNotIn(hold, settings["enabledPlugins"])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
@@ -135,7 +134,7 @@ trusted_content_hash = "content"
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
             self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
-            self.assertIs(profile["plugins"][report]["enabled"], False)
+            self.assertNotIn(report, profile["plugins"])
             disabled = {s.get("name") for s in profile.get("skills", {}).get("config", []) if not s["enabled"]}
             self.assertTrue(disabled.isdisjoint(("before-after", capture)))
             for skill in owner_skills:
@@ -147,7 +146,6 @@ trusted_content_hash = "content"
             plugins = json.loads(self.claude(path))["enabledPlugins"]
             self.assertTrue(plugins["project-video@kvokka-harness-plugins"])
             self.assertFalse(plugins["hyperframes@kvokka-harness-plugins"])
-            self.assertFalse(plugins["user-report@kvokka-harness-plugins"])
         previous = """
 [plugins."hyperframes@hyperframes"]
 enabled = true
@@ -336,7 +334,7 @@ class VideoPlugins(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
         self.dot = Dotfiles(self.home)
-        for name in ("merge/codex-coder.toml.tera", "merge/codex.toml.tera", "linux/dot-claude/settings.json.tera",
+        for name in ("merge/codex-coder.toml.tera", "merge/codex.toml.tera", "linux/dot-claude/settings.json",
                      "home/dot-t3/claude-coder/settings.json"):
             template = self.home / ".dotfiles" / name
             template.write_text(template.read_text().replace("kvokka/", "o/").replace("kvokka-agent/", "o/"))
