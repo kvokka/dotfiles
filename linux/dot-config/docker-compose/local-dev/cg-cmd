@@ -31,14 +31,36 @@ prepare() {
   done
 }
 
+# Set the mask before Landlock. fork and exec preserve it, but a /proc/self grant covers one pid.
+core_filter=/proc/self/coredump_filter
+core_pattern=/proc/sys/kernel/core_pattern
+zero_core_filter() {
+  [[ $(< "$core_filter") =~ ^0+$ ]] || printf '0\n' > "$core_filter"
+}
+
+protect_claude() {
+  local pattern
+  if zero_core_filter 2>/dev/null; then return 0; fi
+
+  # A T3 terminal already runs under Landlock. A piped dump ignores RLIMIT_CORE.
+  IFS= read -r pattern < "$core_pattern" || return 1
+  if [[ $pattern == '|'* ]]; then
+    echo "cg-cmd: cannot protect Claude from piped core dumps. Start it outside the existing sandbox." >&2
+    return 1
+  fi
+  ulimit -c 0
+}
+
 # Landlock names the pid that entered each sandbox. Register inside the client sandbox:
 # its sessions directory is writable by agents and must never be followed outside it.
 denials=~/.local/state/nono-denials
 register() {
   [[ -d $denials/sessions ]] || return 0  # standalone command without a session or collector
-  local agent=$1 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID}
+  local agent=$1 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID} core=
   [[ $CODEX_THREAD_ID || $CODEX_TOOL_CALL_ID ]] && agent=codex thread=${CODEX_THREAD_ID:-$thread}
-  printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" >> "$denials/sessions/commands"
+  # Only a verified zero mask makes a later refusal to set it redundant.
+  [[ $agent == claude && $(< "$core_filter") =~ ^0+$ ]] && core=$'\tcore=0'
+  printf '%s\t%s\t%s\t%s%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" "$core" >> "$denials/sessions/commands"
 }
 
 if (( $# > 2 )) && [[ $1 == --client ]]; then
@@ -79,7 +101,16 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
   mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
     ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
   case ${1##*/} in
-    claude) set -- "$0" --client claude "$@" ;;
+    zsh)
+      # On hosts with a dump handler, this is the last chance to protect Claude started in a T3 terminal.
+      if [[ $(< "$core_pattern") == '|'* ]]; then
+        zero_core_filter || echo "cg-cmd: Claude cannot start in this terminal with piped core dumps" >&2
+      fi
+      ;;
+    claude)
+      protect_claude || exit 1
+      set -- "$0" --client claude "$@"
+      ;;
     codex-trusted) set -- "$0" --client codex "$@" ;;
   esac
   exec nono wrap -s -p "$profile" -- "$@"

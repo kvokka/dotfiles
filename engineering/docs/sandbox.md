@@ -69,6 +69,17 @@ For example, Bun lists the home folder at startup. A request by Bun to list `~/.
 The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
 record of nono itself needs `nono run`, under which a background process loses access once its command has ended.
 
+## Claude core dumps
+
+**Decision (owner, 2027-01-02):** Set `/proc/self/coredump_filter` to zero before Claude enters Landlock.
+**Why:** Its commands inherit the mask, while a file grant for the launcher covers only its own process.
+
+Inside a T3 terminal, Landlock can already block the write. Then `cg-cmd` sets Claude's hard limit on core files to zero.
+If the kernel pipes dumps to a program, it ignores that limit. On those hosts `cg-cmd` sets the mask before the T3
+terminal enters Landlock, so all programs in that terminal inherit it. Open a new terminal after deployment.
+If the mask still can't be set there, Claude stops. The log omits Claude and zsh writes to their own filter only
+when `cg-cmd` saw a zero mask.
+
 ## Refused to a coder command
 
 | Command | Effect | Instead |

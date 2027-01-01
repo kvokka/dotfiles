@@ -108,6 +108,26 @@ esac
                 ["-", "tool with spaces", "read", "/name with spaces", "(in -, session -)"],
             ])
 
+    def test_only_claudes_repeated_writes_to_its_own_zero_filter_are_quiet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            sessions = home / ".local/state/nono-denials/sessions"
+            sessions.mkdir(parents=True)
+            (sessions / "commands").write_text(
+                "41\tclaude\tprotected\t/work\tcore=0\n42\tclaude\tother\t/work\n43\tcodex\tthird\t/work\n"
+            )
+            report = ""
+            for n, (pid, target, program) in enumerate([
+                (41, 41, "zsh"), (41, 41, "claude"), (41, 99, "zsh"), (41, 41, "other"),
+                (42, 42, "zsh"), (43, 43, "zsh"), (44, 44, "zsh"),
+            ]):
+                report += f"D {n} {pid} 2 999:1 {program}\nN {n} coredump_filter\nN {n} {target}\nN {n} proc\nE {n}\n"
+            lines = self.replay(home, report)
+            self.assertEqual([line.split("session ")[-1] for line in lines],
+                             ["protected)", "protected)", "other)", "third)", "-)"])
+            self.assertIn("/proc/99/coredump_filter", lines[0])
+            self.assertIn("other", lines[1])
+
     def test_path_is_the_one_of_the_container(self):
         seen_here = runpy.run_path(str(SCRIPT))["seen_here"]
         table = [("0:1", "/volumes/data/sub", "/srv/sub"), ("0:1", "/volumes/data", "/srv"), ("0:2", "/", "/")]
