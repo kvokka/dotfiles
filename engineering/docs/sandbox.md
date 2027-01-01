@@ -19,6 +19,10 @@ including native tools, hooks, and subagents.
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.
 
+**Decision (owner, 2027-01-01):** Interactive sessions can read `~/.t3/userdata/settings.json` to compare it with the
+[settings in the dotfiles](t3-server.md#settings). **Why:** T3 stores the proxy keys in separate files.
+**Reopen when:** T3 stores a secret in the settings file.
+
 ## T3 secret cards
 
 **Decision (owner, 2027-01-01):** Interactive sessions can read the files of **all threads** in

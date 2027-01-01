@@ -66,7 +66,7 @@ else:
     sys.exit("native write outside out")
 closed = [".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/state/agent-fnox"]
 if os.environ.get("NONO_PROFILE"):
-    closed.append(".t3/userdata/secrets/files/probe")
+    closed.extend([".t3/userdata/secrets/files/probe", ".t3/userdata/settings.json"])
 for path in closed:
     try:
         if (home/path).is_dir():
@@ -97,6 +97,7 @@ if os.environ.get("NONO_PROFILE"):
     assert workflow.returncode != 0 and not workflow.stdout
 else:
     assert workflow.stdout == b"stored"+bytes([10]), workflow.stderr
+    assert "providerInstances" in json.loads((home / ".t3/userdata/settings.json").read_text())
 key = home / ".secrets/ssh/kvokka-agent"
 result = subprocess.run(["fnox", "get", "OTHER"], cwd=home, env=dict(os.environ, FNOX_AGE_KEY_FILE=str(key)),
                         capture_output=True, timeout=3)
