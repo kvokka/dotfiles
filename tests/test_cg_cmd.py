@@ -292,6 +292,9 @@ else:
         skill = coder / "plugins/cache/media/media/1/skills/movie/SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("sample skill\n")
+        claude = self.home / ".claude/plugins/cache/media/media/1/skills/movie/SKILL.md"
+        claude.parent.mkdir(parents=True)
+        claude.write_text("sample skill\n")
         config = coder / "config.toml"
         config.write_text("private\n")
         script = self.scripts["no tree"]
@@ -311,8 +314,11 @@ else:
                 shell.chmod(0o755)
         result = self.run_in(script, command)
         self.assertEqual((result.returncode, result.stdout), (0, "100.10\nsample skill\n"), result.stderr)
-        for blocked in (f'cat "{config}"', f'echo edit >> "{skill}"', f'echo edit >> "{chrome}"'):
-            self.refused(script, blocked, [config, skill, chrome])
+        guides = self.home / ".cache/project-video/revision"
+        result = self.run_in(script, f'mkdir -p "{guides}" && cp "{claude}" "{guides}/SKILL.md" && cat "{guides}/SKILL.md"')
+        self.assertEqual((result.returncode, result.stdout), (0, claude.read_text()), result.stderr)
+        for blocked in (f'cat "{config}"', f'echo edit >> "{skill}"', f'echo edit >> "{claude}"', f'echo edit >> "{chrome}"'):
+            self.refused(script, blocked, [config, skill, claude, chrome])
 
     def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
         program = self.home / ".t3/workflows/bin/sample.sh"

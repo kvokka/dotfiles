@@ -260,7 +260,7 @@ class DiskGuard(unittest.TestCase):
         note = self.guard.SESSIONS / f"{FIRST}.note"
         self.assertIn("The disk is 85% full", note.read_text())
         self.assertIn(f"{big}/file", note.read_text())
-        note.unlink()  # the plugin has shown it
+        note.unlink()  # disk-guard-hook has shown it
         self.tick(guard, 89.9)
         self.assertEqual(self.left(), [], "one note in ten minutes")
         self.tick(guard, 90)

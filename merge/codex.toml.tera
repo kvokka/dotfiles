@@ -1,7 +1,3 @@
-{% set catalog = env.HOME ~ "/" ~ ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json" -%}
-{% if catalog is file %}{% set market = read_json(path=catalog) %}{% else %}{% set market = {"plugins": []} %}{% endif -%}
-{% set releases = [p.source.ref for p in market.plugins if p.name == "hyperframes"] -%}
-{% set release = [...releases, "v0.10.81"] | first -%}
 suppress_unstable_features_warning = true # stub default_mode_request_user_input
 model = "gpt-6.2-sol"
 model_context_window = 600_000
@@ -84,9 +80,6 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 enabled = true
 
 [plugins."project-video@kvokka-harness-plugins"]
-enabled = false
-
-[plugins."session-hold@kvokka-harness-plugins"]
 enabled = true
 
 [plugins."user-report@kvokka-harness-plugins"]
@@ -94,13 +87,7 @@ enabled = true
 {% set manifest = env.HOME ~ "/.codex/.tmp/marketplaces/kvokka-harness-plugins/plugins/user-report/.codex-plugin/plugin.json" -%}
 {% if manifest is file %}{% set plugin = read_json(path=manifest) %}{% else %}{% set plugin = {} %}{% endif -%}
 {% set cache = env.HOME ~ "/.codex/plugins/cache/kvokka-harness-plugins/user-report/" -%}
-enabled = {{ plugin.version is defined and (cache ~ plugin.version ~ "/hooks/report.py") is file }}
-
-[marketplaces.hyperframes]
-source_type = "git"
-source = "https://github.com/heygen-com/hyperframes.git"
-ref = "{{ release }}"
-sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
+enabled = {{ plugin.version is defined and (cache ~ plugin.version ~ "/hooks/summary.py") is file }}
 
 [plugins."hyperframes@hyperframes"]
 enabled = false
@@ -114,6 +101,20 @@ matcher = "mcp__t3_code__t3_mcp_server_update"
 type = "command"
 command = 'echo "t3_mcp_server_update is refused: the owner sets the MCP servers" >&2; exit 2'
 
+# Both events read the files of disk-guard.
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "~/.config/docker-compose/local-dev/disk-guard-hook"
+
+[[hooks.PostToolUse]]
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "~/.config/docker-compose/local-dev/disk-guard-hook"
+
 # Codex adds its own entries to these tables.
 [projects."{{ env.HOME }}/proj/work"]
 trust_level = "trusted"
@@ -124,3 +125,9 @@ trust_level = "trusted"
 # The hash is of the declaration of the hook above alone: change both together (`hooks/list` of the app-server).
 [hooks.state."{{ env.HOME }}/.codex/config.toml:pre_tool_use:0:0"]
 trusted_hash = "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f50abf622"
+
+[hooks.state."{{ env.HOME }}/.codex/config.toml:pre_tool_use:1:0"]
+trusted_hash = "sha256:007c5bcc341afe8affd43902ef040034951026ecd87c86a71f18fde9b6eedffa"
+
+[hooks.state."{{ env.HOME }}/.codex/config.toml:post_tool_use:0:0"]
+trusted_hash = "sha256:9449f6ea03145ea74f85197efbd3427a858353c0247573bba7755d281b30259f"

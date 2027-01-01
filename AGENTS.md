@@ -55,7 +55,8 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
   `o/<name>`, and let the test answer for GitHub and T3.
 - Show a visible change before and after, in the pull request and in the reply to the owner. Use the skill
   `before-after:before-after` with synthetic data. Quote plain command output in a code block. Take a screenshot of an
-  interface, a terminal's appearance or a GitHub comment.
+  interface, a terminal's appearance or a GitHub comment. Embed each image by path in the main answer.
+  Keep its pixels out of the lead agent's context. Give the privacy check before publication to a helper.
 - Look for private data in every image before you publish it. Keep the images on the branch `shots/<branch of the change>`
   and link the raw files by commit: `https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`.
 - Close a browser you opened for a trial with `agent-browser --session <name> close` and the same `AGENT_BROWSER_*`
@@ -66,7 +67,8 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
 - Label the options of a question A, B and C, so that the owner can answer with a number and a letter.
 
 - When edits remain, give the owner one [change report](engineering/docs/agent-plugins.md#change-reports).
-  Include the result, checks, gaps and links. Helpers return evidence to the lead.
+  Lead with the problem and outcome. Follow with checks, gaps and links. Include commits and accepted work
+  from helpers. Helpers keep their caller's format.
 
 - For a status update alone, give the commit or pull request link and any failures, skipped checks or unfinished work.
   Answer ordinary questions without a report.
@@ -86,7 +88,7 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
 - Put such hooks into [kvokka-harness-plugins](https://github.com/kvokka/kvokka-harness-plugins), one plugin for each
   concern. Support both Claude Code and Codex. Keep a plugin independent of any workflow and let it take its settings from
   the project or profile that enables it. Enable it for the coders in `home/dot-t3/claude-coder/settings.json` and
-  `merge/codex-coder.toml.tera`.
+  `merge/codex-coder.toml.tera`. Keep the [disk guard's hook](engineering/docs/disk-guard.md#session-hook) beside its daemon.
 - Use a native subagent where one fits. Use `delegate_task` of T3 for another provider or other settings.
 - Look into the provider catalog before you choose or recommend a model. Take the latest release of each family. For
   judgement use Claude Opus or Codex Astra at high effort, for a large implementation in Codex use Astra, and for routine

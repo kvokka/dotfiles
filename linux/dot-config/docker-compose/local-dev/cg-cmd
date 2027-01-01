@@ -117,7 +117,12 @@ fi
 if [[ $session && ! $CLAUDE_PLUGIN_ROOT ]] && mkdir -p "/tmp/agents/$session"; then
   run=(env "TMPDIR=/tmp/agents/$session" "${run[@]}")
 fi
-if [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
+# Claude sends local hooks through this prefix too. Match its literal command and run the
+# hook directly in the session sandbox. No shell or extra arguments may use that access.
+guard_hook=.config/docker-compose/local-dev/disk-guard-hook
+if [[ $# == 1 && $1 == \~/"$guard_hook" ]]; then
+  run=("$HOME/$guard_hook")
+elif [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
   # nono skips absent paths. A first build or a cache purge can leave these missing.
   if [[ $NONO_PROFILE == agent-cmd ]]; then
     prepare

@@ -25,6 +25,25 @@
             "command": "echo 't3_mcp_server_update is refused: the owner sets the MCP servers' >&2; exit 2"
           }
         ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/docker-compose/local-dev/disk-guard-hook"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/docker-compose/local-dev/disk-guard-hook"
+          }
+        ]
       }
     ]
   },
@@ -56,9 +75,8 @@
     "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": true,
     "hyperframes@kvokka-harness-plugins": false,
-    "project-video@kvokka-harness-plugins": false,
-    "session-hold@kvokka-harness-plugins": true,
-    "user-report@kvokka-harness-plugins": {{ report != "" and (report ~ "/hooks/report.py") is file }},
+    "project-video@kvokka-harness-plugins": true,
+    "user-report@kvokka-harness-plugins": {{ report != "" and (report ~ "/hooks/summary.py") is file }},
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,
     "telemetry@builtin": false
