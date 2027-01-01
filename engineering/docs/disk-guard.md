@@ -26,11 +26,26 @@ another session takes more.
 ## What it keeps
 
 The guard keeps or removes a folder in `/tmp`, or in `/tmp/agents/<session>`, as a whole. It keeps one if, within the
-period, something inside changed or a process read a data file there. It also keeps one that a process has open. A listing of folders or a read of a symlink doesn't count. An idle session doesn't protect its files. The kernel may record a read once a
-day alone, so a file can go hours after its last read.
+period, something inside changed or a process read a data file there. It also keeps one that a process has open.
+An idle session and a directory listing don't protect files. The kernel may record a read once a day alone, so a file
+can go hours after its last read.
+
+**Decision (owner, 2027-01-02):** ignore reads of `.gitignore`, `.git/info/exclude`, `.ignore`, `.rgignore` and
+`.fdignore`. **Why:** a search reads these rules in unused folders, while a read of a model can mean a program still
+needs it. **Reopen when:** another search tool reads other rules.
 
 **Decision (owner, 2026-12-31):** reading a symlink doesn't count as use. **Why:** a disk scan with `gdu` would keep
 every unused file. **Reopen when:** a tool needs the link itself between commands.
+
+## Updates and timing
+
+**Decision (owner, 2027-01-02):** when `dotfiles-apply` replaces the guard, mise restarts the running daemon and the
+next sweep stays on schedule. **Why:** an update must take effect without a manual restart or an extra sweep.
+**Reopen when:** the guard can load changes while it runs.
+
+The guard saves the start of each sweep in `~/.local/state/disk-guard/cleaned`. On the first upgrade it uses the end
+of the last sweep in the Pitchfork log. Without either record, or if a sweep is due, it sweeps on startup.
+The interval still changes with disk use.
 
 ## Inspect it
 

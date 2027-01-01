@@ -92,6 +92,9 @@ retry = 10 # about 17 minutes: a terminal opened early starts it before the boot
 auto = ["start"]
 
 # engineering/docs/disk-guard.md
+[history.reload]
+"~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
+
 [daemons.disk-guard]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"
 dir = "~"
