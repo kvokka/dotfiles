@@ -1,0 +1,130 @@
+#!/usr/bin/python3 -I
+# Copyright (c) 2026 kvokka. MIT license.
+"""Read disk-guard's files for Claude Code and Codex. PreToolUse checks shell commands against a hold.
+PostToolUse delivers a pending note once, even when several tools finish together."""
+
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+ALLOWED = {
+    # around the others
+    "cd", "echo", "printf", "pwd", "true", "test", "[", "[[", "for", "read", "done", "fi", "}", "sleep", "wait", "chmod",
+    "awk", "basename", "cat", "cut", "df", "dirname", "du", "file", "find", "grep", "head", "ls", "pgrep", "ps", "rg",
+    "sort", "stat", "tail", "tr", "tree", "uniq", "wc",
+    "kill", "pkill", "rm", "rmdir", "unlink",
+}
+# They run the command after them. An option here takes the next word.
+WRAPPERS = {
+    "xargs": {"-I", "-d", "-n", "-P", "-L", "-s", "-a", "-E"}, "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "nice": {"-n"}, "sudo": {"-u"}, "env": {"-u"},
+    **dict.fromkeys(("command", "do", "then", "else", "if", "while", "until", "!", "{"), frozenset()),
+}
+# Commands of a tool that only list or delete.
+SUBCOMMANDS = {
+    "bun": {"pm cache rm"},
+    "cargo": {"clean"},
+    "docker": {"builder prune", "image prune", "images", "ps", "rm", "rmi", "stop", "system df"},
+    "git": {"clean", "status", "worktree list", "worktree prune", "worktree remove"},
+    "go": {"clean"},
+    "mbx": {"cache stats", "gc"},
+    "npm": {"cache clean"},
+    "uv": {"cache clean", "cache prune"},
+}
+TOKEN = re.compile(r"""
+    (?P<space> [ \t\r]+ | \\\n | (?<![^\s;&|()<>]) \#[^\n]* )
+  | (?P<runs> ` | \$\( | [<>]\( )
+  | (?P<redirect> &>>? | <<<? | <> | <& | >& | >[>|]? | < )
+  | (?P<separator> [;&|()\n]+? )
+  | (?P<word> (?: [^\s;&|()<>'"\\`$] | \\. | '[^']*' | "(?: [^"\\`$] | \\. | \$(?!\() )*" | \$(?!\() )+ )
+""", re.VERBOSE | re.DOTALL)
+
+
+def refused(command):
+    """What in a command line is more than listing or deleting, or None. It reads words, quotes and operators only, so
+    what it does not know is refused."""
+    simple, redirect, at = [], None, 0
+    command += "\n"
+    while at < len(command):
+        token = TOKEN.match(command, at)
+        if not token or token["runs"]:
+            return "a substitution or an unclosed quote"
+        at = token.end()
+        if token["redirect"]:
+            redirect = token["redirect"]
+            if redirect in ("<<", "<>"):
+                return f"the redirection {redirect}"
+        elif token["word"]:
+            word = "".join(shlex.split(token["word"].replace("\\\n", "")))
+            if redirect:
+                to_descriptor = redirect == ">&" and re.fullmatch(r"\d|-", word)
+                if ">" in redirect and word != "/dev/null" and not to_descriptor:
+                    return f"writing to {word}"
+                redirect = None
+            else:
+                simple.append(word)
+        elif token["separator"]:
+            if what := more_than_deleting(simple):
+                return what
+            simple = []
+    return None
+
+
+def more_than_deleting(words):
+    words = list(words)
+    while words:
+        name = os.path.basename(words[0])
+        if re.match(r"[A-Za-z_]\w*=", words[0]) or name in WRAPPERS:
+            words.pop(0)
+            while words and re.match(r"-.", words[0]):
+                if words.pop(0) in WRAPPERS.get(name, ()):
+                    words = words[1:]
+            if name == "timeout":
+                words = words[1:]
+        else:
+            break
+    if not words or name in ALLOWED:
+        return None
+    if name not in SUBCOMMANDS:
+        return name
+    rest = words[3:] if words[1:2] == ["-C"] else words[1:]
+    if any(rest[:len(known.split())] == known.split() for known in SUBCOMMANDS[name]):
+        return None
+    return " ".join((name, *rest[:2]))
+
+
+def main():
+    event = json.load(sys.stdin)
+    folder = Path.home() / ".local/state/disk-guard/sessions"
+    # In Codex a subagent is a thread of its own, named by agent_id, while session_id is that of its parent.
+    ids = [i for i in (event.get("session_id"), event.get("agent_id")) if i and re.fullmatch(r"[\w-]+", i)]
+    if event["hook_event_name"] == "PreToolUse":
+        for name in ids:
+            try:
+                reason = (folder / f"{name}.hold").read_text()
+            except FileNotFoundError:
+                continue
+            command = event["tool_input"]["command"]
+            if what := refused(command if isinstance(command, str) else shlex.join(command)):
+                print(f"disk-guard: refused {what}. {reason}", file=sys.stderr)
+                sys.exit(2)
+        return
+    notes = []
+    for name in ids:
+        note = folder / f"{name}.note"
+        mine = note.with_name(f".{note.name}.{os.getpid()}")
+        try:
+            note.rename(mine)  # hooks of parallel calls: one of them shows it
+            notes.append(mine.read_text())
+            mine.unlink()
+        except FileNotFoundError:
+            continue
+    if notes:
+        output = {"hookEventName": "PostToolUse", "additionalContext": "\n".join(notes)}
+        print(json.dumps({"hookSpecificOutput": output}))
+
+
+main()

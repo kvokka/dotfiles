@@ -23,9 +23,24 @@ As the disk fills, the guard:
 A killed or held agent reads the reason. The hold ends when the disk has room again, the session has cleaned up, or
 another session takes more.
 
-**Decision (owner, 2027-01-02):** keep the guard's warnings and holds on in Claude Code, Codex and both T3 coder
-profiles. **Why:** the guard needs the hook even when no workflow calls it. **Reopen when:** the guard can warn an
-agent and restrict its commands without the hook.
+## Session hook
+
+**Decision (owner, 2027-01-02):** keep [`disk-guard-hook`](../../linux/dot-config/docker-compose/local-dev/disk-guard-hook)
+beside the daemon and enable it in Claude Code, Codex and both T3 coder profiles. **Why:** warnings and holds belong to
+the disk guard and work independently of T3 workflows. **Reopen when:** another daemon needs the same hook.
+
+The guard writes files in `~/.local/state/disk-guard/sessions` under the session ID. Claude subagents share that ID.
+For a Codex subagent the hook also checks its own thread ID.
+
+- `PostToolUse` delivers the text of a `.note` once and deletes the file.
+- `PreToolUse` checks Bash commands while a `.hold` exists. It lets the agent inspect files and clean up. It leaves
+  other tools and running commands alone. It checks shell words and operators, so it can't tell what an option like
+  `find -exec` runs.
+
+On Linux, `claude-coder` inherits both events from Claude Code. Keep the exact hook command in
+[`cg-cmd`](../../linux/dot-config/docker-compose/local-dev/cg-cmd) and the [Claude settings](../../linux/dot-claude/settings.json)
+in sync. Only that command runs the hook directly in the session sandbox. The coder's shell can't reach the files.
+Each Codex profile [trusts its own declarations](mcp-servers.md#changes-to-a-clients-configuration).
 
 ## What it keeps
 
@@ -66,8 +81,6 @@ pitchfork logs disk-guard                                   # what it removed, a
 - It blames a session for its `TMPDIR` (`/tmp/agents/<session>`) and for recent writes elsewhere. It passes over a
   session without a recent command, because nobody would answer.
 - It never kills a terminal, and it doesn't tell or hold an agent started in one.
-- Messages and holds need the plugin
-  [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold).
 - Without the [cgroups](command-limits.md) it neither kills commands nor prunes caches.
 
 ## Package caches

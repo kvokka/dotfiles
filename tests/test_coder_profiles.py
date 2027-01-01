@@ -91,7 +91,7 @@ class CoderProfile(unittest.TestCase):
             settings = json.loads(self.claude(path))
             self.assertIs(settings["enabledPlugins"][plugin], "claude-coder" in path)
             self.assertTrue(settings["enabledPlugins"][principles])
-            self.assertTrue(settings["enabledPlugins"][hold])
+            self.assertNotIn(hold, settings["enabledPlugins"])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
             self.assertEqual(source["source"], "github")
             repositories.add(source["repo"])
@@ -114,7 +114,8 @@ trusted_content_hash = "content"
             self.assertNotEqual(profile["model"], "chosen-in-codex")
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
-            self.assertEqual(set(trusted), {principles, hold})
+            self.assertNotIn(hold, profile["plugins"])
+            self.assertEqual(set(trusted), {principles})
             for plugin_id, pin in trusted.items():
                 source, number = pin.split("#")
                 self.assertRegex(number, r"^[1-9][0-9]*$")
@@ -156,7 +157,6 @@ trusted_content_hash = "content"
         enabled = {name for name, settings in workflow["plugins"].items() if settings["enabled"]}
         self.assertEqual(enabled, {
             "engineering-principles@engineering-principles", "before-after@kvokka-harness-plugins",
-            "session-hold@kvokka-harness-plugins",
         } | (video if sys.platform == "linux" else set()))
         if sys.platform == "linux":
             self.assertEqual(workflow["marketplaces"]["hyperframes"], {
@@ -191,7 +191,7 @@ trusted_content_hash = "content"
             for rule in rules.get("deny", []) + rules.get("ask", []):
                 self.assertNotRegex(rule.split("(")[0], r"^mcp__|\*")
         settings = json.loads(self.claude(".claude/settings.json"))
-        [group] = settings["hooks"]["PreToolUse"]
+        group, _ = settings["hooks"]["PreToolUse"]
         self.assertEqual(group["matcher"], "mcp__t3-code__t3_mcp_server_update")
         [hook] = group["hooks"]
         refused = subprocess.run(["sh", "-c", hook["command"]], capture_output=True, text=True)
@@ -239,7 +239,7 @@ trusted_content_hash = "content"
         self.assertEqual(refused.returncode, 2)
         self.assertIn("refused", refused.stderr)
         if sys.platform == "linux":
-            (reader,) = others
+            reader, _ = others
             self.assertEqual(reader["matcher"], "*")
             self.assertIn("read-only.mjs", reader["hooks"][0]["command"])
         # The line is the one claude-coder gets.
@@ -266,7 +266,7 @@ enabled = false
         started = []
         for config in (tomllib.loads(file.read_text()) for file in files if file.name != "miserc.toml"):
             started += [json.dumps(config.get(part, {})) for part in ("daemons", "bootstrap", "tasks", "dotfile_groups")]
-            started += [json.dumps(config.get("hooks", {}).get(event, [])) for event in ("PreToolUse", "SessionStart")]
+            started += [json.dumps(config.get("hooks", {}).get(event, [])) for event in ("PreToolUse", "PostToolUse", "SessionStart")]
         for path in (".claude/settings.json", ".t3/claude-coder/settings.json"):
             started.append(json.dumps(json.loads(self.claude(path)).get("hooks", {})))
         self.assertTrue(any(".t3/workflows" in text for text in started))
@@ -410,11 +410,10 @@ class VideoPlugins(unittest.TestCase):
             self.assertFalse((self.home / ".codex/plugins").exists())
 
     def test_refresh_never_approves_hooks_and_the_launcher_refuses_an_unverified_update(self):
-        self.publish("kvokka-harness-plugins", "session-hold", hook=True)
         self.publish("kvokka-harness-plugins", "project-video", hook=True)
         self.publish("hyperframes", "hyperframes", "0.10.81")
         policy = self.coder / "trusted-marketplaces.toml"
-        policy.write_text('[marketplaces]\n"session-hold@kvokka-harness-plugins" = "o/kvokka-harness-plugins#123"\n')
+        policy.write_text('[marketplaces]\n"project-video@kvokka-harness-plugins" = "o/kvokka-harness-plugins#123"\n')
         gh = self.home / "gh"
         gh.write_text('#!/bin/sh\necho "HTTP 403" >&2\nexit 1\n')
         gh.chmod(0o755)
