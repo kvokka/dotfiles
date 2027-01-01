@@ -1,7 +1,3 @@
-{% set catalog = env.HOME ~ "/" ~ ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json" -%}
-{% if catalog is file %}{% set market = read_json(path=catalog) %}{% else %}{% set market = {"plugins": []} %}{% endif -%}
-{% set releases = [p.source.ref for p in market.plugins if p.name == "hyperframes"] -%}
-{% set release = [...releases, "v0.10.81"] | first -%}
 suppress_unstable_features_warning = true # stub default_mode_request_user_input
 model = "gpt-6.2-sol"
 model_context_window = 600_000
@@ -84,16 +80,10 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 enabled = false
 
 [plugins."project-video@kvokka-harness-plugins"]
-enabled = false
+enabled = true
 
 [plugins."user-report@kvokka-harness-plugins"]
 enabled = false
-
-[marketplaces.hyperframes]
-source_type = "git"
-source = "https://github.com/heygen-com/hyperframes.git"
-ref = "{{ release }}"
-sparse_paths = [".agents", ".codex-plugin", "skills"] # the whole repository takes ten times the disk
 
 [plugins."hyperframes@hyperframes"]
 enabled = false

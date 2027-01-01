@@ -55,20 +55,11 @@ enabled = true
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = false
 
-{% if os() == "linux" %}
 [plugins."project-video@kvokka-harness-plugins"]
 enabled = true
 
-# Use the tag and sparse paths from project-video's Codex installation instructions.
-[marketplaces.hyperframes]
-source_type = "git"
-source = "https://github.com/heygen-com/hyperframes.git"
-ref = "v0.10.81"
-sparse_paths = [".agents", ".codex-plugin", "skills"]
-
 [plugins."hyperframes@hyperframes"]
-enabled = true
-{% endif %}
+enabled = false
 
 # The owner's skills of ~/.agents/skills that are made for a chat with them: a session of a workflow starts no run
 # and interviews nobody, and a skill it reads by its name alone costs it a call and the skill's text.
