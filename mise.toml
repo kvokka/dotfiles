@@ -25,6 +25,7 @@ jq = "1.8"
 nono = "0.84"
 "npm:mcp-proxy" = "6.11.9"
 oh-my-posh = "33.6.1"
+pitchfork = "2.41"
 
 [env]
 CI_BUDGET_SECONDS = { default = "300" }

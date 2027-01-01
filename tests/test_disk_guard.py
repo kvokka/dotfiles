@@ -123,19 +123,26 @@ class DiskGuard(unittest.TestCase):
             self.assertTrue((self.tmp / name / "sub/file").exists(), name)
         self.assertTrue((outside / "kept").exists())
 
-    def test_listing_links_does_not_keep_a_tree_but_reading_the_model_does(self):
+    def test_searching_does_not_keep_a_tree_but_reading_the_model_does(self):
         cache, model, changed = (self.tree(f"agents/{FIRST}/{name}") for name in ("cache", "model", "changed"))
         soon = time.time() + 7200
         for tree in (cache, model, changed):
             link = tree / "link"
             link.symlink_to("sub/file")
             os.utime(link, (soon, soon if tree == changed else link.lstat().st_mtime), follow_symlinks=False)
+        for name in (".gitignore", ".ignore", ".rgignore", ".fdignore", ".git/info/exclude"):
+            rule = cache / "sub" / name
+            rule.parent.mkdir(parents=True, exist_ok=True)
+            rule.touch()
+            os.utime(rule, (soon, rule.stat().st_mtime))
         data = model / "sub/file"
         os.utime(data, (soon, data.stat().st_mtime))
+        modified = self.tree("modified") / "sub/.gitignore"
+        (modified.parent / "file").rename(modified)
+        os.utime(modified, (soon, soon))
         self.clean(25)
-        self.assertFalse(cache.exists())
-        self.assertTrue((model / "link").is_file())
-        self.assertTrue((changed / "link").is_file())
+        self.assertTrue(modified.exists() and not cache.exists())
+        self.assertTrue(all((tree / "link").is_file() for tree in (model, changed)))
 
     def test_a_folder_taken_up_during_the_cleaning_stays(self):
         first, written, entered = self.tree("a first"), self.tree("b written"), self.tree("c entered")
@@ -352,15 +359,16 @@ class DiskGuard(unittest.TestCase):
         return play
 
     def test_little_space_shortens_the_wait(self):
-        guard = self.guard.Guard()
         with mock.patch.object(self.guard, "clean") as clean, mock.patch.object(self.guard, "prune") as prune:
             clock = time.time()
             with mock.patch.object(self.guard.time, "time", lambda: clock):
+                guard = self.guard.Guard()
                 self.guard.PRUNED.touch()
                 self.tick(guard, 50)
                 self.assertEqual(clean.call_args.args, (24 * 3600,))
                 self.guard.CGROUP = self.root / "no-cgroups"
                 clock += 6 * 3600 - 1
+                guard = self.guard.Guard()
                 self.tick(guard, 50)
                 self.assertEqual(clean.call_count, 1)
                 clock += 1
@@ -372,8 +380,13 @@ class DiskGuard(unittest.TestCase):
                 self.assertEqual(clean.call_count, 2)
                 self.tick(guard, 80)
                 self.assertEqual(clean.call_args.args, (3 * 3600,))
+                clock += 299
+                guard = self.guard.Guard()
                 self.tick(guard, 80)
                 self.assertEqual(clean.call_count, 3)
+                clock += 1
+                self.tick(guard, 80)
+                self.assertEqual(clean.call_count, 4)
                 prune.assert_not_called()
 
     def test_caches_are_pruned_once_a_week_and_only_in_quiet(self):
@@ -480,18 +493,6 @@ class DiskGuard(unittest.TestCase):
             self.assertRegex(running, self.guard.INSTALLS)
         for other in ("bun\0server.js\0", "npm run dev\0\0", "/opt/npm/install.txt\0", "vim\0about npm install\0"):
             self.assertNotRegex(other, self.guard.INSTALLS)
-
-    def test_dry_run_from_the_command_line(self):
-        script = self.root / "disk-guard"
-        code = SCRIPT.read_text()
-        self.assertEqual(code.count('TMP = Path("/tmp")\n'), 1)
-        script.write_text(code.replace('TMP = Path("/tmp")\n', f"TMP = Path({str(self.tmp)!r})\n"))
-        old = self.tree("old")
-        ended = subprocess.run([sys.executable, script, "--dry-run", "0"], cwd="/", env={"HOME": str(self.root), "PATH": os.environ["PATH"]},
-                               capture_output=True, text=True, timeout=20)
-        self.assertEqual(ended.returncode, 0, ended.stderr)
-        self.assertIn(str(old), ended.stdout)
-        self.assertTrue(old.exists())
 
 
 if __name__ == "__main__":

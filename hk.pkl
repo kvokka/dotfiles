@@ -34,6 +34,7 @@ local suites = new Mapping {
   ["test_secrets"] = List("tests/check-secrets.py")
   // What disk-guard removes, whom it holds and which command it kills (Linux).
   ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")
+  ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
   // The log of what nono refused.
   ["test_nono_denials"] = List("linux/dot-config/docker-compose/local-dev/nono-denials")
   // The proxy keys follow the names in T3's settings.
