@@ -89,7 +89,8 @@ class CoderProfile(unittest.TestCase):
         capture = "before-after:before-after"
         for path in CLAUDE:
             settings = json.loads(self.claude(path))
-            self.assertIs(settings["enabledPlugins"][plugin], "claude-coder" in path)
+            self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertNotIn(report, settings["enabledPlugins"])
             self.assertTrue(settings["enabledPlugins"][principles])
             self.assertNotIn(hold, settings["enabledPlugins"])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
@@ -128,12 +129,12 @@ trusted_content_hash = "content"
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
             if scope == ".codex":
-                self.assertIs(profile["plugins"][plugin]["enabled"], False)
+                self.assertTrue(profile["plugins"][plugin]["enabled"])
                 self.assertTrue(profile["plugins"][principles]["enabled"])
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
             self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
-            self.assertFalse(profile["plugins"].get(report, {}).get("enabled", False))
+            self.assertNotIn(report, profile["plugins"])
             disabled = {s.get("name") for s in profile.get("skills", {}).get("config", []) if not s["enabled"]}
             self.assertTrue(disabled.isdisjoint(("before-after", capture)))
             for skill in owner_skills:
@@ -145,7 +146,6 @@ trusted_content_hash = "content"
             plugins = json.loads(self.claude(path))["enabledPlugins"]
             self.assertTrue(plugins["project-video@kvokka-harness-plugins"])
             self.assertFalse(plugins["hyperframes@kvokka-harness-plugins"])
-            self.assertFalse(plugins["user-report@kvokka-harness-plugins"])
         previous = """
 [plugins."hyperframes@hyperframes"]
 enabled = true

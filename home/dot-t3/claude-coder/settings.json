@@ -55,7 +55,6 @@
     "telemetry@builtin": false,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": true,
-    "user-report@kvokka-harness-plugins": false,
     "gate-guard@kvokka-harness-plugins": false
   },
   "extraKnownMarketplaces": {

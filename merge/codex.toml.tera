@@ -77,13 +77,10 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."before-after@kvokka-harness-plugins"]
-enabled = false
+enabled = true
 
 [plugins."project-video@kvokka-harness-plugins"]
 enabled = true
-
-[plugins."user-report@kvokka-harness-plugins"]
-enabled = false
 
 [plugins."hyperframes@hyperframes"]
 enabled = false

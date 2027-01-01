@@ -13,8 +13,7 @@ Install the others once per machine.
 | Plugin | Main clients | `claude-coder` | `codex-coder` |
 | --- | --- | --- | --- |
 | `engineering-principles` | On | On | On |
-| `before-after` | Installed, off | On | On |
-| `user-report` | Installed, off | Off | |
+| `before-after` | On | On | On |
 | `project-video` | On | On | On |
 | `hyperframes` | Off | Off | Off |
 
@@ -25,6 +24,14 @@ You can enable an optional plugin for a chat. The next deployment restores the t
   hooks also credit rules delivered at session start. A separate skill repeated and contradicted them. **Reopen when:**
   the hooks can't verify delivery for a required file.
 
+## Screenshots in chat
+
+**Decision (owner, 2027-01-02):** Use Engineering Principles for the final answer and `before-after` for inline images.
+**Why:** The owner switches tasks on a phone and a computer. Reading the screenshots again wastes the lead agent's context.
+
+T3 displays Markdown images by path. For publication, have a helper check the pair for private data and return
+only the paths and a verdict. Workers keep their own output format.
+
 ## Claude
 
 Both Claude clients share `~/.claude/plugins`.
@@ -33,9 +40,7 @@ Both Claude clients share `~/.claude/plugins`.
 claude plugin marketplace add kvokka-agent/engineering-principles
 claude plugin marketplace add kvokka/kvokka-harness-plugins
 claude plugin install --scope user engineering-principles@engineering-principles
-for plugin in before-after user-report; do
-  claude plugin install --scope user "$plugin@kvokka-harness-plugins"
-done
+claude plugin install --scope user before-after@kvokka-harness-plugins
 ```
 
 ## Codex
@@ -52,7 +57,7 @@ codex plugin add before-after@kvokka-harness-plugins
 )
 ```
 
-For main Codex, also add `user-report@kvokka-harness-plugins`.
+Review the image hook of `before-after` under `/hooks` in both Codex homes. It has no automatic approval.
 
 ## Video on demand
 
@@ -92,7 +97,7 @@ CODEX_HOME=~/.t3/codex-coder codex
 ```
 
 Compare the result with the first table. Both Codex prompts should list `project-video:project-video`
-and no `hyperframes:` skills. Only the coder should list `before-after:before-after`.
+and no `hyperframes:` skills. Both should list `before-after:before-after`.
 In the last session, `/hooks` must list `engineering-principles`
 as enabled and trusted. If an installation fails after a refresh, check that the marketplace has published the plugin.
 

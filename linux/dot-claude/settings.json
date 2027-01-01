@@ -68,10 +68,9 @@
   },
   "enabledPlugins": {
     "engineering-principles@engineering-principles": true,
-    "before-after@kvokka-harness-plugins": false,
+    "before-after@kvokka-harness-plugins": true,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": true,
-    "user-report@kvokka-harness-plugins": false,
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,
     "telemetry@builtin": false
