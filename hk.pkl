@@ -4,6 +4,11 @@ amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
 local suites = new Mapping {
+  // Exercise daily scheduling, classification and reporting without installing native clients.
+  ["test_harness"] = List(
+    ".github/workflows/harness.yaml", "tests/harness*", "tests/dotfiles.py", "tests/test_coder_profiles.py",
+    "home/dot-config/mise/config{,.linux}.toml", "tasks.toml"
+  )
   // Workflow instructions and Codex hook trust.
   ["test_coder_profiles"] = List(
     // It deploys everything.

@@ -1,0 +1,65 @@
+name: Native harness compatibility
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serialize the open-issue lookup and creation, including manual runs.
+concurrency:
+  group: native-harness
+  cancel-in-progress: false
+
+env:
+  EP_REVISION: 6c4176633117c86947cabf070d2aa405d9626632
+
+jobs:
+  trial:
+    if: github.ref == 'refs/heads/master' && github.repository == 'kvokka/dotfiles'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      failures: ${{ steps.check.outputs.failures }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: dotfiles
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ secrets.EP_REPOSITORY }}
+          token: ${{ secrets.EP_READ_TOKEN }}
+          ref: ${{ env.EP_REVISION }}
+          path: principles
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.9.0
+        with:
+          working_directory: dotfiles
+          install_args: python yq
+          cache: false
+      - id: check
+        working-directory: dotfiles
+        run: mise run --skip-tools harness
+
+  report:
+    needs: trial
+    if: ${{ !cancelled() && needs.trial.outputs.failures != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.9.0
+        with:
+          install_args: python gh
+      - run: mise run --skip-tools harness-report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILURES: ${{ needs.trial.outputs.failures }}

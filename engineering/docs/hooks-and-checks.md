@@ -68,6 +68,39 @@ git tag full && git push origin full
 git push origin :refs/tags/full && git tag -d full
 ```
 
+## Native clients
+
+[Native harness compatibility](../../.github/workflows/harness.yaml) runs daily at 03:17 UTC. To repeat it, choose
+**Run workflow** on `master`. It can open issues. Give Actions two repository secrets, `EP_REPOSITORY` (owner/name of
+the private plugin repository) and `EP_READ_TOKEN` (read access to its contents alone). The job checks out the merged
+commit in `EP_REVISION`. Update that pin after reviewing changes to the plugin and its trials. This check covers that
+revision, which can differ from the [installed marketplace](agent-plugins.md).
+
+**Decision (owner, 2027-01-02):** run the latest stable clients once a day in CI. Keep the fast tests with doubles
+on pull requests. **Why:** a client update can break delivery without any change here.
+
+Each client gets a fresh mise home. The job compares the installed version with the latest release and prints
+`OUTSIDE` if it falls outside the [Linux selection](../../home/dot-config/mise/config.linux.toml). It still runs
+the trials. A new version alone opens no issue. Each trial has a temporary home and a local model on loopback.
+The runner gives the clients no external network, model account or GitHub token.
+
+The checks cover the first request, manual and automatic compaction, inherited and fresh children, a missing part
+and a warning for unreadable history. Claude also tries a custom agent named `fork` and a late parent result.
+A known fork must carry each law once. A silent return to full delivery fails that test.
+
+To reproduce an issue, use its two commits on Linux with the reported client version, Python, mise, Git, yq and toon.
+Run from the dotfiles root with the plugin checkout beside it as `../principles`. Keep the output private.
+
+- For `trust`, run `python3 -B tests/test_coder_profiles.py CoderProfile.test_codex_trusts_the_hooks_of_its_configs`.
+- For `startup`, run `python3 -B tests/harness_claude.py ../principles`. It uses the coder settings with the local
+  plugin alone and leaves the permission mode to the trial.
+- For delivery, run `python3 -B ../principles/tests/t3_trial/native_delivery.py codex fork` with the client and
+  scenario from the issue.
+
+A repeated assertion or protocol failure opens one issue per client and scenario while it stays open.
+Only the reporting job can write issues. If setup fails, a test times out or a repeat disagrees, inspect the failed
+step and rerun the workflow. Those failures open no issue.
+
 ## Tool updates
 
 [Renovate](../../renovate.json) opens one pull request for the tools of the Git hooks and one for the other mise tools, and
