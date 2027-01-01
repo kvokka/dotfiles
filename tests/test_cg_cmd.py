@@ -1,6 +1,8 @@
 """Run cg-cmd with nono in a home of its own, without the cgroup tree and with a stand-in for it."""
 
 import os
+import secrets
+import select
 import shutil
 import signal
 import subprocess
@@ -27,9 +29,8 @@ class CgCmd(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         profiles = self.home / ".config/nono/profiles"
-        profiles.mkdir(parents=True)
+        shutil.copytree(PROFILE.parent, profiles)
         self.profile = profiles / PROFILE.name
-        shutil.copyfile(PROFILE, self.profile)
         self.project = self.home / "proj/work/sample"
         self.project.mkdir(parents=True)
         (self.home / ".ssh").mkdir()
@@ -69,6 +70,48 @@ class CgCmd(unittest.TestCase):
 
     def test_profile_is_valid(self):
         subprocess.run(["nono", "profile", "validate", "--strict", PROFILE], check=True, capture_output=True)
+
+    def test_first_card_arrives_after_the_interactive_session_starts(self):
+        folder = self.home / ".t3/userdata/secrets/files"
+        child = subprocess.Popen(
+            [SCRIPT, "--session", "/usr/bin/python3", "-I", "-c", """
+import sys
+from pathlib import Path
+card = Path.home() / ".t3/userdata/secrets/files/card"
+print("ready", flush=True)
+expected = sys.stdin.buffer.read()
+assert card.read_bytes() == expected
+try:
+    card.open("ab").close()
+except PermissionError:
+    pass
+else:
+    sys.exit("card is writable")
+"""],
+            cwd=self.project, env=self.env | {"NONO_PROFILE": ""}, start_new_session=True,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        self.addCleanup(kill, child)
+        self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+        self.assertEqual(child.stdout.readline(), b"ready\n")
+        self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+        value = secrets.token_bytes(32)
+        partial = folder / "card.partial"
+        partial.write_bytes(value)
+        partial.chmod(0o600)
+        partial.rename(folder / "card")
+        out, err = child.communicate(value, timeout=5)
+        self.assertFalse(value in out + err)
+        self.assertEqual(child.returncode, 0, err)
+
+    def test_card_folder_cannot_redirect_the_grant(self):
+        folder = self.home / ".t3/userdata/secrets/files"
+        folder.parent.mkdir(parents=True)
+        folder.symlink_to(self.home / ".ssh")
+        result = run_isolated([SCRIPT, "--session", "true"], cwd=self.project,
+                              env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlink", result.stderr)
 
     def test_host_exchange_is_limited_to_out(self):
         share = self.home / "proj/share"

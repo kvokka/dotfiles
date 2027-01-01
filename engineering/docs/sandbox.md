@@ -14,10 +14,20 @@ including native tools, hooks, and subagents.
 | --- | --- | --- |
 | [`agent-cmd`](../../linux/dot-config/nono/profiles/agent-cmd.json) | Shell commands of both coders | Projects, tools, shared caches |
 | [`agent-session`](../../linux/dot-config/nono/profiles/agent-session.json) | Both coder clients and their plugin hooks | Also client state, cgroups, and the state of the guards |
-| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI and the proxy settings to launch a client |
+| [`agent-interactive`](../../linux/dot-config/nono/profiles/agent-interactive.json) | Personal Claude and Codex chats, T3 terminals | Also the local T3 CLI, [secret cards](#t3-secret-cards) and the proxy settings to launch a client |
 
 Each profile inherits the previous one. A coder instance sets `NONO_PROFILE=agent-cmd`, and `cg-cmd` applies it to each
 shell command. A missing binary or an invalid profile stops the launch.
+
+## T3 secret cards
+
+**Decision (owner, 2027-01-01):** Interactive sessions can read the files of **all threads** in
+`~/.t3/userdata/secrets/files`. **Why:** T3 puts every answer to `request_secret` with `delivery: "file"` in that folder.
+**Reopen when:** T3 can [separate the files by thread](https://github.com/pingdotgg/t3code/discussions/70426).
+
+The files hold the values in plain text. Pass the file to the command that needs it and keep the value out of logs.
+Coder sessions have no access. `cg-cmd` creates the folder before Landlock starts, even before the first card.
+After you deploy the profile, start a new session. The T3 server can keep running.
 
 ## Fix a refusal
 

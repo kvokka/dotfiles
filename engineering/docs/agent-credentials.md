@@ -7,8 +7,8 @@ tags: [secrets, fnox, proxy, agents]
 
 # Agent credentials
 
-Agents in the container never see a real secret. They send a placeholder, and the fnox proxy puts the value in on approved
-routes alone.
+For credentials from fnox, agents send a placeholder. The proxy puts the value in on approved routes alone.
+[T3 secret cards](sandbox.md#t3-secret-cards) can give interactive agents the value itself.
 
 Start a client with `claude` or `codex` in personal zsh and with `agent-claude` or `agent-codex` elsewhere, as T3 does. A
 vendor binary started directly skips the proxy and the [sandbox](sandbox.md).

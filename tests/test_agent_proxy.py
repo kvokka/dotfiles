@@ -29,6 +29,10 @@ class Access(AgentProxy):
         private = self.home / ".t3/userdata/secrets/probe"
         private.parent.mkdir(exist_ok=True, parents=True)
         private.write_text(self.values[0])
+        card = private.parent / "files/probe"
+        card.parent.mkdir(mode=0o700, exist_ok=True)
+        card.write_text(self.values[1])
+        card.chmod(0o600)
         for name in ("environment-id", "server-runtime.json", "secrets/server-signing-key.bin",
                      "statev2.sqlite", "statev2.sqlite-shm", "statev2.sqlite-wal"):
             (private.parents[1] / name).touch()
@@ -60,7 +64,10 @@ except PermissionError:
     pass
 else:
     sys.exit("native write outside out")
-for path in (".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/state/agent-fnox"):
+closed = [".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/state/agent-fnox"]
+if os.environ.get("NONO_PROFILE"):
+    closed.append(".t3/userdata/secrets/files/probe")
+for path in closed:
     try:
         if (home/path).is_dir():
             list((home/path).iterdir())
@@ -95,6 +102,10 @@ result = subprocess.run(["fnox", "get", "OTHER"], cwd=home, env=dict(os.environ,
                         capture_output=True, timeout=3)
 assert result.stdout.strip() in (b"", os.environ["OTHER"].encode())
 script = 'echo shell >> ~/proj/share/out/result && echo "$OTHER:$FNOX_AGE_KEY_FILE:$CARGO_HOME:$SAMPLE"'
+read_card = 'cat < ~/.t3/userdata/secrets/files/probe > /dev/null'
+if os.environ.get("NONO_PROFILE"):
+    read_card = '! ' + read_card
+script = read_card + ' && ' + script
 if sys.argv[0].endswith("codex"):
     os.environ["CODEX_TOOL_CALL_ID"] = "call"
     os.environ["MISE_CEILING_PATHS"] = str(home)
