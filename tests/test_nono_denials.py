@@ -47,11 +47,12 @@ class NonoDenials(unittest.TestCase):
             log.write_bytes(previous)
             inode = log.stat().st_ino
             events = [
-                ("bun", 8, "/"), ("bun", 8, "/home"), ("bun", 8, home),
+                ("bun", 8, "/"), ("bun", 8, "/home"), ("bun", 8, home), ("bun", 8, home / ".t3"),
                 ("zsh", 8, home / ".t3"), ("libuv-worker", 8, home / ".t3/userdata"),
                 ("node-MainThread", 256, "/proc/123"), ("node-MainThread", 2, "/proc/123/comm"),
                 ("ng", 4, "/sys/fs/cgroup/container/sample/cpu.max"),
                 ("bun", 8, home / ".ssh"), ("ls", 8, home), ("zsh", 4, home / ".t3"),
+                ("bun", 8, home / ".t3/userdata"), ("bun", 4, home / ".t3"), ("ls", 8, home / ".t3"),
                 ("node-MainThread", 2, "/proc/123/other"), ("python", 2, "/proc/123/comm"),
                 ("ng", 4, "/sys/fs/cgroup/container/sample/memory.max"),
             ]
@@ -61,7 +62,8 @@ class NonoDenials(unittest.TestCase):
                 report += "".join(f"N {i} {name}\n" for name in reversed(Path(path).parts[1:]))
                 report += f"E {i}\n"
             paths = [line.partition("  (in ")[0].split()[-1] for line in self.replay(home, report)]
-            self.assertEqual(paths, ["~/.ssh", "~", "~/.t3", "/proc/123/other", "/proc/123/comm",
+            self.assertEqual(paths, ["~/.ssh", "~", "~/.t3", "~/.t3/userdata", "~/.t3", "~/.t3",
+                                     "/proc/123/other", "/proc/123/comm",
                                      "/sys/fs/cgroup/container/sample/memory.max"])
             self.assertEqual(log.stat().st_ino, inode)
             self.assertEqual((state / "denials.log.1").read_bytes(), previous)
