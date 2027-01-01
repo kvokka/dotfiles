@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -27,7 +28,10 @@ def launch(mode, *args):
             sys.exit("agent-env: fnox MCP requires proxy run")
         STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=STATE.parent, mode="w", delete=False) as out:
-            json.dump({k: v for k, v in os.environ.items() if k not in KEEP}, out)
+            state = {k: v for k, v in os.environ.items() if k not in KEEP}
+            # Use the daemon's binary even when a project puts another fnox first on PATH.
+            state["AGENT_FNOX_BIN"] = shutil.which("fnox")
+            json.dump(state, out)
         os.replace(out.name, STATE)
         os.execvp(args[0], args)
 
@@ -48,6 +52,13 @@ def launch(mode, *args):
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
         args = (CG_CMD, "--session", *args)
+        if not env.get("NONO_PROFILE"):
+            if os.environ.get("AGENT_CONTEXT") == "session":
+                # A nested client in a T3 terminal already runs under Landlock.
+                if "AGENT_REQUEST" in os.environ:
+                    env["AGENT_REQUEST"] = os.environ["AGENT_REQUEST"]
+            elif any((HOME / ".config/fnox/projects").glob("*.toml")):
+                args = (str(HOME / ".local/bin/agent-request"), "--session", *args)
     elif mode == "server":
         # T3 uses its own CLIProxy keys. Keep GitHub on fnox and restore
         # the original proxy routes at every client and terminal launch.

@@ -18,7 +18,7 @@ local suites = new Mapping {
   )
   // The live command and HTTPS boundaries share the trusted fnox configuration.
   ["test_agent_proxy"] = List(
-    "tests/agent_proxy.py",
+    "tests/agent_proxy.py", "tests/agent_requests.py",
     "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-zshenv.tera", "home/dot-config/zshrc.d/800-secrets.zsh",
     "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
     "linux/dot-config/nono/**", "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",

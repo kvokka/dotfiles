@@ -17,9 +17,9 @@ vale = "3.33"
 lychee = "0.25"
 yq = "4.55"
 
-# The tests start these with the configuration of the dotfiles. tests/prepare.sh adds `fnox-agent`.
+# The tests start these with the configuration of the dotfiles.
 codex = "0"
-fnox = "1.58.0"
+fnox = "1.59.0"
 gh = "2.108"
 jq = "1.8"
 nono = "0.84"

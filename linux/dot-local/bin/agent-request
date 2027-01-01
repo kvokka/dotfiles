@@ -1,0 +1,173 @@
+#!/usr/bin/python3 -I
+"""Run GET and build PATCH requests from a reviewed project fnox.toml."""
+
+import atexit
+import http.client
+import json
+import os
+import re
+import select
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-fnox"
+PROJECTS = HOME / ".config/fnox/projects"
+LIMIT = 128 * 1024
+TIMEOUT = 15
+
+
+def operation(config, method, url):
+    rules = [r for r in config["proxy"]["rules"] if r.get("methods") == [method] and len(r.get("paths", [])) == 1
+             and url == "https://" + r["domain"] + r["paths"][0]]
+    entries = config["profiles"]["agent"]["secrets"]
+    return rules, {r["secret"]: entries.get(r["secret"], {}) for r in rules}
+
+
+def request(text, method, url, bearer):
+    if not re.fullmatch(r"https://[a-z0-9.-]+/[a-zA-Z0-9_./~-]*", url) or {".", ".."} & set(url.split("/")):
+        return "expected an exact HTTPS URL"
+    matches, entries = operation(tomllib.loads(text), method, url)
+    if not matches:
+        return "operation absent from the project proxy rules"
+    keys = list(entries)
+    if not all(re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", k) and entries[k].get("value") for k in keys):
+        return "expected inline project credentials"
+
+    # One reviewed fnox.toml must cover this entire request. Only run its providers and proxy settings.
+    for approved in PROJECTS.glob("*.toml"):
+        if PROJECTS.is_symlink() or approved.is_symlink() or not approved.is_file() or approved.stat().st_nlink != 1:
+            continue
+        config = approved.read_bytes()
+        doc = tomllib.loads(config.decode())
+        if not doc.get("import") and operation(doc, method, url) == (matches, entries):
+            break
+    else:
+        return "project operation is not approved"
+
+    # Keep the config stable during the call and the global profile out of the merge.
+    with tempfile.TemporaryDirectory(dir=STATE) as directory:
+        path = Path(directory) / "fnox.toml"
+        path.write_bytes(config)
+        env = dict(HOME=directory, PATH=os.defpath, SSL_CERT_FILE=os.environ["SSL_CERT_FILE"],
+                   FNOX_AGE_KEY_FILE=str(HOME / ".secrets/ssh/kvokka-agent"))
+        command = [os.environ["AGENT_FNOX_BIN"], "--no-daemon", "--non-interactive", "--no-defaults", "-P", "agent", "-c", path]
+
+        def fnox(*args):
+            return subprocess.run([*command, *args], env=env, cwd=directory, stdin=subprocess.DEVNULL,
+                                  capture_output=True, timeout=TIMEOUT - 1, check=True).stdout
+
+        if method == "GET":
+            args = ["curl", "-qsS", "--max-time", "10", "--max-filesize", str(LIMIT - 32),
+                    "--noproxy", "", "--write-out", "%{http_code}"]
+            for rule in matches:
+                key = rule["secret"]
+                args.extend(["--variable", "%" + key, "--expand-header", rule["header"] + ": {{" + key + "}}"])
+            reply = fnox("proxy", "run", "--", *args, url)
+            status = int(reply[-3:])
+            return f"HTTP {status}" + ("\n" + reply[:-3].decode() if 200 <= status < 300 else "")
+
+        # Only the build variables endpoint takes the credentials in JSON.
+        target = matches[0]["paths"][0]
+        if (method != "PATCH" or not re.fullmatch(r"/client/v4/accounts/[^/]+/builds/triggers/[^/]+/environment_variables", target)
+                or any(set(r) != {"secret", "domain", "methods", "paths"} for r in matches)):
+            return "expected an exact build variables PATCH rule without a header or query"
+        if not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", bearer):
+            return "supply the build API bearer on stdin"
+        # The proxy never rewrites JSON. Resolve just the named build variables into this process.
+        values = json.loads(fnox("env", "--json", "--keys", ",".join(keys)))["set"]
+        if values.keys() != set(keys) or not all(1 <= len(v) <= 5000 for v in values.values()):
+            return "expected a build value of 1 to 5000 characters for each key"
+        body = json.dumps({k: {"value": v, "is_secret": True} for k, v in values.items()}).encode()
+        conn = http.client.HTTPSConnection(matches[0]["domain"], timeout=TIMEOUT)
+        try:
+            conn.request("PATCH", target, body,
+                         {"Content-Type": "application/json", "Authorization": "Bearer " + bearer})
+            response = conn.getresponse()
+            if len(response.headers.get_all("Content-Length", [])) > 1:
+                return "ambiguous build response"
+            if not 200 <= response.status < 300:
+                return f"HTTP {response.status}"
+            data = response.read(LIMIT + 1)
+            if len(data) > LIMIT or json.loads(data).get("success") is not True:
+                return "build API did not confirm success"
+            return f"HTTP {response.status}"
+        finally:
+            conn.close()
+
+
+def expired(*_):
+    raise TimeoutError
+
+
+def session(args):
+    # Only the trusted interactive launcher runs this before Landlock. No shared endpoint or persistent state.
+    parent = os.pidfd_open(os.getpid())
+    channel = os.urandom(24).hex()
+    address = "request-" + os.urandom(16).hex()
+    cwd = os.open(".", os.O_PATH)
+    os.chdir(STATE)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as server:
+        server.bind(address)
+        server.listen()
+        if os.fork():
+            os.fchdir(cwd)
+            os.environ["AGENT_REQUEST"] = address + " " + channel
+            os.execv(args[0], args)
+        signal.signal(signal.SIGALRM, expired)
+        os.close(cwd)
+        atexit.register(os.unlink, address)
+        while parent not in select.select([server, parent], [], [])[0]:
+            conn, _ = server.accept()
+            with conn:
+                conn.settimeout(TIMEOUT)
+                signal.alarm(TIMEOUT)
+                try:
+                    token, text, method, url, bearer = json.loads(conn.recv(LIMIT))
+                    result = request(text, method, url, bearer) if token == channel else "wrong session"
+                except Exception:
+                    # Never forward exceptions, fnox diagnostics or build responses with credential values.
+                    result = "delivery unconfirmed; check the configuration and destination before retrying"
+                finally:
+                    signal.alarm(0)
+                try:
+                    conn.send(result.encode())
+                except OSError:
+                    pass
+
+
+def client(args):
+    if len(args) != 2 or args[0] not in ("GET", "PATCH"):
+        sys.exit("usage: agent-request GET URL | agent-request PATCH URL < bearer-file")
+    if "AGENT_REQUEST" not in os.environ:
+        sys.exit("agent-request: start an interactive session with an approved project")
+    address, channel = os.environ["AGENT_REQUEST"].split()
+    method, url = args
+    bearer = sys.stdin.read(LIMIT).strip() if method == "PATCH" and not sys.stdin.isatty() else ""
+    data = json.dumps([channel, Path("fnox.toml").read_bytes().decode(), method, url, bearer]).encode()
+    if len(data) > LIMIT:
+        sys.exit("agent-request: request exceeds 128 KiB")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as conn:
+        conn.settimeout(TIMEOUT + 1)
+        os.chdir(STATE)
+        conn.connect(address)
+        conn.send(data)
+        reply = conn.recv(LIMIT).decode()
+    if not re.fullmatch("HTTP 2[0-9]{2}", reply.partition("\n")[0]):
+        sys.exit("agent-request: " + (reply or "delivery unconfirmed"))
+    print(reply)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--session"]:
+        session(sys.argv[2:])
+    else:
+        try:
+            client(sys.argv[1:])
+        except Exception as error:
+            sys.exit(f"agent-request: check fnox.toml and the interactive session ({type(error).__name__})")
