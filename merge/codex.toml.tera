@@ -81,7 +81,7 @@ source_type = "git"
 source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 
 [plugins."before-after@kvokka-harness-plugins"]
-enabled = false
+enabled = true
 
 [plugins."project-video@kvokka-harness-plugins"]
 enabled = false
@@ -90,7 +90,11 @@ enabled = false
 enabled = true
 
 [plugins."user-report@kvokka-harness-plugins"]
-enabled = false
+{# The previous hook starts a second agent on every answer. Require the installed hook of the catalog version. #}
+{% set manifest = env.HOME ~ "/.codex/.tmp/marketplaces/kvokka-harness-plugins/plugins/user-report/.codex-plugin/plugin.json" -%}
+{% if manifest is file %}{% set plugin = read_json(path=manifest) %}{% else %}{% set plugin = {} %}{% endif -%}
+{% set cache = env.HOME ~ "/.codex/plugins/cache/kvokka-harness-plugins/user-report/" -%}
+enabled = {{ plugin.version is defined and (cache ~ plugin.version ~ "/hooks/report.py") is file }}
 
 [marketplaces.hyperframes]
 source_type = "git"

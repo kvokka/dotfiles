@@ -25,8 +25,10 @@ class CoderProfile(unittest.TestCase):
 
     def claude(self, path):
         # The user's settings go to Linux alone.
-        if path == ".claude/settings.json":
-            return (REPOSITORY / "linux/dot-claude/settings.json").read_text()
+        if path == ".claude/settings.json" and sys.platform != "linux":
+            from unittest.mock import patch
+            with patch.dict(self.dotfiles.env, MISE_ENV="linux"):
+                return self.dotfiles.deploy(path)
         return self.dotfiles.deploy(path)
 
     def codex(self, folder, previous=None):
@@ -89,7 +91,8 @@ class CoderProfile(unittest.TestCase):
         capture = "before-after:before-after"
         for path in CLAUDE:
             settings = json.loads(self.claude(path))
-            self.assertIs(settings["enabledPlugins"][plugin], "claude-coder" in path)
+            self.assertTrue(settings["enabledPlugins"][plugin])
+            self.assertFalse(settings["enabledPlugins"][report])
             self.assertTrue(settings["enabledPlugins"][principles])
             self.assertTrue(settings["enabledPlugins"][hold])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
@@ -127,17 +130,44 @@ trusted_content_hash = "content"
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
             if scope == ".codex":  # test_only_the_linux_codex_coder_gets_video_skills has the whole set of the coder
-                self.assertIs(profile["plugins"][plugin]["enabled"], False)
+                self.assertTrue(profile["plugins"][plugin]["enabled"])
                 self.assertTrue(profile["plugins"][principles]["enabled"])
             marketplace = profile["marketplaces"]["engineering-principles"]
             self.assertEqual(marketplace["source_type"], "git")
             self.assertEqual(marketplace["source"], f"https://github.com/{repo}.git")
-            self.assertFalse(profile["plugins"].get(report, {}).get("enabled", False))
+            self.assertIs(profile["plugins"][report]["enabled"], False)
             disabled = {s.get("name") for s in profile.get("skills", {}).get("config", []) if not s["enabled"]}
             self.assertTrue(disabled.isdisjoint(("before-after", capture)))
             for skill in owner_skills:
                 self.assertEqual(skill in disabled, scope == ".t3/codex-coder")
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
+
+    @unittest.skipUnless(sys.platform == "linux", "The main clients run on Linux")
+    def test_only_chat_profiles_enable_the_installed_change_report(self):
+        name = "user-report@kvokka-harness-plugins"
+        claude = self.home / ".claude/plugins"
+        cache = "plugins/cache/kvokka-harness-plugins/user-report"
+        installed = [self.home / base / cache / "1.0.0" for base in (".claude", ".codex")]
+        for folder in installed:
+            (folder / "hooks").mkdir(parents=True)
+        (claude / "installed_plugins.json").write_text(json.dumps({
+            "plugins": {name: [{"scope": "user", "installPath": str(installed[0])}]},
+        }))
+        manifest = self.home / ".codex/.tmp/marketplaces/kvokka-harness-plugins/plugins/user-report/.codex-plugin/plugin.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"version": "1.0.0"}))
+        for script, expected in (("report.mjs", False), ("report.py", True)):
+            for folder in installed:
+                (folder / "hooks/report.mjs").unlink(missing_ok=True)
+                (folder / "hooks" / script).touch()
+            chat, coder = (json.loads(self.claude(path))["enabledPlugins"] for path in CLAUDE)
+            self.assertIs(chat[name], expected)
+            self.assertIs((chat | coder)[name], False)
+            self.assertIs(self.codex(".codex")["plugins"][name]["enabled"], expected)
+            previous = f'[plugins."{name}"]\nenabled = true\n'
+            self.assertIs(self.codex(".t3/codex-coder", previous)["plugins"][name]["enabled"], False)
+        manifest.write_text(json.dumps({"version": "2.0.0"}))
+        self.assertIs(self.codex(".codex")["plugins"][name]["enabled"], False)
 
     def test_only_the_linux_codex_coder_gets_video_skills(self):
         chat, coder = (
@@ -146,7 +176,7 @@ trusted_content_hash = "content"
         )
         # Claude lays the profile over the user's settings: a plugin the profile does not name comes from there. The owner
         # turns these on for a chat.
-        for name in ("project-video", "hyperframes", "user-report"):
+        for name in ("project-video", "hyperframes"):
             self.assertIs(chat[f"{name}@kvokka-harness-plugins"], False)
             self.assertIs(coder[f"{name}@kvokka-harness-plugins"], False)
         self.assertEqual({p for p, on in (chat | coder).items() if on}, {p for p, on in coder.items() if on})

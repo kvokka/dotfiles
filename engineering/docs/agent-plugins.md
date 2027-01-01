@@ -12,16 +12,36 @@ The [settings](../../home/dot-t3) choose the plugins of each client. Install the
 | Plugin | Main clients | `claude-coder` | `codex-coder` |
 | --- | --- | --- | --- |
 | `engineering-principles`, `session-hold` | On | On | On |
-| `before-after` | Installed, off | On | On |
-| `user-report` | Installed, off | Off | |
+| `before-after` | On | On | On |
+| `user-report` | On with the [change report hook](#change-reports) | Off | Off |
 | `project-video` with `hyperframes` | Installed, off | Off | On, Linux alone |
 
-Turn a plugin on for a chat that needs it. The next deployment turns it off again.
+The next deployment restores these settings after a manual change.
 
 - **Decision (owner, 2026-12-29):** the main clients have no plugin for questions.
 - **Decision (owner, 2026-12-21):** all required reading and writing rules come from Engineering Principles. **Why:** its
   hooks also credit rules delivered at session start. A separate skill repeated and contradicted them. **Reopen when:**
   the hooks can't verify delivery for a required file.
+
+## Change reports
+
+**Decision (owner, 2027-01-02):** Only the main agent reports edits left by a request, including commits and work
+it accepts from helpers. **Why:** The owner wants the result,
+checks, limits and links together, with a comparison for visible changes, and no form in ordinary chat.
+**Reopen when:** A client can produce this answer itself.
+
+In T3 and the terminal, Claude Code and Codex use the same
+[plugin](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/user-report).
+It compares the files the agent edits. It asks the agent to name the targets of shell commands and declare work it accepts from helpers.
+Prior edits alone need no report. A full undo needs none either.
+
+Install the release with `hooks/report.py` before you deploy. The templates leave the plugin off if they find
+only the old hook, which starts a second agent. Claude uses the user installation. Codex needs the version in
+its local marketplace. After an upgrade, deploy again and review the commands of `user-report` in the main
+Codex under `/hooks`. The launcher gives this plugin no automatic approval.
+
+Ask each main client to edit one line in a sample file. Look for the result and checks in the answer.
+Then ask what the line means. The answer should have no report.
 
 ## Claude
 

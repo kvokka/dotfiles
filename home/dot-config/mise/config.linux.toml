@@ -110,6 +110,7 @@ mode = "copy"
 dot_prefix = true
 
 [dotfile_groups.linux.entries]
+"~/.claude/settings.json" = { mode = "template" }
 "~/.config/docker-compose/local-dev/agent-env" = { mode = "template" }
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }

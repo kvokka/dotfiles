@@ -54,8 +54,8 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
   the code refers to one, replace the constant in the test. Create the repositories in a temporary folder, name them
   `o/<name>`, and let the test answer for GitHub and T3.
 - Show a visible change before and after, in the pull request and in the reply to the owner. Use the skill
-  `before-after:before-after` with synthetic data. The main clients keep its plugin off, so enable it first. Quote plain
-  command output in a code block. Take a screenshot of an interface, a terminal's appearance or a GitHub comment.
+  `before-after:before-after` with synthetic data. Quote plain command output in a code block. Take a screenshot of an
+  interface, a terminal's appearance or a GitHub comment.
 - Look for private data in every image before you publish it. Keep the images on the branch `shots/<branch of the change>`
   and link the raw files by commit: `https://raw.githubusercontent.com/kvokka/dotfiles/<sha>/<file>.png`.
 - Close a browser you opened for a trial with `agent-browser --session <name> close` and the same `AGENT_BROWSER_*`
@@ -65,8 +65,11 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
 
 - Label the options of a question A, B and C, so that the owner can answer with a number and a letter.
 
-- Report a commit, a push or a pull request with its link and what went wrong, such as a failed or skipped check
-  or a step left undone. Leave out the rest.
+- When edits remain, give the owner one [change report](engineering/docs/agent-plugins.md#change-reports).
+  Include the result, checks, gaps and links. Helpers return evidence to the lead.
+
+- For a status update alone, give the commit or pull request link and any failures, skipped checks or unfinished work.
+  Answer ordinary questions without a report.
 
 - When the owner chooses an option or explains a behaviour, record it in the same change on the page of that behaviour,
   in one to three sentences: `**Decision (owner, <date>):** what applies. **Why:** the reason. **Reopen when:** the event.`
