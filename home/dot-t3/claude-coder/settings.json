@@ -56,7 +56,7 @@
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": false,
     "user-report@kvokka-harness-plugins": false,
-    "session-hold@kvokka-harness-plugins": false,
+    "session-hold@kvokka-harness-plugins": true,
     "gate-guard@kvokka-harness-plugins": false
   },
   "extraKnownMarketplaces": {

@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: Disk guard
-description: See what the disk guard deletes and why it stops commands, and keep files it must not remove.
+description: See what the disk guard deletes and why it holds a session, and keep files it must not remove.
 tags: [container, disk, caches, agents]
 ---
 
@@ -16,12 +16,16 @@ goes, and within hours when the disk fills up. Keep what must last outside `/tmp
 As the disk fills, the guard:
 
 1. Removes unused items from `/tmp` sooner and more often.
-2. Writes a warning for the session that takes the most space.
-3. Writes a hold for that session and kills the agent command that writes the most, in any session.
+2. Tells the session that takes the most how much it holds, and where.
+3. Holds that session to commands that list and delete. Kills the agent command that writes the most, in any session.
 4. Kills every agent command that writes much.
 
-The agent sees why the guard killed its command. The [session plugin](agent-plugins.md) is off in all four profiles,
-so agents get no advance warning and can still start new commands.
+A killed or held agent reads the reason. The hold ends when the disk has room again, the session has cleaned up, or
+another session takes more.
+
+**Decision (owner, 2027-01-02):** keep the guard's warnings and holds on in Claude Code, Codex and both T3 coder
+profiles. **Why:** the guard needs the hook even when no workflow calls it. **Reopen when:** the guard can warn an
+agent and restrict its commands without the hook.
 
 ## What it keeps
 
@@ -56,16 +60,14 @@ errors during deployment. **Why:** a sweep at startup can fill the terminal with
 ```sh
 ~/.config/docker-compose/local-dev/disk-guard --dry-run     # what a cleaning would remove now
 ~/.config/docker-compose/local-dev/disk-guard --dry-run 3   # what nobody used for three hours
-pitchfork logs disk-guard                                   # removals, warnings, holds and killed commands
+pitchfork logs disk-guard                                   # what it removed, and whom it told, held or killed
 ```
 
 - It blames a session for its `TMPDIR` (`/tmp/agents/<session>`) and for recent writes elsewhere. It passes over a
   session without a recent command, because nobody would answer.
 - It never kills a terminal, and it doesn't tell or hold an agent started in one.
-- The log entries `told` and `held` mean the guard wrote a `.note` or `.hold` file in `~/.local/state/disk-guard/sessions`.
-  Only [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold) delivers the
-  warning or limits shell commands to listing and cleanup. The guard lifts the hold when the disk has room again,
-  the session has cleaned up, or another session takes more.
+- Messages and holds need the plugin
+  [session-hold](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/session-hold).
 - Without the [cgroups](command-limits.md) it neither kills commands nor prunes caches.
 
 ## Package caches

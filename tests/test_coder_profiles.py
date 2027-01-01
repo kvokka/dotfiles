@@ -91,7 +91,7 @@ class CoderProfile(unittest.TestCase):
             settings = json.loads(self.claude(path))
             self.assertIs(settings["enabledPlugins"][plugin], "claude-coder" in path)
             self.assertTrue(settings["enabledPlugins"][principles])
-            self.assertIs(settings["enabledPlugins"][hold], False)
+            self.assertTrue(settings["enabledPlugins"][hold])
             source = settings["extraKnownMarketplaces"]["engineering-principles"]["source"]
             self.assertEqual(source["source"], "github")
             repositories.add(source["repo"])
@@ -105,8 +105,6 @@ class CoderProfile(unittest.TestCase):
         keep = f"{principles}:hooks/hooks.json:user_prompt_submit:0:0"
         previous = f"""
 model = "chosen-in-codex"
-[plugins."{hold}"]
-enabled = true
 [hooks.state."{keep}"]
 trusted_hash = "keep"
 trusted_content_hash = "content"
@@ -116,8 +114,7 @@ trusted_content_hash = "content"
             self.assertNotEqual(profile["model"], "chosen-in-codex")
             self.assertNotIn(retired, profile["plugins"])
             trusted = tomllib.loads(self.dotfiles.deploy(f"{scope}/trusted-marketplaces.toml"))["marketplaces"]
-            self.assertIs(profile["plugins"][hold]["enabled"], False)
-            self.assertEqual(set(trusted), {principles})
+            self.assertEqual(set(trusted), {principles, hold})
             for plugin_id, pin in trusted.items():
                 source, number = pin.split("#")
                 self.assertRegex(number, r"^[1-9][0-9]*$")
@@ -159,6 +156,7 @@ trusted_content_hash = "content"
         enabled = {name for name, settings in workflow["plugins"].items() if settings["enabled"]}
         self.assertEqual(enabled, {
             "engineering-principles@engineering-principles", "before-after@kvokka-harness-plugins",
+            "session-hold@kvokka-harness-plugins",
         } | (video if sys.platform == "linux" else set()))
         if sys.platform == "linux":
             self.assertEqual(workflow["marketplaces"]["hyperframes"], {
@@ -412,10 +410,11 @@ class VideoPlugins(unittest.TestCase):
             self.assertFalse((self.home / ".codex/plugins").exists())
 
     def test_refresh_never_approves_hooks_and_the_launcher_refuses_an_unverified_update(self):
+        self.publish("kvokka-harness-plugins", "session-hold", hook=True)
         self.publish("kvokka-harness-plugins", "project-video", hook=True)
         self.publish("hyperframes", "hyperframes", "0.10.81")
         policy = self.coder / "trusted-marketplaces.toml"
-        policy.write_text('[marketplaces]\n"project-video@kvokka-harness-plugins" = "o/kvokka-harness-plugins#123"\n')
+        policy.write_text('[marketplaces]\n"session-hold@kvokka-harness-plugins" = "o/kvokka-harness-plugins#123"\n')
         gh = self.home / "gh"
         gh.write_text('#!/bin/sh\necho "HTTP 403" >&2\nexit 1\n')
         gh.chmod(0o755)

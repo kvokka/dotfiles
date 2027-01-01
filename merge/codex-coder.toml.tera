@@ -53,7 +53,7 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 enabled = true
 
 [plugins."session-hold@kvokka-harness-plugins"]
-enabled = false
+enabled = true
 
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = false

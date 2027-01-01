@@ -1,2 +1,3 @@
 [marketplaces]
 "engineering-principles@engineering-principles" = "kvokka-agent/engineering-principles#1508892715"
+"session-hold@kvokka-harness-plugins" = "kvokka/kvokka-harness-plugins#1473284937"
