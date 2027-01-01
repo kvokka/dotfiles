@@ -84,7 +84,7 @@ else:
     sys.exit("native write permitted")
 assert os.environ["OTHER"].startswith("fnox_proxy_")
 assert os.environ["MISE_DATA_DIR"] == str(home / ".cache/agent-mise")
-assert os.environ["SESSION_HOLD_DIR"].endswith("/disk-guard/sessions")
+assert os.environ["AGENT_CONTEXT"] == "session"
 (home / ".local/state/disk-guard/killed/probe").unlink()
 (Path(os.environ["CARGO_HOME"]) / ".global-cache").touch()
 Path(os.environ["UV_TOOL_DIR"]).mkdir(exist_ok=True)

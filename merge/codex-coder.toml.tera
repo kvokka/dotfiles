@@ -52,9 +52,6 @@ source = "https://github.com/kvokka/kvokka-harness-plugins.git"
 [plugins."before-after@kvokka-harness-plugins"]
 enabled = true
 
-[plugins."session-hold@kvokka-harness-plugins"]
-enabled = true
-
 [plugins."gate-guard@kvokka-harness-plugins"]
 enabled = false
 
@@ -110,6 +107,20 @@ matcher = "*"
 type = "command"
 command = '"$HOME/.t3/workflows/bin/read-only.mjs"'
 timeout = 60
+
+# Both events read the files of disk-guard.
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "~/.config/docker-compose/local-dev/disk-guard-hook"
+
+[[hooks.PostToolUse]]
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "~/.config/docker-compose/local-dev/disk-guard-hook"
 {%- endif %}
 
 # Its shell commands run under nono (NONO_PROFILE in the instance's environment). T3 sends its own developer
@@ -133,6 +144,14 @@ trusted_hash = "sha256:db9f272aeedf7c446fe836e5ceab23f2dc61efffbaaee6146dfdb04f5
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:pre_tool_use:1:0"]
 trusted_hash = "sha256:b25b5d20d79e1465c5bbca7c5fa1bb4e0e41e18e18866565c1e3a15cbdabbc75"
+
+{% if os() == "linux" -%}
+[hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:pre_tool_use:2:0"]
+trusted_hash = "sha256:007c5bcc341afe8affd43902ef040034951026ecd87c86a71f18fde9b6eedffa"
+
+[hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:post_tool_use:0:0"]
+trusted_hash = "sha256:9449f6ea03145ea74f85197efbd3427a858353c0247573bba7755d281b30259f"
+{% endif %}
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:session_start:0:0"]
 trusted_hash = "sha256:f7d49ea009934f508d09465398955c0fc1c197e4db2573da8f7ba45234e8f4ed"

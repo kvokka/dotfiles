@@ -12,7 +12,7 @@ Install the others once per machine.
 
 | Plugin | Main clients | `claude-coder` | `codex-coder` |
 | --- | --- | --- | --- |
-| `engineering-principles`, `session-hold` | On | On | On |
+| `engineering-principles` | On | On | On |
 | `before-after` | Installed, off | On | On |
 | `user-report` | Installed, off | Off | |
 | `project-video` | On | On | On |
@@ -33,7 +33,7 @@ Both Claude clients share `~/.claude/plugins`.
 claude plugin marketplace add kvokka-agent/engineering-principles
 claude plugin marketplace add kvokka/kvokka-harness-plugins
 claude plugin install --scope user engineering-principles@engineering-principles
-for plugin in before-after session-hold user-report; do
+for plugin in before-after user-report; do
   claude plugin install --scope user "$plugin@kvokka-harness-plugins"
 done
 ```
@@ -49,7 +49,6 @@ codex plugin marketplace upgrade engineering-principles
 codex plugin marketplace upgrade kvokka-harness-plugins
 codex plugin add engineering-principles@engineering-principles
 codex plugin add before-after@kvokka-harness-plugins
-codex plugin add session-hold@kvokka-harness-plugins
 )
 ```
 

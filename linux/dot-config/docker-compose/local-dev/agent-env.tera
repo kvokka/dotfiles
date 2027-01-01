@@ -47,7 +47,6 @@ def launch(mode, *args):
         sys.exit(f"agent-env: cannot read {STATE} ({type(error).__name__}). PermissionError means the sandbox of this "
                  "command closes it. Otherwise check pitchfork logs agent-fnox.")
     env.update(AGENT_CONTEXT=mode, ZDOTDIR=str(HOME / ".t3/zsh"), CLAUDE_CODE_SHELL_PREFIX=CG_CMD,
-               SESSION_HOLD_DIR=str(HOME / ".local/state/disk-guard/sessions"),
                NONO_NO_UPDATE_CHECK="1", DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
