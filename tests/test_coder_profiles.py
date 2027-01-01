@@ -151,7 +151,7 @@ enabled = true
 [plugins."sample@other"]
 enabled = true
 """
-        for scope in (".codex", ".t3/codex-coder"):
+        for scope in CODEX:
             profile = self.codex(scope, previous)
             self.assertTrue(profile["plugins"]["project-video@kvokka-harness-plugins"]["enabled"])
             self.assertFalse(profile["plugins"]["hyperframes@hyperframes"]["enabled"])
@@ -163,31 +163,31 @@ enabled = true
             "session-hold@kvokka-harness-plugins", "project-video@kvokka-harness-plugins", "sample@other",
         })
 
-    def test_macos_merges_only_the_video_settings_into_main_clients(self):
-        # Exercise the macOS merge sources on Linux too, without installing macOS packages.
+    def test_only_linux_installs_video_tools_and_clients(self):
         config = self.home / ".config/mise"
-        entries = tomllib.loads((config / "config.macos.toml").read_text())["dotfile_groups"]["macos"]["entries"]
-        if sys.platform == "linux":
-            linux = config / "config.linux.toml"
-            lines = [line for line in linux.read_text().splitlines() if not line.startswith('"~/.codex/config.toml/')]
-            mac = (config / "config.macos.toml").read_text().splitlines()
-            start = lines.index("[dotfile_groups.linux.entries]") + 1
-            lines[start:start] = [line for line in mac if '/video"' in line]
-            linux.write_text("\n".join(lines) + "\n")
-        for target in ("~/.claude/settings.json/video", "~/.codex/config.toml/video"):
-            self.assertTrue(entries[target]["merge"])
-        claude = self.home / CLAUDE[0]
-        claude.parent.mkdir(exist_ok=True)
-        claude.write_text('{"language":"Sample","enabledPlugins":{"other@sample":true}}')
-        settings = json.loads(self.dotfiles.deploy(CLAUDE[0]))
-        self.assertEqual(settings["language"], "Sample")
-        self.assertTrue(settings["enabledPlugins"]["other@sample"])
-        self.assertTrue(settings["enabledPlugins"]["project-video@kvokka-harness-plugins"])
-        self.assertFalse(settings["enabledPlugins"]["hyperframes@kvokka-harness-plugins"])
-        profile = self.codex(".codex", 'model = "sample"')
-        self.assertEqual(profile["model"], "sample")
-        self.assertTrue(profile["plugins"]["project-video@kvokka-harness-plugins"]["enabled"])
-        self.assertFalse(profile["plugins"]["hyperframes@hyperframes"]["enabled"])
+        tools = {"codex", "claude", "ffmpeg"}
+        for path in config.rglob("*.toml"):
+            data = tomllib.loads(path.read_text())
+            expected = tools if path.name == "config.linux.toml" else set()
+            self.assertEqual(tools.intersection(data.get("tools", {})), expected, path)
+        checks = tomllib.loads((REPOSITORY / "mise.toml").read_text())["tools"]
+        for name in ("codex", "claude"):
+            self.assertEqual(checks[name]["os"], ["linux"])
+        mac = tomllib.loads((config / "config.macos.toml").read_text())
+        entries = mac["dotfile_groups"]["macos"]["entries"]
+        self.assertFalse(any(key.startswith(("~/.claude/", "~/.codex/")) for key in entries))
+        # Give the real task the macOS result of os(). Neither client should run.
+        shared = config / "config.toml"
+        shared.write_text(shared.read_text().replace('os() != "linux"', '"macos" != "linux"'))
+        for tool in ("codex", "claude"):
+            stub = self.home / tool
+            stub.write_text("#!/bin/sh\ntouch called\nexit 1\n")
+            stub.chmod(0o755)
+        env = self.dotfiles.env | {"MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
+                                   "PATH": f"{self.home}:{self.dotfiles.env['PATH']}"}
+        result = run_isolated(["mise", "run", "--global", "bootstrap:video"], cwd=self.home, env=env, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.home / "called").exists())
 
     def test_claude_refuses_the_mcp_update_by_a_hook(self):
         # T3 takes an MCP rule as covering every MCP tool and blocks the calls of MCP Apps.
@@ -225,6 +225,7 @@ enabled = true
                 return group["hooks"]
         self.fail(server.stderr.read())
 
+    @unittest.skipUnless(sys.platform == "linux", "The Codex binary is Linux-only")
     def test_codex_trusts_the_hooks_of_its_configs(self):
         # Codex skips a hook without the hash of its declaration in silence.
         for folder in CODEX:
@@ -336,8 +337,8 @@ class VideoPlugins(unittest.TestCase):
                      "home/dot-t3/claude-coder/settings.json"):
             template = self.home / ".dotfiles" / name
             template.write_text(template.read_text().replace("kvokka/", "o/").replace("kvokka-agent/", "o/"))
-        task = self.home / ".config/mise/bootstrap-video"
-        task.write_text(task.read_text().replace("kvokka/", "o/"))
+        task = self.home / ".config/mise/config.toml"
+        task.write_text(task.read_text().replace("marketplace add kvokka/", "marketplace add o/"))
         self.dot.deploy(".local/bin/codex-trusted", ".t3/codex-coder", ".t3/userdata/settings.json",
                         ".codex/config.toml", *CLAUDE)
         instances = json.loads((self.home / ".t3/userdata/settings.json").read_text())["providerInstances"]

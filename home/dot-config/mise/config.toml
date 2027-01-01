@@ -5,10 +5,6 @@ _.path = "./node_modules/.bin"
 # The tools of the Git hooks are in conf.d/hooks.toml.
 [tools]
 
-codex = "0"
-claude = "2.1"
-ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
-
 biome = '2.6'
 bun = '1.5' # in place of Node and pnpm, one runtime and one package cache; `node` is ~/.local/bin/node
 
@@ -174,9 +170,24 @@ depends = ["bootstrap:atuin", "bootstrap:video"]
 # can verify and approve hooks with the agent's GitHub access.
 [tasks."bootstrap:video"]
 hide = true
+skip_if = '{{ os() != "linux" }}'
 dir = "~"
 timeout = "2m"
-run = '"{{ mise_config_dir }}/bootstrap-video"'
+# Codex keeps two installations. Both Claude profiles share the user installation.
+env.CODEX_HOME = "{{ env.HOME }}/.codex"
+run = [
+  "codex plugin marketplace upgrade kvokka-harness-plugins",
+  # Stop before installing a release that still requires the standalone HyperFrames plugin.
+  'ls "$CODEX_HOME/.tmp/marketplaces/kvokka-harness-plugins/plugins/project-video/prepare.py"',
+  "codex plugin add project-video@kvokka-harness-plugins",
+  'CODEX_HOME="$HOME/.t3/codex-coder" codex plugin marketplace upgrade kvokka-harness-plugins',
+  'CODEX_HOME="$HOME/.t3/codex-coder" codex plugin add project-video@kvokka-harness-plugins',
+  "claude plugin marketplace add kvokka/kvokka-harness-plugins",
+  "claude plugin marketplace update kvokka-harness-plugins",
+  "claude plugin install --scope user project-video@kvokka-harness-plugins",
+  # install leaves an existing copy at its old version.
+  "claude plugin update --scope user project-video@kvokka-harness-plugins",
+]
 
 [tasks."bootstrap:atuin"]
 hide = true

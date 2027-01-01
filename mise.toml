@@ -18,8 +18,8 @@ lychee = "0.25"
 yq = "4.55"
 
 # The tests start these with the configuration of the dotfiles.
-codex = "0"
-claude = "2.1"
+codex = { version = "0", os = ["linux"] }
+claude = { version = "2.1", os = ["linux"] }
 fnox = "1.59.0"
 gh = "2.108"
 jq = "1.8"

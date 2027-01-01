@@ -7,7 +7,8 @@ tags: [plugins, hooks, claude, codex, setup]
 
 # Plugins of the agent clients
 
-The [settings](../../home/dot-t3) choose the plugins of each client. The bootstrap installs the video plugin. Install the others once per machine.
+The [settings](../../home/dot-t3) choose the plugins of each client. On Linux the bootstrap installs the video plugin.
+Install the others once per machine.
 
 | Plugin | Main clients | `claude-coder` | `codex-coder` |
 | --- | --- | --- | --- |
@@ -56,12 +57,16 @@ For main Codex, also add `user-report@kvokka-harness-plugins`.
 
 ## Video on demand
 
-**Decision (owner, 2027-01-02):** Enable only `project-video` for video in all four profiles.
+**Decision (owner, 2027-01-02):** Enable only `project-video` for video in all four Linux profiles.
 **Why:** Films are rare. The agent can read the HyperFrames guides in the same session when it needs them.
 **Reopen when:** The clients can load a plugin on demand without adding its skills to other sessions.
 
-The [bootstrap task](../../home/dot-config/mise/bootstrap-video) updates both Codex homes and the shared
-Claude installation. On macOS the main clients keep their other settings. On Linux arm64, check
+**Decision (owner, 2027-01-02):** Install Claude Code, Codex and FFmpeg on Linux only.
+**Why:** The owner wants to keep both clients off the Mac, including during repository checks.
+**Reopen when:** The owner wants them on the Mac.
+
+The Linux [bootstrap task](../../home/dot-config/mise/config.toml) updates both Codex homes and the shared
+Claude installation. On Linux arm64, check
 `HYPERFRAMES_BROWSER_PATH`. If it is empty, run `agent-browser install` in a personal terminal.
 
 On a machine with the old video plugin, keep HyperFrames until the upgrade.
@@ -71,8 +76,8 @@ On a machine with the old video plugin, keep HyperFrames until the upgrade.
    [as the plugin describes](https://github.com/kvokka/kvokka-harness-plugins/tree/main/plugins/project-video#install).
 2. Check for `prepare.py` in each updated copy. Then deploy the dotfiles and run the bootstrap.
    The profiles disable old copies of HyperFrames. The task leaves them on disk.
-3. If the task stops, earlier installs can remain. Fix the error and run `mise run --global bootstrap:video` again.
-   Start new sessions after the upgrade.
+3. If the check for `prepare.py` fails, the marketplace lacks the new plugin. Earlier installs can remain.
+   Fix the error and run `mise run --global bootstrap:video` again. Start new sessions after the upgrade.
 
 A video request reads the guides in `~/.cache/project-video/<commit>/`. The plugin owns the release pin.
 To rebuild an existing film, run `bun ci` and `bun run update` in its directory. Neither command needs a plugin.

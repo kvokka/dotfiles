@@ -1,9 +1,0 @@
-[marketplaces.kvokka-harness-plugins]
-source_type = "git"
-source = "https://github.com/kvokka/kvokka-harness-plugins.git"
-
-[plugins."project-video@kvokka-harness-plugins"]
-enabled = true
-
-[plugins."hyperframes@hyperframes"]
-enabled = false
