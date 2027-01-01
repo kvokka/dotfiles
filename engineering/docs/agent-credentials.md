@@ -46,6 +46,10 @@ Replace the local rule comparison with the trusted policy and the custom PATCH c
 Remove `agent-request` and its launch step in `agent-env` once both clients pass the delivery and refusal tests
 with fnox alone.
 
+If fnox adds [secret name patterns with zero matches (#1542)](https://github.com/jdx/fnox/discussions/1542),
+move repeated account routes into a shared rule. Check that the proxy starts without a matching key and that
+each account's placeholder selects only its own token.
+
 ### Approve a project
 
 1. Define the age provider and encrypted values in one `fnox.toml`, with the keys in `[profiles.agent.secrets]`.
