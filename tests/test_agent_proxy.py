@@ -493,6 +493,7 @@ class HubLinks(PublicLinks):
 
 
 if __name__ == "__main__":
+    from agent_requests import Requests
     if "AGENT_TEST_ORIGIN" in os.environ and "--authbound" not in sys.argv:
         os.execvp("authbind", ["authbind", sys.executable, "-B", *sys.argv, "--authbound"])
     from runner import main

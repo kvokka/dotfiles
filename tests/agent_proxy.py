@@ -43,8 +43,10 @@ class Origin(http.server.BaseHTTPRequestHandler):
             status, target = redirect
             self.send_response(status)
             self.send_header("Location", target)
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        self.server.gets.append(self.headers)
         value = self.headers.get("X-Test", "")
         self.server.seen.append(value)
         body = self.server.files.get(self.path, value.encode())
@@ -54,8 +56,19 @@ class Origin(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_PATCH(self):
+        self.do_POST()
+
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.server.posts.append((self.headers, data))
+        if self.command == "PATCH":
+            body = self.server.reply
+            self.send_response(self.server.status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self.send_response(200)
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -184,6 +197,8 @@ header = "X-Other"
         server.socket = ctx.wrap_socket(server.socket, server_side=True)
         server.seen = []
         server.requests = []
+        server.posts = []
+        server.gets = []
         server.expected_bearer = None
         server.redirects = {}
         server.files = {}
