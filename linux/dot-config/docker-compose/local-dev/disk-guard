@@ -444,7 +444,7 @@ def reload_guard():
             if records:
                 last = time.strptime(records[-1]["timestamp"], "%Y-%m-%d %H:%M:%S")
                 leave(CLEANED, str(time.mktime(last)))
-        pitchfork("restart", daemon["id"])
+        pitchfork("restart", "--quiet", daemon["id"])
 
 
 def main():

@@ -31,10 +31,10 @@ class Deployment(unittest.TestCase):
             self.assertEqual(self.code.count(assignment), 1)
             self.code = self.code.replace(assignment, f"{name} = Path({str(path)!r})\n")
 
-    def command(self, *args, **env):
+    def command(self, *args, include_stderr=False, **env):
         ended = subprocess.run(args, env=self.env | env, cwd=self.home, text=True, capture_output=True, timeout=10)
         self.assertEqual(ended.returncode, 0, ended.stdout + ended.stderr)
-        return ended.stdout
+        return ended.stdout + ended.stderr if include_stderr else ended.stdout
 
     def test_dry_run_from_the_command_line(self):
         self.script.write_text(self.code)
@@ -80,7 +80,8 @@ exec sleep 60
             return json.loads(self.command("pitchfork", "status", "disk-guard", "--json"))["pid"]
 
         def deploy():
-            self.command("mise", "dot", "apply", "--yes", str(self.script), MISE_CONFIG_DIR=str(source), MISE_ENV="devcontainer")
+            return self.command("mise", "dot", "apply", "--yes", str(self.script), include_stderr=True,
+                                MISE_CONFIG_DIR=str(source), MISE_ENV="devcontainer")
 
         before = pid()
         deploy()
@@ -91,6 +92,15 @@ exec sleep 60
         self.assertEqual(logs.count("event=cleaned what='/tmp'"), 1, logs)
         deploy()
         self.assertEqual(pid(), after)
+
+        # A sweep due at startup belongs in the daemon log alone.
+        (state / "cleaned").write_text("0")
+        guard.write_text(self.code + "\n# next deployment\n")
+        output = deploy()
+        logs = self.command("pitchfork", "logs", "disk-guard", "--raw")
+        self.assertEqual(logs.count("event=cleaned what='/tmp'"), 2, logs)
+        self.assertNotIn("event=cleaned", output)
+        self.assertNotIn("pitchfork:", output)
 
 
 if __name__ == "__main__":

@@ -47,6 +47,10 @@ The guard saves the start of each sweep in `~/.local/state/disk-guard/cleaned`. 
 of the last sweep in the Pitchfork log. Without either record, or if a sweep is due, it sweeps on startup.
 The interval still changes with disk use.
 
+**Decision (owner, 2027-01-02):** keep the guard's startup messages in `pitchfork logs disk-guard` and show restart
+errors during deployment. **Why:** a sweep at startup can fill the terminal with the names of removed files.
+**Reopen when:** a successful restart needs action from the operator.
+
 ## Inspect it
 
 ```sh
