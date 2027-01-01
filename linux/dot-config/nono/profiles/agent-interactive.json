@@ -4,6 +4,8 @@
   "meta": { "name": "agent-interactive", "version": "1.0.0" },
   "extends": "agent-session",
   "filesystem": {
+    // T3 delivers request_secret files for all threads here, even after the session starts.
+    "read": ["$HOME/.t3/userdata/secrets/files"],
     "read_file": [
       // A T3 terminal can launch another client with the same proxy.
       "$HOME/.local/state/agent-fnox/environment.json",

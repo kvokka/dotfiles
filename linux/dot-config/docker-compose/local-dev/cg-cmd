@@ -36,10 +36,21 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
   prepare
   # Only the launcher can create out. The session cannot write to the mount root.
   [[ ! -d ~/proj/share || -d ~/proj/share/out ]] || mkdir -p ~/proj/share/out || exit 1
+  if [[ $NONO_PROFILE ]]; then
+    profile="agent-session"
+  else
+    profile="agent-interactive"
+    # T3 creates this folder on the first request, too late for Landlock. Never grant a symlink target.
+    for dir in ~/.t3 ~/.t3/userdata ~/.t3/userdata/secrets ~/.t3/userdata/secrets/files; do
+      if [[ -L $dir ]]; then
+        echo "cg-cmd: $dir must not be a symlink" >&2
+        exit 1
+      fi
+    done
+    (umask 077 && mkdir -p ~/.t3/userdata/secrets/files) || exit 1
+  fi
   mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
     ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
-  profile="agent-interactive"
-  [[ $NONO_PROFILE ]] && profile="agent-session"
   exec nono wrap -s -p "$profile" -- "$@"
 fi
 
