@@ -5,6 +5,10 @@ _.path = "./node_modules/.bin"
 # The tools of the Git hooks are in conf.d/hooks.toml.
 [tools]
 
+codex = "0"
+claude = "2.1"
+ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
+
 biome = '2.6'
 bun = '1.5' # in place of Node and pnpm, one runtime and one package cache; `node` is ~/.local/bin/node
 
@@ -170,16 +174,9 @@ depends = ["bootstrap:atuin", "bootstrap:video"]
 # can verify and approve hooks with the agent's GitHub access.
 [tasks."bootstrap:video"]
 hide = true
-skip_if = '{{ os() != "linux" }}'
 dir = "~"
-env.CODEX_HOME = "{{ env.HOME }}/.t3/codex-coder"
 timeout = "2m"
-run = [
-  "codex plugin marketplace upgrade kvokka-harness-plugins",
-  "codex plugin add project-video@kvokka-harness-plugins",
-  "codex plugin marketplace upgrade hyperframes",
-  "codex plugin add hyperframes@hyperframes",
-]
+run = '"{{ mise_config_dir }}/bootstrap-video"'
 
 [tasks."bootstrap:atuin"]
 hide = true

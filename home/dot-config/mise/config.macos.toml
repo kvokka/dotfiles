@@ -125,5 +125,7 @@ mode = "copy"
 dot_prefix = true
 
 [dotfile_groups.macos.entries]
+"~/.claude/settings.json/video" = { source = "../merge/claude-video.json", merge = true, prune = true, permissions = "0600" }
+"~/.codex/config.toml/video" = { source = "../merge/codex-video.toml", merge = true, prune = true, permissions = "0600" }
 "~/.orbstack/vmconfig.json" = { mode = "copy", permissions = "0600" }
 "~/Library/Application Support/com.pais.handy/settings_store.json" = { mode = "template", requires_tools = true }

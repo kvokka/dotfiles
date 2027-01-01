@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "hyperframes@kvokka-harness-plugins": false,
+    "project-video@kvokka-harness-plugins": true
+  }
+}
