@@ -51,7 +51,7 @@
     "engineering-principles@engineering-principles": true,
     "before-after@kvokka-harness-plugins": false,
     "hyperframes@kvokka-harness-plugins": false,
-    "project-video@kvokka-harness-plugins": false,
+    "project-video@kvokka-harness-plugins": true,
     "session-hold@kvokka-harness-plugins": true,
     "user-report@kvokka-harness-plugins": false,
     "frontend-design@claude-plugins-official": false,

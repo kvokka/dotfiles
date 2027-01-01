@@ -10,7 +10,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from dotfiles import REPOSITORY, Dotfiles, kill
+from dotfiles import REPOSITORY, Dotfiles, kill, run_isolated
 
 CLAUDE = (".claude/settings.json", ".t3/claude-coder/settings.json")
 # The main Codex goes to Linux alone.
@@ -126,7 +126,7 @@ trusted_content_hash = "content"
             self.assertEqual(profile["hooks"]["state"][keep], {
                 "trusted_hash": "keep", "trusted_content_hash": "content",
             })
-            if scope == ".codex":  # test_only_the_linux_codex_coder_gets_video_skills has the whole set of the coder
+            if scope == ".codex":
                 self.assertIs(profile["plugins"][plugin]["enabled"], False)
                 self.assertTrue(profile["plugins"][principles]["enabled"])
             marketplace = profile["marketplaces"]["engineering-principles"]
@@ -139,49 +139,55 @@ trusted_content_hash = "content"
                 self.assertEqual(skill in disabled, scope == ".t3/codex-coder")
             self.assertIn("kvokka-harness-plugins", profile["marketplaces"])
 
-    def test_only_the_linux_codex_coder_gets_video_skills(self):
-        chat, coder = (
-            json.loads(self.claude(path))["enabledPlugins"]
-            for path in CLAUDE
-        )
-        # Claude lays the profile over the user's settings: a plugin the profile does not name comes from there. The owner
-        # turns these on for a chat.
-        for name in ("project-video", "hyperframes", "user-report"):
-            self.assertIs(chat[f"{name}@kvokka-harness-plugins"], False)
-            self.assertIs(coder[f"{name}@kvokka-harness-plugins"], False)
-        self.assertEqual({p for p, on in (chat | coder).items() if on}, {p for p, on in coder.items() if on})
-
-        workflow = self.codex(".t3/codex-coder")
-        video = {"project-video@kvokka-harness-plugins", "hyperframes@hyperframes"}
-        enabled = {name for name, settings in workflow["plugins"].items() if settings["enabled"]}
+    def test_video_is_available_without_the_standalone_guides(self):
+        for path in CLAUDE:
+            plugins = json.loads(self.claude(path))["enabledPlugins"]
+            self.assertTrue(plugins["project-video@kvokka-harness-plugins"])
+            self.assertFalse(plugins["hyperframes@kvokka-harness-plugins"])
+            self.assertFalse(plugins["user-report@kvokka-harness-plugins"])
+        previous = """
+[plugins."hyperframes@hyperframes"]
+enabled = true
+[plugins."sample@other"]
+enabled = true
+"""
+        for scope in CODEX:
+            profile = self.codex(scope, previous)
+            self.assertTrue(profile["plugins"]["project-video@kvokka-harness-plugins"]["enabled"])
+            self.assertFalse(profile["plugins"]["hyperframes@hyperframes"]["enabled"])
+            self.assertTrue(profile["plugins"]["sample@other"]["enabled"])
+            self.assertNotIn("hyperframes", profile["marketplaces"])
+        enabled = {name for name, settings in profile["plugins"].items() if settings["enabled"]}
         self.assertEqual(enabled, {
             "engineering-principles@engineering-principles", "before-after@kvokka-harness-plugins",
-            "session-hold@kvokka-harness-plugins",
-        } | (video if sys.platform == "linux" else set()))
-        if sys.platform == "linux":
-            self.assertEqual(workflow["marketplaces"]["hyperframes"], {
-                "source_type": "git", "source": "https://github.com/heygen-com/hyperframes.git",
-                "ref": "v0.10.81", "sparse_paths": [".agents", ".codex-plugin", "skills"],
-            })
-        else:
-            self.assertNotIn("hyperframes", workflow["marketplaces"])
+            "session-hold@kvokka-harness-plugins", "project-video@kvokka-harness-plugins", "sample@other",
+        })
 
-    @unittest.skipUnless(sys.platform == "linux", "the main Codex goes to Linux alone")
-    def test_codex_gets_the_release_of_hyperframes_that_project_video_names(self):
-        profile = self.codex(".codex")
-        for plugin in ("project-video@kvokka-harness-plugins", "hyperframes@hyperframes"):
-            self.assertIs(profile["plugins"][plugin]["enabled"], False)
-        market = profile["marketplaces"]["hyperframes"]
-        self.assertRegex(market["ref"], r"^v\d")
-        self.assertEqual(market["sparse_paths"], [".agents", ".codex-plugin", "skills"])
-        # Codex gets the release that the installed catalog of project-video names for Claude.
-        catalog = self.home / ".codex/.tmp/marketplaces/kvokka-harness-plugins/.claude-plugin/marketplace.json"
-        catalog.parent.mkdir(parents=True)
-        entries = [{"name": "sample", "source": "./sample"}, {"name": "hyperframes", "source": {"ref": "v0.0.1-sample"}}]
-        catalog.write_text(json.dumps({"plugins": entries}))
-        self.assertEqual(self.codex(".codex")["marketplaces"]["hyperframes"], market | {"ref": "v0.0.1-sample"})
-        catalog.write_text(json.dumps({"plugins": entries[:1]}))
-        self.assertEqual(self.codex(".codex")["marketplaces"]["hyperframes"], market)
+    def test_only_linux_installs_video_tools_and_clients(self):
+        config = self.home / ".config/mise"
+        tools = {"codex", "claude", "ffmpeg"}
+        for path in config.rglob("*.toml"):
+            data = tomllib.loads(path.read_text())
+            expected = tools if path.name == "config.linux.toml" else set()
+            self.assertEqual(tools.intersection(data.get("tools", {})), expected, path)
+        checks = tomllib.loads((REPOSITORY / "mise.toml").read_text())["tools"]
+        for name in ("codex", "claude"):
+            self.assertEqual(checks[name]["os"], ["linux"])
+        mac = tomllib.loads((config / "config.macos.toml").read_text())
+        entries = mac["dotfile_groups"]["macos"]["entries"]
+        self.assertFalse(any(key.startswith(("~/.claude/", "~/.codex/")) for key in entries))
+        # Give the real task the macOS result of os(). Neither client should run.
+        shared = config / "config.toml"
+        shared.write_text(shared.read_text().replace('os() != "linux"', '"macos" != "linux"'))
+        for tool in ("codex", "claude"):
+            stub = self.home / tool
+            stub.write_text("#!/bin/sh\ntouch called\nexit 1\n")
+            stub.chmod(0o755)
+        env = self.dotfiles.env | {"MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
+                                   "PATH": f"{self.home}:{self.dotfiles.env['PATH']}"}
+        result = run_isolated(["mise", "run", "--global", "bootstrap:video"], cwd=self.home, env=env, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.home / "called").exists())
 
     def test_claude_refuses_the_mcp_update_by_a_hook(self):
         # T3 takes an MCP rule as covering every MCP tool and blocks the calls of MCP Apps.
@@ -219,6 +225,7 @@ trusted_content_hash = "content"
                 return group["hooks"]
         self.fail(server.stderr.read())
 
+    @unittest.skipUnless(sys.platform == "linux", "The Codex binary is Linux-only")
     def test_codex_trusts_the_hooks_of_its_configs(self):
         # Codex skips a hook without the hash of its declaration in silence.
         for folder in CODEX:
@@ -326,32 +333,35 @@ class VideoPlugins(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
         self.dot = Dotfiles(self.home)
-        template = self.home / ".dotfiles/merge/codex-coder.toml.tera"
-        text = template.read_text()
-        for owner in ("kvokka", "kvokka-agent", "heygen-com"):
-            text = text.replace(f"github.com/{owner}/", "github.com/o/")
-        template.write_text(text)
-        self.dot.deploy(".local/bin/codex-trusted", ".t3/codex-coder", ".t3/userdata/settings.json")
+        for name in ("merge/codex-coder.toml.tera", "merge/codex.toml.tera", "linux/dot-claude/settings.json",
+                     "home/dot-t3/claude-coder/settings.json"):
+            template = self.home / ".dotfiles" / name
+            template.write_text(template.read_text().replace("kvokka/", "o/").replace("kvokka-agent/", "o/"))
+        task = self.home / ".config/mise/config.toml"
+        task.write_text(task.read_text().replace("marketplace add kvokka/", "marketplace add o/"))
+        self.dot.deploy(".local/bin/codex-trusted", ".t3/codex-coder", ".t3/userdata/settings.json",
+                        ".codex/config.toml", *CLAUDE)
         instances = json.loads((self.home / ".t3/userdata/settings.json").read_text())["providerInstances"]
         self.coder = self.home / instances["codex-coder"]["config"]["homePath"].removeprefix("~/")
         self.wrapper = self.home / ".local/bin/codex-trusted"
         # Only local Git can run. Codex expects HTTPS Git sources and a writable temporary directory.
         tmpdir = self.home / "tmp"
         tmpdir.mkdir()
-        self.env = self.dot.env | {"TMPDIR": str(tmpdir), "GIT_ALLOW_PROTOCOL": "file", "MISE_OFFLINE": "1",
-                                   "MISE_CEILING_PATHS": str(self.home), "MISE_TASK_RUN_AUTO_INSTALL": "false"}
+        self.env = self.dot.env | {
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "TMPDIR": str(tmpdir), "GIT_ALLOW_PROTOCOL": "file",
+            "MISE_OFFLINE": "1", "MISE_CEILING_PATHS": str(self.home), "MISE_TASK_RUN_AUTO_INSTALL": "false",
+        }
         self.config = self.coder / "config.toml"
         self.catalogs = self.home / "o"
         self.catalogs.mkdir()
 
     def call(self, *args, check=True, **extra):
-        result = subprocess.run(args, cwd=self.home, env=self.env | extra, text=True,
-                                stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+        result = run_isolated(args, cwd=self.home, env=self.env | extra, stdin=subprocess.DEVNULL, timeout=15)
         if check:
             self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
-    def publish(self, market, name, version="1.0.0", hook=False):
+    def publish(self, market, name, version="1.0.0", hook=False, lazy=True):
         repo = self.catalogs / market
         if not repo.exists():
             self.call("git", "init", "-qb", "main", repo)
@@ -372,6 +382,16 @@ class VideoPlugins(unittest.TestCase):
         ):
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_text(json.dumps(data))
+        if market != "hyperframes":
+            claude = repo / ".claude-plugin/marketplace.json"
+            claude.parent.mkdir(exist_ok=True)
+            plugins = [{"name": item["name"], "source": item["source"]["path"]} for item in entries]
+            claude.write_text(json.dumps({"name": market, "owner": {"name": "Sample"}, "plugins": plugins}))
+            manifest = folder / ".claude-plugin/plugin.json"
+            manifest.parent.mkdir(exist_ok=True)
+            manifest.write_text(json.dumps({"name": name, "version": version}))
+            if lazy and name == "project-video":
+                (folder / "prepare.py").write_text("# sample")
         for skill in names:
             file = folder / "skills" / skill / "SKILL.md"
             file.parent.mkdir(exist_ok=True, parents=True)
@@ -386,33 +406,62 @@ class VideoPlugins(unittest.TestCase):
         if market == "hyperframes":
             self.call("git", "-C", repo, "tag", f"v{version}")
 
-    def prompt(self):
-        result = self.call(self.wrapper, "debug", "prompt-input", CODEX_HOME=str(self.coder))
+    def prompt(self, home=None):
+        result = self.call(self.wrapper, "debug", "prompt-input", CODEX_HOME=str(home or self.coder))
         lines = (line for item in json.loads(result.stdout) for part in item.get("content", [])
                  for line in part.get("text", "").splitlines())
         return "\n".join(line for line in lines if "hyperframes" in line or "project-video" in line)
 
-    def test_bootstrap_installs_and_updates_the_skills_seen_by_a_new_coder(self):
+    def check_sessions(self, version):
+        for home in (self.coder, self.home / ".codex"):
+            prompt = self.prompt(home)
+            self.assertEqual(prompt.count("project-video:project-video:"), 1, prompt)
+            self.assertIn(f"/project-video/{version}/skills/project-video", prompt)
+            self.assertNotIn("hyperframes:", prompt)
+        for args in ([], ["--settings", str(self.home / CLAUDE[1])]):
+            data = json.loads(self.call("claude", *args, "plugin", "list", "--json").stdout)
+            video, = [item for item in data if item["id"] == "project-video@kvokka-harness-plugins"]
+            self.assertTrue(video["enabled"])
+            self.assertFalse(any(item["enabled"] for item in data if item["id"].startswith("hyperframes@")))
+            self.assertEqual(video["version"], version)
+            self.assertTrue((Path(video["installPath"]) / "prepare.py").is_file())
+
+    def test_bootstrap_installs_and_repeats_in_all_profiles(self):
         self.publish("kvokka-harness-plugins", "project-video")
-        self.publish("hyperframes", "hyperframes", "0.10.81")
-        self.publish("hyperframes", "hyperframes", "0.11.0")
-        self.assertNotIn("project-video:project-video", self.prompt())
-        for version in ("1.0.0", "1.0.0", "2.0.0"):
-            if version == "2.0.0":
-                self.publish("kvokka-harness-plugins", "project-video", version)
-            self.dot.deploy(".t3/codex-coder")
+        for _ in range(2):
             self.call("mise", "bootstrap", "--only", "task", "--yes")
-            prompt = self.prompt()
-            self.assertIn("hyperframes:hyperframes-cli", prompt)
-            for name, release in (("project-video", version), ("hyperframes", "0.10.81")):
-                self.assertIn(f"{name}:{name}:", prompt)
-                self.assertIn(f"/{name}/{release}/skills/{name}", prompt)
-            self.assertFalse((self.home / ".codex/plugins").exists())
+            self.check_sessions("1.0.0")
+
+    def test_upgrade_replaces_old_plugin_and_leaves_old_guides_off(self):
+        self.publish("kvokka-harness-plugins", "hyperframes", lazy=False)
+        self.publish("kvokka-harness-plugins", "project-video", lazy=False)
+        self.publish("hyperframes", "hyperframes")
+        self.call("claude", "plugin", "marketplace", "add", "o/kvokka-harness-plugins")
+        self.call("claude", "plugin", "install", "hyperframes@kvokka-harness-plugins")
+        self.call("claude", "plugin", "install", "project-video@kvokka-harness-plugins")
+        self.assertTrue(next(item["enabled"] for item in json.loads(self.call("claude", "plugin", "list", "--json").stdout)
+                             if item["id"] == "hyperframes@kvokka-harness-plugins"))
+        for home in (self.coder, self.home / ".codex"):
+            env = {"CODEX_HOME": str(home)}
+            self.call("codex", "plugin", "marketplace", "upgrade", "kvokka-harness-plugins", **env)
+            self.call("codex", "plugin", "add", "project-video@kvokka-harness-plugins", **env)
+            self.call("codex", "plugin", "marketplace", "add", "https://github.com/o/hyperframes.git", **env)
+            self.call("codex", "plugin", "add", "hyperframes@hyperframes", **env)
+            self.assertIn("hyperframes:hyperframes-cli", self.prompt(home))
+        self.publish("kvokka-harness-plugins", "project-video", "2.0.0")
+        self.dot.deploy(".t3/codex-coder", ".codex/config.toml", *CLAUDE)
+        self.call("mise", "run", "--global", "bootstrap:video")
+        self.check_sessions("2.0.0")
+
+    def test_old_marketplace_cannot_report_a_successful_upgrade(self):
+        self.publish("kvokka-harness-plugins", "project-video", lazy=False)
+        result = self.call("mise", "run", "--global", "bootstrap:video", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("prepare.py", result.stderr)
 
     def test_refresh_never_approves_hooks_and_the_launcher_refuses_an_unverified_update(self):
         self.publish("kvokka-harness-plugins", "session-hold", hook=True)
         self.publish("kvokka-harness-plugins", "project-video", hook=True)
-        self.publish("hyperframes", "hyperframes", "0.10.81")
         policy = self.coder / "trusted-marketplaces.toml"
         policy.write_text('[marketplaces]\n"session-hold@kvokka-harness-plugins" = "o/kvokka-harness-plugins#123"\n')
         gh = self.home / "gh"
@@ -428,7 +477,6 @@ class VideoPlugins(unittest.TestCase):
         self.assertEqual(tomllib.loads(self.config.read_text())["hooks"]["state"], before)
 
     def test_unavailable_marketplace_stops_installation(self):
-        self.publish("kvokka-harness-plugins", "project-video")
         result = self.call("mise", "run", "--global", "bootstrap:video", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("transport 'https' not allowed", result.stderr)
@@ -436,7 +484,6 @@ class VideoPlugins(unittest.TestCase):
 
     def test_catalog_without_the_requested_plugin_stops_installation(self):
         self.publish("kvokka-harness-plugins", "sample")
-        self.publish("hyperframes", "hyperframes", "0.10.81")
         result = self.call("mise", "run", "--global", "bootstrap:video", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("project-video", result.stderr)
