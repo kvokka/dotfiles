@@ -87,7 +87,7 @@ enabled = false
 enabled = false
 
 [plugins."session-hold@kvokka-harness-plugins"]
-enabled = true
+enabled = false
 
 [plugins."user-report@kvokka-harness-plugins"]
 enabled = false

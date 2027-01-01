@@ -52,7 +52,7 @@
     "before-after@kvokka-harness-plugins": false,
     "hyperframes@kvokka-harness-plugins": false,
     "project-video@kvokka-harness-plugins": false,
-    "session-hold@kvokka-harness-plugins": true,
+    "session-hold@kvokka-harness-plugins": false,
     "user-report@kvokka-harness-plugins": false,
     "frontend-design@claude-plugins-official": false,
     "pohuy@pohuy": false,

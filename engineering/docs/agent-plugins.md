@@ -11,13 +11,16 @@ The [settings](../../home/dot-t3) choose the plugins of each client. Install the
 
 | Plugin | Main clients | `claude-coder` | `codex-coder` |
 | --- | --- | --- | --- |
-| `engineering-principles`, `session-hold` | On | On | On |
+| `engineering-principles` | On | On | On |
+| `session-hold` | Off | Off | Off |
 | `before-after` | Installed, off | On | On |
 | `user-report` | Installed, off | Off | |
 | `project-video` with `hyperframes` | Installed, off | Off | On, Linux alone |
 
 Turn a plugin on for a chat that needs it. The next deployment turns it off again.
 
+- **Decision (owner, 2027-01-02):** keep `session-hold` off in all four profiles. **Why:** T3 workflows don't use
+  the [disk guard's messages or holds](disk-guard.md#inspect-it). **Reopen when:** a workflow needs them.
 - **Decision (owner, 2026-12-29):** the main clients have no plugin for questions.
 - **Decision (owner, 2026-12-21):** all required reading and writing rules come from Engineering Principles. **Why:** its
   hooks also credit rules delivered at session start. A separate skill repeated and contradicted them. **Reopen when:**
@@ -31,7 +34,7 @@ Both Claude clients share `~/.claude/plugins`.
 claude plugin marketplace add kvokka-agent/engineering-principles
 claude plugin marketplace add kvokka/kvokka-harness-plugins
 claude plugin install --scope user engineering-principles@engineering-principles
-for plugin in before-after session-hold user-report project-video; do
+for plugin in before-after user-report project-video; do
   claude plugin install --scope user "$plugin@kvokka-harness-plugins"
 done
 ```
@@ -49,7 +52,6 @@ codex plugin marketplace upgrade engineering-principles
 codex plugin marketplace upgrade kvokka-harness-plugins
 codex plugin add engineering-principles@engineering-principles
 codex plugin add before-after@kvokka-harness-plugins
-codex plugin add session-hold@kvokka-harness-plugins
 )
 ```
 
