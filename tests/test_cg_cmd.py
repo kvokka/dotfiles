@@ -341,6 +341,58 @@ else:
                 self.assertEqual(claude, [pid, "claude", "thread", str(self.project)])
                 self.assertEqual(codex[1:3], ["codex", "codex-thread"])
 
+    def test_clients_and_interactive_commands_register_before_the_first_denial(self):
+        script = self.home / ".config/docker-compose/local-dev/cg-cmd"
+        script.parent.mkdir(parents=True)
+        shutil.copy(self.scripts["no tree"], script)
+        self.profile.write_text(self.profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("nono")}",'))
+        commands = self.home / ".local/state/nono-denials/sessions/commands"
+        for name, agent in (("claude", "claude"), ("codex-trusted", "codex")):
+            client = self.home / ".local/bin" / name
+            client.parent.mkdir(parents=True, exist_ok=True)
+            client.write_text('#!/bin/bash\necho $$\nexport ' + (
+                'CODEX_THREAD_ID=child' if agent == "codex" else 'CLAUDE_CODE_SESSION_ID=child'
+            ) + '\n"$1" \'echo $$\'\n')
+            client.chmod(0o755)
+            for profile in ("", "agent-cmd"):
+                with self.subTest(agent=agent, profile=profile):
+                    commands.unlink(missing_ok=True)
+                    result = run_isolated([script, "--session", client, script], cwd=self.project, timeout=5,
+                                          env=self.env | {"NONO_PROFILE": profile, "AGENT_CONTEXT": "session",
+                                                          "T3CODE_THREAD_ID": "owner"})
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    outer, inner = result.stdout.splitlines()
+                    self.assertEqual([line.split("\t") for line in commands.read_text().splitlines()], [
+                        [outer, agent, "owner", str(self.project)],
+                        [inner, agent, "child" if agent == "codex" else "owner", str(self.project)],
+                    ])
+
+    def test_only_interactive_sessions_can_read_the_active_log(self):
+        log = self.home / ".local/state/nono-denials/denials.log"
+
+        def launch(command, profile=""):
+            return run_isolated([SCRIPT, "--session", "sh", "-c", command], cwd=self.project,
+                                env=self.env | {"NONO_PROFILE": profile}, timeout=5)
+
+        read = "cat ~/.local/state/nono-denials/denials.log"
+        first = launch(read)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, "")
+        log.write_text("denied\n")
+        self.assertEqual(launch(read).stdout, "denied\n")
+        log.with_suffix(".log.1").touch()
+        for result in (launch("echo changed >> ~/.local/state/nono-denials/denials.log"), launch(read, "agent-cmd"),
+                       launch(read + ".1")):
+            self.assertIn("Permission denied", result.stderr)
+            self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(log.read_text(), "denied\n")
+        self.refused(self.scripts["no tree"], 'cat ~/.local/state/nono-denials/denials.log')
+        log.unlink()
+        log.symlink_to(self.secret)
+        result = run_isolated([SCRIPT, "--session", "true"], cwd=self.project, env=self.env | {"NONO_PROFILE": ""}, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlink", result.stderr)
+
     def test_session_has_a_temporary_folder_of_its_own(self):
         own = str(self.agents / SESSION)
         for name, script in self.scripts.items():

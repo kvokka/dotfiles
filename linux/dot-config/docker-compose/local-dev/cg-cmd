@@ -31,6 +31,22 @@ prepare() {
   done
 }
 
+# Landlock names the pid that entered each sandbox. Register inside the client sandbox:
+# its sessions directory is writable by agents and must never be followed outside it.
+denials=~/.local/state/nono-denials
+register() {
+  [[ -d $denials/sessions ]] || return 0  # standalone command without a session or collector
+  local agent=$1 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID}
+  [[ $CODEX_THREAD_ID || $CODEX_TOOL_CALL_ID ]] && agent=codex thread=${CODEX_THREAD_ID:-$thread}
+  printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" >> "$denials/sessions/commands"
+}
+
+if (( $# > 2 )) && [[ $1 == --client ]]; then
+  register "$2"
+  shift 2
+  exec "$@"
+fi
+
 if (( $# > 1 )) && [[ $1 == --session ]]; then
   shift
   prepare
@@ -48,9 +64,24 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
       fi
     done
     (umask 077 && mkdir -p ~/.t3/userdata/secrets/files) || exit 1
+    # Landlock grants the current inode. Create it even when the daemon has not started.
+    for path in ~/.local ~/.local/state "$denials" "$denials/denials.log"; do
+      if [[ -L $path ]]; then
+        echo "cg-cmd: $path must not be a symlink" >&2
+        exit 1
+      fi
+    done
+    if [[ ! -e $denials/denials.log ]]; then
+      (umask 077 && mkdir -p "$denials" && : >> "$denials/denials.log") || exit 1
+    fi
+    [[ -f $denials/denials.log ]] || { echo "cg-cmd: expected a regular denials.log" >&2; exit 1; }
   fi
   mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
     ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
+  case ${1##*/} in
+    claude) set -- "$0" --client claude "$@" ;;
+    codex-trusted) set -- "$0" --client codex "$@" ;;
+  esac
   exec nono wrap -s -p "$profile" -- "$@"
 fi
 
@@ -128,16 +159,13 @@ elif [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
     prepare
   fi
   run=(nono wrap -s -- "${run[@]}")
+elif [[ $AGENT_CONTEXT == session && ! $CLAUDE_PLUGIN_ROOT ]]; then
+  # Give each interactive command its own Landlock pid too, with the same access as its client.
+  run=(nono wrap -s -p agent-interactive -- "${run[@]}")
 fi
 
-# Becomes the command. Under nono it first leaves its pid and session for the log
-# of refusals (nono-denials, next to this), whose daemon makes the file.
 start() {
-  local commands=~/.local/state/nono-denials/sessions/commands agent=claude thread=$T3CODE_THREAD_ID
-  [[ $CODEX_THREAD_ID ]] && agent=codex thread=$CODEX_THREAD_ID
-  if [[ ${run[0]} == nono && -w $commands ]]; then
-    printf '%s\t%s\t%s\t%s\n' "$BASHPID" "$agent" "${thread:--}" "${PWD//[$'\t\n']/ }" >> "$commands"
-  fi 2> /dev/null # a sandbox around this one may forbid it
+  if [[ ${run[0]} == nono ]]; then register claude; fi
   exec "${run[@]}"
 }
 
