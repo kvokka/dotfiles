@@ -39,7 +39,12 @@ Neither command follows redirects. They exit with 0 on success and 1 on failure.
 
 **Decision (owner, 2027-01-01):** Use the project's fnox rules and secrets for interactive requests.
 **Why:** Agents can restore an approved route themselves without keeping a second list of paths and fingerprints.
-**Reopen when:** fnox can constrain project rules and send selected secrets in JSON itself.
+**Reopen when:** fnox ships either [trusted project policies (#1539)](https://github.com/jdx/fnox/discussions/1539)
+or [credential substitution in JSON fields (#1540)](https://github.com/jdx/fnox/discussions/1540).
+
+Replace the local rule comparison with the trusted policy and the custom PATCH code with JSON substitution.
+Remove `agent-request` and its launch step in `agent-env` once both clients pass the delivery and refusal tests
+with fnox alone.
 
 ### Approve a project
 
