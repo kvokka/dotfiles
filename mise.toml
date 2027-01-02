@@ -11,7 +11,7 @@ python = "3.15"
 shellcheck = "0.12"
 
 bun = "1.5"
-rumdl = "0.4"
+rumdl = "0.5.0" # fixes CVE-2026-163957. `0.5` resolves from 2027-01-03 on, see minimum_release_age
 "github:kvokka/gh-workflows" = "v0.1.0" # check-markers, check-file-lines, check-docs. The workflows pin the same release
 vale = "3.33"
 lychee = "0.25"
