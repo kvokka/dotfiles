@@ -1,0 +1,20 @@
+# Temporary: it goes before the pull request.
+name: probe
+on:
+  push:
+    branches: [t3/rethink-agent-sandbox-tools]
+permissions:
+  contents: read
+jobs:
+  bwrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Try bubblewrap
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          uname -r; docker version --format '{{.Server.Version}}'
+          tests/probe/run.sh
