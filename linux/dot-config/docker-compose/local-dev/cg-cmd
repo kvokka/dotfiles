@@ -108,6 +108,7 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
       if [[ $(< "$core_pattern") == '|'* ]]; then
         zero_core_filter || echo "cg-cmd: Claude cannot start in this terminal with piped core dumps" >&2
       fi
+      set -- "$0" --client terminal "$@"
       ;;
     claude)
       protect_claude || exit 1

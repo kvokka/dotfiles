@@ -58,9 +58,13 @@ After `dotfiles-apply` replaces the collector, mise restarts it if it was runnin
 permissions and client registration. Rotation keeps the active file open to that chat. The previous log goes to
 `denials.log.1`. For errors of the collector, see [daemon logs](#daemon-logs).
 
-`cg-cmd` registers the client for native tools and each shell command under its own process ID. Interactive commands
-use the same profile as the client. Look for the T3 thread, or for a Codex command, its own thread. Without a thread
-the log uses Claude's session ID or `pid-<number>`. A dash means the collector found no registration.
+`cg-cmd` registers clients, T3 terminals and shell commands. Interactive commands use the same profile as the client.
+When a test or tool starts its own sandbox, the collector follows the enclosing Landlock layers to the nearest
+registered session. Look for the T3 thread, Claude's session ID or the Codex command's own thread.
+
+A client can start before its first chat and serve several threads. For a line with only `client PID`, look for
+that PID on nearby command lines with a session ID. The client alone can't identify a thread. An
+`unregistered sandbox PID` means no layer matched the current or previous registration file.
 
 **Decision (owner, 2027-01-02):** Log a Landlock refusal only when the system call fails with a permission error.
 **Why:** A shell can open an existing pipe through `/dev/fd` with `O_CREAT` even when Landlock refuses creation.

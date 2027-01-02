@@ -30,7 +30,7 @@ REFUSALS = tuple(str(-code) for code in (errno.EACCES, errno.EPERM, errno.EXDEV)
 PROGRAM = r"""
 // Emit only confirmed failures. finish(0) discards an unconfirmed check.
 // Only failures consume the one-minute deduplication key.
-macro finish(result, @pending, @names, @seen) {
+macro finish(result, @pending, @names, @parents, @seen) {
   $ret = result;
   for ($part : 0..2) {
     if (!has_key(@pending, (tid, $part))) { break; }
@@ -41,6 +41,11 @@ macro finish(result, @pending, @names, @seen) {
       @seen[$key] = 1;
       $device = $event.2;
       printf("D %d %d %x %d:%d %s\n", tid, $event.1, $key.2, $device >> 20, $device & 0xfffff, $key.3);
+    }
+    for ($depth : 0..15) {
+      if ($depth >= $event.4) { break; }
+      if ($report) { printf("P %d %d %d\n", tid, $depth, @parents[tid, $part, $depth]); }
+      $removed = delete(@parents, (tid, $part, $depth));
     }
     for ($component : 0..32) {
       if ($component >= $event.3) { break; }
@@ -68,7 +73,7 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
     if (($r->access & 0x2000) && !has_key(@pending, (tid, 1))) {
       $slot = 1;
     } else {
-      finish(0, @pending, @names, @seen);
+      finish(0, @pending, @names, @parents, @seen);
     }
   }
   if ((uint64)$d != 0) {
@@ -76,6 +81,19 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
     $identity = ($h->id, (uint64)$d, $r->access, comm);
     $pid = $h->details->pid;
     $dev = $d->d_sb->s_dev;
+    // LANDLOCK_MAX_NUM_LAYERS is 16 including this domain. Save PIDs, never kernel pointers.
+    $ancestor = $h;
+    $levels = 0;
+    for ($layer : 0..15) {
+      $ancestor = $ancestor->parent;
+      if ((uint64)$ancestor == 0) { break; }
+      if ((uint64)$ancestor->details == 0) { continue; }
+      $parent = $ancestor->details->pid;
+      if ((uint64)$parent != 0) {
+        @parents[tid, $slot, $levels] = $parent->numbers[$parent->level].nr;
+        $levels++;
+      }
+    }
     $count = 0;
     for ($i : 0..32) {
       if ($d == $d->d_parent) { break; }
@@ -83,18 +101,18 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
       $count++;
       $d = $d->d_parent;
     }
-    @pending[tid, $slot] = ($identity, $pid->numbers[$pid->level].nr, $dev, $count);
+    @pending[tid, $slot] = ($identity, $pid->numbers[$pid->level].nr, $dev, $count, $levels);
   }
 }
 tracepoint:raw_syscalls:sys_exit /has_key(@pending, (tid, 0))/ {
-  finish(args.ret, @pending, @names, @seen);
+  finish(args.ret, @pending, @names, @parents, @seen);
 }
 // A task may exit without returning or run a check outside an ordinary syscall.
 tracepoint:raw_syscalls:sys_enter,tracepoint:sched:sched_process_exit /has_key(@pending, (tid, 0))/ {
-  finish(0, @pending, @names, @seen);
+  finish(0, @pending, @names, @parents, @seen);
 }
 interval:s:60 { clear(@seen); printf("-\n"); }
-end { clear(@seen); clear(@pending); clear(@names); }
+end { clear(@seen); clear(@pending); clear(@names); clear(@parents); }
 """.replace("REFUSAL_TEST", " || ".join(f"$ret == {code}" for code in REFUSALS))
 
 # LANDLOCK_ACCESS_FS_*. For a new, removed or moved file the kernel names the folder it is in.
@@ -147,15 +165,55 @@ def rotate(file):
             file.replace(f"{file}.1")
 
 
-def session(pid):
-    """The latest command that started under this pid."""
+def registrations(pids):
+    """Take the latest registration of each layer, even when the command predates rotation."""
+    found = {}
+    wanted = set(pids)
     for file in (COMMANDS, Path(f"{COMMANDS}.1")):
-        if file.exists():
-            for line in reversed(file.read_text(errors="replace").splitlines()):
-                fields = line.split("\t")
-                if fields[0] == pid and len(fields) >= 4:
-                    return *fields[1:4], fields[4:] == ["core=0"]
-    return "-", "-", "-", False
+        if not file.exists():
+            continue
+        # A missing inner PID is common. Search whole fields without decoding every line in both files.
+        rows = b"\n" + file.read_bytes()
+        for pid in wanted.copy():
+            prefix = b"\n" + pid.encode() + b"\t"
+            start = rows.rfind(prefix)
+            if start < 0:
+                continue
+            start += len(prefix)
+            end = rows.find(b"\n", start)
+            fields = rows[start:end if end >= 0 else None].decode(errors="replace").split("\t")
+            if len(fields) >= 3:
+                found[pid] = fields
+                wanted.remove(pid)
+        if not wanted:
+            break
+    return found
+
+
+def session(pid, parents):
+    """Follow the Landlock chain, never the last active thread of a shared client."""
+    layers = [pid, *parents]
+    found = registrations(layers)
+    client = None
+    owner = None
+    zero_core = found.get(pid, [])[3:] == ["core=0"]
+    for layer in layers:
+        if layer not in found:
+            continue
+        agent, thread, folder = found[layer][:3]
+        if thread == f"pid-{layer}":
+            if client is None:
+                client = layer, agent, folder
+        elif owner is None:
+            owner = agent, thread, folder
+    if owner:
+        agent, thread, folder = owner
+        via = f"client PID {client[0]}, " if client else ""
+        return agent, folder, f"in {shown(folder)}, {via}session {thread}", zero_core
+    if client:
+        layer, agent, folder = client
+        return agent, folder, f"in {shown(folder)}, client PID {layer}", zero_core
+    return "unknown", "", f"unregistered sandbox PID {pid}", False
 
 
 def reload_collector():
@@ -186,11 +244,17 @@ def main():
             rotate(COMMANDS)
             COMMANDS.touch()
         elif kind == "D":
-            pending[key] = (rest.split(" ", 3), [])
+            pending[key] = (rest.split(" ", 3), [], [])
+        elif kind == "P" and key in pending:
+            # After a lost record, never skip over a closer session to guess a different one.
+            depth, _, parent = rest.partition(" ")
+            parents = pending[key][2]
+            if depth == str(len(parents)) and parent.isdecimal() and parent != "0":
+                parents.append(parent)
         elif kind == "N" and key in pending:
             pending[key][1].append(rest)
         elif kind == "E" and key in pending:
-            fields, names = pending.pop(key)
+            fields, names, parents = pending.pop(key)
             # Never report a partial path if the trace lost records.
             result, _, count = rest.partition(" ")
             if len(fields) != 4 or result not in REFUSALS or count != str(len(names)) or not all(names):
@@ -200,7 +264,7 @@ def main():
             path = seen_here(device, names, table)
             if probe(program, action, path):
                 continue
-            agent, thread, folder, zero_core = session(pid)
+            agent, folder, context, zero_core = session(pid, parents)
             if (zero_core and agent == "claude" and program in ("claude", "zsh")
                     and action == "write" and path == f"/proc/{pid}/coredump_filter"):
                 continue
@@ -210,7 +274,7 @@ def main():
             with LOG.open("a") as log:
                 log.write("  ".join((
                     time.strftime("%F %T"), agent.ljust(6), program.ljust(15), action.ljust(9),
-                    path, f"(in {shown(folder)}, session {thread})",
+                    path, f"({context})",
                 )) + "\n")
     raise SystemExit(observer.wait() or 1)
 

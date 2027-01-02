@@ -412,6 +412,8 @@ else:
                                   cwd=self.project, env=self.env | {"NONO_PROFILE": ""}, timeout=5)
             self.assertEqual((result.returncode, result.stdout), (0, "started\n"), result.stderr)
             self.assertEqual((local / "mask").read_text(), expected + "\n")
+            entries = (self.home / ".local/state/nono-denials/sessions/commands").read_text().splitlines()
+            self.assertEqual([line.split("\t")[1] for line in entries[-2:]], ["terminal", "claude"])
         # A direct launch can set the mask even with the same pipe configured.
         (local / "mask").write_text("00000033\n")
         result = run_isolated([script, "--session", client], cwd=self.project, env=self.env, timeout=5)
