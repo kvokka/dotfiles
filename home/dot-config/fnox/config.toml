@@ -57,6 +57,7 @@ HF_TOKEN = { provider = "age_agent", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IH
 # fnox requires a secret or lease per rule. This public marker carries no credential.
 PUBLIC_GET = { default = "fnox-public-get-without-credentials", env = "exec" }
 TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN= { provider = "age_agent", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5ICtZTkIrZyBxQS9pZld5S2k5bHUzenpQWGNSbFhxbXk0Z0phY3lDbGhaQVhSZm1namhFCjI4cUFwbTNuNW1WZ0M4OVA3TkY1RWR2WjgvNHZpc1BNTGVJOHZzUmQrZHMKLT4gbXwtZ3JlYXNlIEJLVH5tSkEgdCBgLF0vJl51IExvCkFydFQrM1FsZUdmSGtOaXhzeVgvU0t5aTExK0FEb2NMZlRkSkE5anRvb3htK3h5NmprR0IvNjFqWHdVTGs3NXQKQXdBbjd6TXpGd2FHQlUxckErTzhxSXdkS3cKLS0tIGtNNk4xU3grRURwVlRDT3Y2cnBYbnlsaFJsTE9RRWtoQnBlNnFTZlZ2ZEEKQfVeCGwkXSFkEjadAp3toE7zaNKQUhMv+1d8nFDThJsOgORbtFsNbeTSSj7TTLJVgUiSelhkkjtDIe7gjVHjkPFDhavCUCFGwxXJd80H", env = "exec" }
+TELEGRAM_KVOKKA_ALERTS_CHAT_ID= { provider = "age_agent", value = "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5ICtZTkIrZyBVa1BlaW1sSzVESlExTnpPRFdiRHJwZE5GdW5PNVZBOC96MXVYVS9yR21JCmIrd3dNT3g2OEZZNzQ1MmxRVnN6UytBTkxwbDRpYW44ZzU5c21lVnZUTlkKLT4gNzotZ3JlYXNlIH1POEklT1QgIko4Snc6CisyTjMKLS0tIHlHYm5MSkx1NnFDM2JsT082RUc3L05hZlpwY0xSeDdOZjZ6S1Ywd29ITUkKHVyhTMN9S3l7K+kiCcVKbXpYqEX+AUnZVr5m+/jEscKY126aHBCyHtQ=", env = "exec" }
 
 # The container's shared proxy takes exact hosts. With no header or query, fnox uses Authorization.
 [proxy]
