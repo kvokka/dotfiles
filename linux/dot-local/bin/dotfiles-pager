@@ -11,6 +11,7 @@ Exits with 0 once the daemon or Telegram has taken the message and with 1 otherw
 """
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -28,8 +29,9 @@ CONFIG = HOME / ".config/pager/alertmanager.yml"
 STATE = HOME / ".local/state/pager"
 FAILURES = STATE / "failures"  # how often in a row each task failed
 DIRECT = STATE / "direct"  # when each alert last went past the daemon
-THREADS = STATE / "t3-hook"  # the address of the webhook task, as T3 shows it
-T3 = "http://127.0.0.1:3773"
+LATEST = STATE / "latest"  # when the newest event of each daemon that the pager knows happened
+T3_TASK = HOME / ".config/pager/t3-task.mjs"
+T3 = ("127.0.0.1", 3773)
 ADDRESS = "127.0.0.1:9093"  # also the ready_port in mise/config.devcontainer.toml
 TELEGRAM = "https://api.telegram.org"
 TOKEN, CHAT = "TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN", "TELEGRAM_KVOKKA_ALERTS_CHAT_ID"
@@ -62,16 +64,16 @@ def alert(name, where, summary="", level="critical", minutes=60):
             "annotations": {"summary": summary}, "endsAt": ends.isoformat()}
 
 
-def deliver(*alerts, resolved=False):
+def deliver(*alerts, resolved=False, newest=lambda send: send()):
     until = time.monotonic() + PATIENCE
     while True:
         try:
-            post(f"http://{ADDRESS}/api/v2/alerts", alerts)
+            newest(lambda: post(f"http://{ADDRESS}/api/v2/alerts", alerts))
             return
         except urllib.error.HTTPError as error:
             sys.exit(f"dotfiles-pager: the daemon refused the alert: {error.read().decode(errors='replace')[:500]}")
         except OSError as error:
-            if resolved or time.monotonic() > until:
+            if time.monotonic() > until:
                 reason = error
                 break
         time.sleep(1)
@@ -120,15 +122,63 @@ def send():
         sys.exit(f"dotfiles-pager: cannot reach Telegram ({type(error).__name__})")  # the text could quote the address with the token
 
 
+def started():
+    """When pitchfork ran this hook. `time.time()` comes later by as long as Python took to start."""
+    ticks = int(Path("/proc/self/stat").read_text().rpartition(")")[2].split()[19])
+    return time.time_ns() - time.clock_gettime_ns(time.CLOCK_BOOTTIME) + ticks * 10**9 // os.sysconf("SC_CLK_TCK")
+
+
+def in_order(daemon):
+    """A new container starts all daemons at once, and their hooks wait for the pager together. Without this, a daemon that
+    came up could be reported as down afterwards."""
+    happened = started()
+
+    def newest(send):
+        LATEST.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with open(LATEST / daemon, "a") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            if file.tell() and os.fstat(file.fileno()).st_mtime_ns > happened:
+                return
+            send()
+            file.write("x" * (not file.tell()))
+            file.flush()
+            os.utime(file.fileno(), ns=(happened, happened))
+
+    return newest
+
+
+def connect_t3():
+    """Without the address of T3, Telegram alone hears of problems. It hears of this one too."""
+    failed = subprocess.run(["bun", T3_TASK], stderr=subprocess.PIPE, text=True, timeout=120)
+    if failed.returncode:
+        log("error", "t3-task-failed", reason=failed.stderr.strip())
+        deliver(alert("AgentsOff", "pager", f"T3 gave no webhook task, so alerts start no agent. {failed.stderr.strip()}", minutes=LASTING))
+    else:
+        deliver(alert("AgentsOff", "pager", minutes=0), resolved=True)
+
+
+def t3_is_up():
+    try:
+        socket.create_connection(T3, timeout=5).close()
+    except OSError:
+        return False
+    return True
+
+
 def hook(event):
     """A daemon went up or down. pitchfork passes the details in the environment."""
     daemon = os.environ["PITCHFORK_DAEMON_ID"].rpartition("/")[2]
+    newest = in_order(daemon)
     code, reason = os.environ.get("PITCHFORK_EXIT_CODE"), os.environ.get("PITCHFORK_EXIT_REASON")
     up = [alert("DaemonDown", daemon, level=level, minutes=0) for level in LEVELS]
     if event == "ready":
-        deliver(*up, resolved=True)
+        deliver(*up, resolved=True, newest=newest)
+        # Whichever of the two comes up last does it.
+        if daemon == "t3" or daemon == "pager" and t3_is_up():
+            connect_t3()
     elif event == "stop" or reason == "stop":
-        deliver(*up, alert("DaemonRestarts", daemon, level="warning", minutes=0), resolved=True)
+        deliver(*up, alert("DaemonRestarts", daemon, level="warning", minutes=0), resolved=True,
+                newest=newest)
     elif event == "retry":
         count = int(os.environ["PITCHFORK_RETRY_COUNT"])
         # The next attempt comes after 2 ** count seconds, an hour at most, and renews it. A daemon stopped while it
@@ -136,10 +186,13 @@ def hook(event):
         waits = 2 * min(2**count, 3600) / 60
         # Once it is up, `ready` ends the first. The second sees a daemon that comes up and falls again and again.
         deliver(alert("DaemonDown", daemon, f"It does not start, attempt {count}.", "warning", RESTARTED + waits),
-                alert("DaemonRestarts", daemon, f"It keeps restarting, {count} times by now.", "warning", RESTARTED))
+                alert("DaemonRestarts", daemon, f"It keeps restarting, {count} times by now.", "warning", RESTARTED), newest=newest)
     else:
-        deliver(alert("DaemonDown", daemon, f"It ended with code {code}, and pitchfork does not start it again.",
-                      minutes=LASTING))
+        # Out of retries, which pitchfork keeps counting over restarts of the container. There, a terminal or the bootstrap
+        # starts the daemon again once its program is installed.
+        level = "warning" if reason == "fail" else "critical"
+        deliver(alert("DaemonDown", daemon, f"It ended with code {code}, and pitchfork does not start it again.", level, LASTING),
+                newest=newest)
 
 
 def task(event):
@@ -164,10 +217,11 @@ def task(event):
 
 
 def serve():
-    def hand_over(number, name, value, pattern, remedy):
+    def hand_over(number, name, pattern):
+        value = os.environ.pop(name, "")
         if not re.fullmatch(pattern, value):
             # The other receiver still works.
-            log("error", "receiver-off", missing=name, remedy=remedy)
+            log("error", "receiver-off", missing=name, remedy="engineering/docs/pager.md")
         file = os.memfd_create(name, 0)
         os.write(file, value.encode())
         if file != number:  # the system may have given this very number
@@ -175,12 +229,9 @@ def serve():
             os.close(file)
 
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
-    guide = "engineering/docs/pager.md"
-    # T3 shows the address of its relay. The last two parts, the task and its token, work on this machine without it.
-    shown = re.fullmatch(r"https?://\S+/hooks/(?:\S+/)?([^/\s]+/[^/\s]+)\s*", THREADS.read_text() if THREADS.exists() else "")
-    hand_over(10, "t3-hook", f"{T3}/api/hooks/{shown[1]}" if shown else "", r"\S+", guide)
-    hand_over(11, TOKEN, os.environ.pop(TOKEN, ""), r"\d+:[\w-]+", guide)
-    hand_over(12, CHAT, os.environ.pop(CHAT, ""), r"-?\d+", guide)
+    hand_over(10, TOKEN, r"\d+:[\w-]+")
+    hand_over(11, CHAT, r"-?\d+")
+    os.chdir(HOME)  # the url_file of alertmanager.yml starts here
     os.execvp("alertmanager", ["alertmanager", f"--config.file={CONFIG}", f"--storage.path={STATE / 'alertmanager'}",
                                f"--web.listen-address={ADDRESS}", "--cluster.listen-address=", "--log.level=warn"])
 

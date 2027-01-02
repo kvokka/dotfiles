@@ -15,9 +15,10 @@ Other daemons only tell it the level, the place and the problem.
 | --- | --- | --- |
 | The disk is 90% full | `DiskFull` | `critical` |
 | A daemon floods the logs, or they are too large to delete | `LogsFlooded`, `LogsNotCleared` | `critical` |
-| A daemon ended, and Pitchfork doesn't start it again | `DaemonDown` | `critical` |
-| A daemon can't start or keeps restarting | `DaemonDown`, `DaemonRestarts` | `warning` |
+| A daemon ended by itself, and Pitchfork doesn't start it again | `DaemonDown` | `critical` |
+| A daemon can't start, runs out of retries or keeps restarting | `DaemonDown`, `DaemonRestarts` | `warning` |
 | A scheduled task failed five times in a row | `TaskFails` | `critical` |
+| T3 gives the pager no task, so alerts start no agent | `AgentsOff` | `critical` |
 
 - `critical` goes out at once, `warning` only if the problem lasts six minutes. A single restart wakes nobody.
 - Repeated reports of one problem give one agent and one message. After a day without an end, both come again.
@@ -58,8 +59,6 @@ You are the agent that the pager started. Nobody watches you, and the owner has 
 
 ## Set it up
 
-Do this once. Without one of the two, the pager works with the other and logs `event=receiver-off`.
-
 **Telegram:** fnox holds the whole token from BotFather in `TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN` and the chat that gets the
 messages in `TELEGRAM_KVOKKA_ALERTS_CHAT_ID`. The number in front of the colon of a token is the bot, not a chat.
 Run `dotfiles-pager test` in a personal shell to try both. To change the chat:
@@ -77,22 +76,16 @@ Run `dotfiles-pager test` in a personal shell to try both. To change the chat:
    fnox -c home/dot-config/fnox/config.toml -P agent set TELEGRAM_KVOKKA_ALERTS_CHAT_ID --provider age_agent --env exec
    ```
 
-**T3**, on each new volume, because the task lives in the database of T3:
+**T3** needs nothing. Each time T3 or the pager comes up, [`t3-task.mjs`](../../linux/dot-config/pager/t3-task.mjs) creates
+or updates the webhook task `Pager` and saves its address in `~/.local/state/pager/t3-hook`. It adds the project
+`~/.dotfiles` if T3 has none. You can pause the task or change its model in **Settings → Scheduled tasks** of T3. A new start
+keeps both and resets the rest.
 
-1. Ask an agent in the project of the dotfiles for a scheduled task with the trigger `webhook`, a new thread for each run and this prompt:
+**Who knows the address can start agents.** The sandbox hides the file. **Rotate** in the settings of the task replaces the
+address, and `pitchfork restart pager` fetches the new one.
 
-   ```text
-   Alert {{body.groupLabels.alertname}} for {{body.groupLabels.where}}: {{body.commonAnnotations.summary}}
-   Follow the section "When an alert starts you" of engineering/docs/pager.md.
-   ```
-
-2. Copy the address of the task from T3's Settings, run this in a personal shell, paste the address and press Ctrl+D.
-   **Who knows the address can start agents.** The sandbox hides the file.
-
-   ```sh
-   install -Dm 600 /dev/stdin ~/.local/state/pager/t3-hook
-   pitchfork restart pager
-   ```
+T3 has no command for its tasks, so the script speaks the protocol of the web interface (tested with T3 0.1.18). If an update
+of T3 changes it, the alert `AgentsOff` says so in Telegram.
 
 ## Decisions
 
@@ -101,6 +94,8 @@ Run `dotfiles-pager test` in a personal shell to try both. To change the chat:
 - **Decision (owner, 2027-01-02):** Alertmanager, with a webhook task of T3 and Telegram behind it. **Why:** it groups,
   waits and repeats by itself. ntfy, Gotify and Apprise only deliver, and Keep and GoAlert need a database.
   **Reopen when:** it loses its Telegram or webhook receiver.
+- **Decision (owner, 2027-01-02):** the pager gets its task from T3 by itself. **Why:** nobody has to copy an address, and a
+  new installation works at once. **Reopen when:** T3 gets a command for scheduled tasks.
 - **Decision (owner, 2027-01-02):** the chat and the token are two secrets. **Why:** the token alone doesn't say whom to
   write to. **Reopen when:** alerts go to more than one chat.
 - **Decision (owner, 2027-01-02):** Telegram also covers a broken T3 or pager. It replaces the line in a new terminal
