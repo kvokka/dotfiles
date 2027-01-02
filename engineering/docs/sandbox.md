@@ -62,6 +62,13 @@ permissions and client registration. Rotation keeps the active file open to that
 use the same profile as the client. Look for the T3 thread, or for a Codex command, its own thread. Without a thread
 the log uses Claude's session ID or `pid-<number>`. A dash means the collector found no registration.
 
+**Decision (owner, 2027-01-02):** Log a Landlock refusal only when the system call fails with a permission error.
+**Why:** A shell can open an existing pipe through `/dev/fd` with `O_CREAT` even when Landlock refuses creation.
+
+The collector matches each check to the result on the same thread. It keeps `EACCES`, `EPERM` and the `EXDEV` that
+Landlock can return for a move or link between folders. A later check in one call replaces the earlier one, except
+that a move can report both folders. Checks without a matching system call result stay out of the log.
+
 For a failed file creation the log shows the folder. It groups repeats in the same sandbox by minute and omits
 [known probes](../../linux/dot-config/docker-compose/local-dev/nono-denials) by program, operation and path.
 

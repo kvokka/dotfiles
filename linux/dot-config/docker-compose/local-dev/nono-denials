@@ -2,11 +2,11 @@
 """Log what nono refused to the commands of the agents, one line per refusal (engineering/docs/sandbox.md
 of the dotfiles). The daemon `nono-denials` of mise/config.devcontainer.toml runs it.
 
-The kernel alone knows of a refusal: `nono wrap` is gone by then, and the program sees a plain error. bpftrace
-reports each one from there. The kernel names the process that entered the sandbox, and cg-cmd has written down
-which session that was.
+Landlock checks can fail even when the syscall succeeds. bpftrace matches each thread's checks to its
+syscall result. The kernel names the process that entered the sandbox, and cg-cmd records its session.
 """
 
+import errno
 import json
 import os
 import re
@@ -22,10 +22,36 @@ LOG = STATE / "denials.log"
 COMMANDS = STATE / "sessions/commands"  # pid, agent, session, folder, optional verified core mask
 LIMIT = 5 << 20  # bytes of a file before it becomes <name>.1
 
-# landlock_log_denial is called for each refusal, with a dentry whose names are walked up to the root of its file
-# system. A command that repeats one is reported once a minute. Type 3 is a refused path.
+# Linux Landlock returns EXDEV for a forbidden reparent. An unrelated error such as
+# ENOENT after a failed optional check is not evidence of a permission failure.
+REFUSALS = tuple(str(-code) for code in (errno.EACCES, errno.EPERM, errno.EXDEV))
+
 # The line of each minute ends bpftrace once nobody reads it: this process cannot signal one of root.
-PROGRAM = """
+PROGRAM = r"""
+// Emit only confirmed failures. finish(0) discards an unconfirmed check.
+// Only failures consume the one-minute deduplication key.
+macro finish(result, @pending, @names, @seen) {
+  $ret = result;
+  for ($part : 0..2) {
+    if (!has_key(@pending, (tid, $part))) { break; }
+    $event = @pending[tid, $part];
+    $key = $event.0;
+    $report = (REFUSAL_TEST) && !has_key(@seen, $key);
+    if ($report) {
+      @seen[$key] = 1;
+      $device = $event.2;
+      printf("D %d %d %x %d:%d %s\n", tid, $event.1, $key.2, $device >> 20, $device & 0xfffff, $key.3);
+    }
+    for ($component : 0..32) {
+      if ($component >= $event.3) { break; }
+      if ($report) { printf("N %d %s\n", tid, @names[tid, $part, $component]); }
+      $removed = delete(@names, (tid, $part, $component));
+    }
+    if ($report) { printf("E %d %lld %d\n", tid, $ret, $event.3); }
+    $removed = delete(@pending, (tid, $part));
+  }
+}
+
 fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
   $r = args.request;
   $h = args.subject->domain->hierarchy;
@@ -35,24 +61,41 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
   if ($kind == 10) { $d = $r->audit.u.dentry; }
   if ($kind == 11) { $d = $r->audit.u.op->path.dentry; }
   if ($kind == 12) { $d = $r->audit.u.file->f_path.dentry; }
-  // A runtime probe must not hide another program's refusal on the same path.
-  if ((uint64)$d != 0 && !has_key(@seen, ($h->id, (uint64)$d, $r->access, comm))) {
-    @seen[$h->id, (uint64)$d, $r->access, comm] = 1;
+  // Type 3 is a path check. A later check supersedes an optional one (O_CREAT followed by read).
+  // A reparent (LANDLOCK_ACCESS_FS_REFER) can report both directories.
+  $slot = 0;
+  if (has_key(@pending, (tid, 0))) {
+    if (($r->access & 0x2000) && !has_key(@pending, (tid, 1))) {
+      $slot = 1;
+    } else {
+      finish(0, @pending, @names, @seen);
+    }
+  }
+  if ((uint64)$d != 0) {
+    // Keep a copy of the path. Only compare the numeric dentry address at exit.
+    $identity = ($h->id, (uint64)$d, $r->access, comm);
     $pid = $h->details->pid;
-    $n = nsecs;
     $dev = $d->d_sb->s_dev;
-    printf("D %llu %d %x %d:%d %s\\n", $n, $pid->numbers[$pid->level].nr, $r->access, $dev >> 20, $dev & 0xfffff, comm);
+    $count = 0;
     for ($i : 0..32) {
       if ($d == $d->d_parent) { break; }
-      printf("N %llu %s\\n", $n, str($d->d_name.name));
+      @names[tid, $slot, $i] = str($d->d_name.name, 256);
+      $count++;
       $d = $d->d_parent;
     }
-    printf("E %llu\\n", $n);
+    @pending[tid, $slot] = ($identity, $pid->numbers[$pid->level].nr, $dev, $count);
   }
 }
-interval:s:60 { clear(@seen); printf("-\\n"); }
-end { clear(@seen); }
-"""
+tracepoint:raw_syscalls:sys_exit /has_key(@pending, (tid, 0))/ {
+  finish(args.ret, @pending, @names, @seen);
+}
+// A task may exit without returning or run a check outside an ordinary syscall.
+tracepoint:raw_syscalls:sys_enter,tracepoint:sched:sched_process_exit /has_key(@pending, (tid, 0))/ {
+  finish(0, @pending, @names, @seen);
+}
+interval:s:60 { clear(@seen); printf("-\n"); }
+end { clear(@seen); clear(@pending); clear(@names); }
+""".replace("REFUSAL_TEST", " || ".join(f"$ret == {code}" for code in REFUSALS))
 
 # LANDLOCK_ACCESS_FS_*. For a new, removed or moved file the kernel names the folder it is in.
 ACTIONS = (
@@ -147,7 +190,12 @@ def main():
         elif kind == "N" and key in pending:
             pending[key][1].append(rest)
         elif kind == "E" and key in pending:
-            (pid, access, device, program), names = pending.pop(key)
+            fields, names = pending.pop(key)
+            # Never report a partial path if the trace lost records.
+            result, _, count = rest.partition(" ")
+            if len(fields) != 4 or result not in REFUSALS or count != str(len(names)) or not all(names):
+                continue
+            pid, access, device, program = fields
             action = "+".join(name for bits, name in ACTIONS if int(access, 16) & bits)
             path = seen_here(device, names, table)
             if probe(program, action, path):
