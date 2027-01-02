@@ -21,7 +21,7 @@ MY_CLI_LLM_PROXY_HOST MY_CLI_LLM_PROXY_URL AICOMMIT_CONFIG_PATH
 # The owner's tools run outside the sandbox too, so they are read-only in it. Agents install theirs into folders of their own.
 SESSION = {
     "MISE_DATA_DIR": f"{HOME}/.cache/agent-mise",
-    "MISE_SHARED_INSTALL_DIRS": "/opt/mise-shared",
+    "MISE_SHARED_INSTALL_DIRS": f"{HOME}/.local/share/mise/installs",
     # The first cargo: build needs both homes before mise activates the new Rust toolchain.
     "CARGO_HOME": f"{HOME}/.cargo/agent",
     "RUSTUP_HOME": f"{HOME}/.cache/agent-rustup",

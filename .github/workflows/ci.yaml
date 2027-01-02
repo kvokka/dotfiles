@@ -44,3 +44,16 @@ jobs:
         run: tree -a -L 2 "$HOME"
       - name: Smoke test
         run: tests/smoke.sh
+
+  # The suites play the kernel's side of the log. This one runs bpftrace.
+  agent-sandbox:
+    if: github.event.pull_request.draft != true
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: tests/prepare.sh
+      - run: tests/kernel-smoke.sh

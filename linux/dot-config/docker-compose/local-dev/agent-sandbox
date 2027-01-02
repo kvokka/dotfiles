@@ -46,10 +46,11 @@ def rules(profile):
 def stand_in(path, opened):
     """Nothing in it can be read. One with something open inside can be passed through, but not listed."""
     mask = MASKS / str(path).replace("/", "%")
-    if not path.is_dir():
+    if path.is_dir():
+        mask.mkdir(exist_ok=True)
+    else:
         mask.touch(mode=0)
         return mask
-    mask.mkdir(exist_ok=True)
     if opened:
         mask.chmod(0o700)
         for inner in opened:

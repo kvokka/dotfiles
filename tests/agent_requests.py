@@ -231,10 +231,7 @@ class Tools(AgentProxy):
             self.assertTrue((self.home / ".cargo/agent" / lock).samefile(self.home / ".cargo" / lock))
 
     def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
-        # Stand in for the read-only volume.
         shared = self.home / ".local/share/mise/installs"
-        launcher = self.local / "agent-env"
-        launcher.write_text(launcher.read_text().replace("/opt/mise-shared", str(shared)))
         shutil.rmtree(self.home / ".config/mise")
         settings = {"MISE_OFFLINE": "1", "MISE_CEILING_PATHS": str(self.home), "MISE_TRUSTED_CONFIG_PATHS": str(self.project)}
         with (self.project / "mise.toml").open("w") as config:
@@ -247,7 +244,7 @@ class Tools(AgentProxy):
         owner = run_isolated(["mise", "install", "http:sample"], cwd=self.project, env=self.env | settings, timeout=6)
         self.assertEqual(owner.returncode, 0, owner.stderr)
         exports = " ".join(f"{name}='{value}'" for name, value in settings.items())
-        result = self.launch(launcher, "session", "sh", "-ec", f"export {exports}; mise install && mise which sample && mise which extra")
+        result = self.launch(self.local / "agent-env", "session", "sh", "-ec", f"export {exports}; mise install && mise which sample && mise which extra")
         sample, extra = result.splitlines()
         self.assertTrue(Path(sample).is_relative_to(shared))
         self.assertTrue(Path(extra).is_relative_to(self.home / ".cache"))
