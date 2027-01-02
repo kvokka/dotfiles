@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """Keep the disk of the container from filling up (engineering/docs/disk-guard.md of the dotfiles). The daemon
 `disk-guard` of mise/config.devcontainer.toml runs it without arguments.
 """
@@ -10,13 +10,14 @@ import os
 import re
 import shutil
 import sqlite3
-import stat
 import subprocess
 import time
 from collections import Counter, deque, namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
+
+from disk_guard_use import DAY, PROC, SESSION, from_startup, in_use, starts, untouched, watch
 
 TMP = Path("/tmp")
 AGENTS = TMP / "agents"  # cg-cmd makes a folder per session here
@@ -27,7 +28,7 @@ KILLED = STATE / "killed"  # why a command was killed, by its cgroup, for cg-cmd
 CLEANED = STATE / "cleaned"  # start of the last sweep, in seconds since the epoch
 PRUNED = STATE / "pruned"  # its time is that of the last pruning
 NPM = Path.home() / ".npm"
-SHARE = Path.home() / ".local/share"
+SHARE, CACHE = Path.home() / ".local/share", Path.home() / ".cache"
 LOGS = Path.home() / ".local/state/pitchfork/logs/logs.db"  # of every daemon
 
 # Percent of the disk in use, as df counts it, from which on ...
@@ -36,12 +37,14 @@ TOLD = 85  # the session that takes the most is told
 HELD = 90  # it may only list and delete, and its command that writes the most is killed
 FULL = 95  # every command that writes is killed
 
-MINUTE, HOUR, DAY = 60, 3600, 86400
+MINUTE, HOUR = 60, 3600
 UNUSED = 24 * HOUR  # what nobody touched for so long goes from /tmp
 UNUSED_PRESSED = 3 * HOUR
 QUIET = 30 * MINUTE  # without a command of an agent
 PRUNE_EVERY = 7 * DAY
-PRUNE = (("uv", "cache", "prune"), ("bun", "pm", "cache", "prune"))
+# With the folders each cleans: a program can run from there.
+PRUNE = (((CACHE / "uv",), ("uv", "cache", "prune")),
+         ((Path.home() / ".bun/install/cache",), ("bun", "pm", "cache", "prune")))
 # Projects and passing tools bring these managers, the dotfiles do not. node_modules may be links into their stores, and
 # only they know the projects, so age says nothing there.
 PRUNE_STORES = {"pnpm": (("store", "prune"),), "aube": (("store", "prune"), ("cache", "prune"))}
@@ -52,6 +55,7 @@ INSTALLS = re.compile(
 )
 
 GB, MB = 10**9, 10**6
+SMALL = MB  # a tree below it waits for UNUSED even on a full disk, because it gives no room
 TICK = 10  # seconds between two looks at the disk
 RECENT = 10 * MINUTE  # the writes a session answers for
 NOTABLE = GB  # held or written by a session before it is blamed
@@ -61,8 +65,6 @@ LOGS_FULL = GB  # the logs of all daemons before the loudest one loses its own
 LOGS_ROOM = 3  # times the size of the logs: SQLite wrote 2.4 times as much before it freed anything, 2027-01-02
 
 Command = namedtuple("Command", "group session wrote cpu")
-SESSION = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
-SEARCH_RULES = {".gitignore", ".ignore", ".rgignore", ".fdignore"}
 
 
 def log(severity, event, **fields):
@@ -107,55 +109,6 @@ def trees():
             yield folder
 
 
-def unused_size(tree, since):
-    """The bytes of a tree nobody touched after `since`, or None. A disk scan can read directories and symlinks
-    without reading any data. A tree with a file of another user, a closed folder or another file system stays."""
-    size, device, left = 0, os.lstat(tree.parent).st_dev, [tree]
-    while left:
-        path = left.pop()
-        try:
-            info = os.lstat(path)
-            folder = stat.S_ISDIR(info.st_mode)
-            if max(info.st_mtime, info.st_ctime) > since:
-                return None
-            if not folder and not stat.S_ISLNK(info.st_mode) and info.st_atime > since:
-                # Searching a checkout reads its ignore rules without using the files it contains.
-                if os.path.basename(path) not in SEARCH_RULES and not str(path).endswith("/.git/info/exclude"):
-                    return None
-            if info.st_uid != os.getuid():
-                return None
-            if folder:
-                if info.st_dev != device:
-                    return None
-                left.extend(entry.path for entry in os.scandir(path))
-        except OSError:
-            return None  # closed, or it just went away and someone is at work beside it
-        size += info.st_blocks * 512
-    return size
-
-
-def in_use(root):
-    """Every path below `root`, with the folders above it, that a process works in, has open, maps, listens on or was
-    started with. What a process of another user has open is unknown here."""
-    seen = set()
-    for process in Path("/proc").glob("[0-9]*"):
-        for link in (process / "cwd", process / "root", process / "exe", *entries(process / "fd")):
-            try:
-                seen.add(os.readlink(link))
-            except OSError:
-                continue
-        try:
-            seen.update(re.findall(r"(/\S.*)", (process / "maps").read_text(errors="surrogateescape")))
-            words = (process / "cmdline").read_text(errors="surrogateescape")
-        except OSError:
-            continue
-        seen.update(re.findall(r"/[^\0\s'\"=:]+", words))
-        seen.update(re.findall(rf"{re.escape(str(root))}/[^\0]+", words))  # a name with spaces
-    seen.update(re.findall(r"(/\S.*)", Path("/proc/net/unix").read_text(errors="surrogateescape")))
-    paths = {Path(path.removesuffix(" (deleted)")) for path in seen if path.startswith(f"{root}/")}
-    return paths.union(*(path.parents for path in paths))
-
-
 def remove(tree):
     def unlock(function, path, _):
         # A cache may have made its folders read-only.
@@ -184,30 +137,41 @@ def clean_npm():
 def sweep(name, root, candidates, unused, dry_run=False, each=True):
     """Remove those of the candidates below `root` that nobody touched for `unused` seconds and no process uses."""
     since = time.time() - unused
-    found = [tree for tree in candidates if unused_size(tree, since) is not None]
-    looked = total = count = 0
+    found = [tree for tree in candidates if untouched(tree, since)]
+    looked = total = count = watched = waiting = 0
     for tree in found:
         # Removing the ones before took its time: look again.
         if time.monotonic() - looked > 1:
-            busy, looked = in_use(root), time.monotonic()
-        size = unused_size(tree, since)
-        if tree in busy or size is None:
+            busy, running, looked = in_use(found), starts(), time.monotonic()
+        seen = untouched(tree, since)
+        if str(tree) in busy or not seen:
             continue
-        if not dry_run:
-            try:
-                remove(tree)
-            except OSError as error:
-                log("error", "not-removed", path=tree, error=error)
+        size, unsure = seen
+        if size < SMALL and unused < UNUSED and not untouched(tree, time.time() - UNUSED):
+            continue
+        if root == TMP and from_startup(tree, running):
+            continue
+        try:
+            if unsure:
+                # A day later the kernel records each read by itself.
+                if unused < DAY and not dry_run:
+                    watch(unsure)
+                watched, waiting = watched + 1, waiting + size
                 continue
+            if not dry_run:
+                remove(tree)
+        except OSError as error:
+            log("error", "not-removed", path=tree, error=error)
+            continue
         if each:
             log("info", "unused" if dry_run else "removed", path=tree, mb=round(size / MB, 1))
         total, count = total + size, count + 1
     log("info", "would-clean" if dry_run else "cleaned", what=name, trees=count, gb=round(total / GB, 1),
-        unused_hours=unused / HOUR)
+        watched=watched, watched_gb=round(waiting / GB, 1), unused_hours=unused / HOUR)
 
 
 def installing():
-    for process in Path("/proc").glob("[0-9]*"):
+    for process in PROC.glob("[0-9]*"):
         try:
             if INSTALLS.search((process / "cmdline").read_text(errors="replace")):
                 return True
@@ -230,13 +194,17 @@ def pruners():
         if (SHARE / tool).is_dir() and (asked := pruning(("mise", "latest", "--installed", tool), MINUTE)):
             # Without a version mise would install the newest each time.
             for task in tasks:
-                yield "mise", "exec", f"{tool}@{asked.stdout.strip() or 'latest'}", "--", tool, *task
+                yield ((SHARE / tool / "store", CACHE / tool),
+                       ("mise", "exec", f"{tool}@{asked.stdout.strip() or 'latest'}", "--", tool, *task))
 
 
 def prune():
     PRUNED.touch()  # a failure waits for the next time too
     clean_npm()
-    for command in pruners():
+    for folders, command in pruners():
+        if in_use(folders):
+            log("info", "prune-postponed", command=" ".join(command), reason="a program runs from this cache")
+            continue
         # uv waits for its other processes by itself, for 5 minutes.
         if ended := pruning(command):
             log("info", "pruned", command=" ".join(command), output=(ended.stdout + ended.stderr).strip()[-500:])

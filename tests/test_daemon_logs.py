@@ -64,7 +64,7 @@ class DaemonLogs(unittest.TestCase):
         environment = mock.patch.dict(os.environ, self.env, clear=True)
         environment.start()
         self.addCleanup(environment.stop)
-        with mock.patch.object(sys, "dont_write_bytecode", True):
+        with mock.patch.object(sys, "dont_write_bytecode", True), mock.patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
             loader.exec_module(guard)
         guard.TMP, guard.CGROUP = self.home / "tmp", self.home / "cgroup"
         guard.AGENTS = guard.TMP / "agents"
