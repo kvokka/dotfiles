@@ -1,3 +1,6 @@
+[tools]
+"aqua:prometheus/alertmanager" = "0.35"
+
 [bootstrap.user]
 
 login_shell = "/usr/bin/zsh"
@@ -70,6 +73,11 @@ ready_port = 22
 retry = true
 auto = ["start"]
 
+[daemons.sshd.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
+
 # One ssh-agent per container, for every process: interactive shells get
 # SSH_AUTH_SOCK from mise, the daemons (T3 and its agents among them) from the
 # supervisor's environment. Keys enter it on first use (`AddKeysToAgent` in
@@ -84,6 +92,11 @@ dir = "~"
 retry = true
 auto = ["start"]
 
+[daemons.ssh-agent.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
+
 # engineering/docs/sandbox.md
 [daemons.agent-denials]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/agent-denials"
@@ -91,8 +104,15 @@ dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
+[daemons.agent-denials.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
+
 # engineering/docs/disk-guard.md
 [history.reload]
+"~/.local/bin/dotfiles-pager" = '"$HOME/.local/bin/dotfiles-pager" reload'
+"~/.config/pager/alertmanager.yml" = '"$HOME/.local/bin/dotfiles-pager" reload'
 "~/.config/docker-compose/local-dev/agent-denials" = '"$HOME/.config/docker-compose/local-dev/agent-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
 "~/.config/docker-compose/local-dev/disk_guard_use.py" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
@@ -104,6 +124,11 @@ run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"
 dir = "~"
 retry = true
 auto = ["start"]
+
+[daemons.disk-guard.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
 
 # Only the installed fnox config supplies rules. Keep the MCP child in relay
 # mode even if mcp-proxy filters its environment. Without HTTPS_PROXY the relay fails closed.
@@ -120,6 +145,11 @@ dir = "~"
 retry = true
 auto = ["start"]
 
+[daemons.agent-fnox.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
+
 # engineering/docs/t3-server.md of the dotfiles. `t3` comes from mise, so the server runs the pinned version, and `watch`
 # restarts it once mise installs another one. pitchfork expands no `~` or variables in `watch`, hence the rendered path.
 # `ready_port` and the compose publish need the fixed port. `--lan` binds 0.0.0.0 and accepts private networks alone.
@@ -131,3 +161,24 @@ ready_port = 3773
 watch = ["{{ env.HOME }}/.local/share/mise/installs/github-pingdotgg-t3code/*/t3"]
 retry = true
 auto = ["start"]
+
+[daemons.t3.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
+
+# engineering/docs/pager.md
+[daemons.pager]
+run = """
+exec fnox -c {{ env.HOME }}/.config/fnox/config.toml -P agent exec \
+    --only TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN --only TELEGRAM_KVOKKA_ALERTS_CHAT_ID -- {{ env.HOME }}/.local/bin/dotfiles-pager serve
+"""
+ready_port = 9093
+dir = "~"
+retry = true
+auto = ["start"]
+
+[daemons.pager.hooks] # engineering/docs/pager.md
+on_ready = '"$HOME/.local/bin/dotfiles-pager" hook ready'
+on_retry = '"$HOME/.local/bin/dotfiles-pager" hook retry'
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'

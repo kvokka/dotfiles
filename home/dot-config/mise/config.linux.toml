@@ -39,17 +39,26 @@ run = "exec fnox -c {{ env.HOME }}/.config/fnox/config.toml -P agent exec --only
 dir = "~"
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
 
+[daemons.tokscale-submit.hooks] # engineering/docs/pager.md
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit --task'
+
 # A clone somebody edited is skipped with a warning.
 [daemons.dotfiles-repos]
 run = "exec mise bootstrap repos update --yes --skip-dirty ~/.oh-my-zsh"
 dir = "~"
 cron = { schedule = "0 0 */4 * * *", retrigger = "finish" }
 
+[daemons.dotfiles-repos.hooks] # engineering/docs/pager.md
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit --task'
+
 # mbx collects old builds only after a build of its own. This does it on a day without one too.
 [daemons.mbx-gc]
 run = "exec mbx gc"
 dir = "~"
 cron = { schedule = "0 0 * * * *", retrigger = "finish" }
+
+[daemons.mbx-gc.hooks] # engineering/docs/pager.md
+on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit --task'
 
 # Every `cargo` that goes through mise runs in mbx. Not the option `mr_boxington` of `rust`: a project that sets its
 # own Rust version drops it.

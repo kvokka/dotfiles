@@ -19,6 +19,8 @@ hidden = [
   "proj/share",
   # The keys of T3's providers and the credential of T3 Connect.
   ".t3/userdata/secrets",
+  # The address that starts a thread in T3.
+  ".local/state/pager",
 ]
 # What stays open directly in a hidden folder. A missing folder is created if its name ends with a slash.
 open = [
@@ -31,7 +33,7 @@ read_only = [
   ".dotfiles/.git/hooks", ".dotfiles/.git/config",
   ".bashrc", ".profile", ".zprofile", ".zshenv", ".zshrc", ".gitconfig",
   ".config/direnv", ".config/docker-compose", ".config/engineering-principles", ".config/fnox", ".config/git", ".config/hk", ".config/mise", ".config/oh-my-posh",
-  ".config/oh-my-zsh", ".config/pitchfork", ".config/t3-workflows", ".config/tmux",
+  ".config/oh-my-zsh", ".config/pager", ".config/pitchfork", ".config/t3-workflows", ".config/tmux",
   ".config/zshrc.d",
   ".local/bin", ".oh-my-zsh",
   ".t3/claude-coder", ".t3/identity.mjs", ".t3/runtime", ".t3/tools", ".t3/workflows", ".t3/zsh",

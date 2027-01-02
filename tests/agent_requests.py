@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import time
 import tomllib
 from pathlib import Path
 
@@ -181,6 +182,25 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
         self.run_client("codex", self.build, "delivery unconfirmed", sent=1)
         self.server.reply = b'{"success":true}'
         self.assertEqual(self.run_client("codex", self.build), "HTTP 200\n")
+
+    def test_restart_and_stop_of_a_daemon(self):
+        self.prepare()
+        called = self.home / "called"
+        for name, answer in (("pitchfork", "[ $2 != sshd ] || { echo no such daemon; exit 1; }"), ("dotfiles-pager", "")):
+            fake = self.home / ".local/bin" / name
+            fake.write_text(f'#!/bin/sh\necho "{name} $* $PITCHFORK_DAEMON_ID" >> "$HOME/called"\n{answer}\n')
+            fake.chmod(0o755)
+        self.assertEqual(self.run_client("claudeAgent", "agent-request restart disk-guard"), "DONE restart disk-guard\n")
+        self.assertEqual(self.run_client("codex", "agent-request stop mbx-gc"), "DONE stop mbx-gc\n")
+        while len(called.read_text().splitlines()) < 3:  # the runner ends a test over its budget
+            time.sleep(0.05)
+        self.assertEqual(called.read_text().splitlines(), ["pitchfork restart disk-guard ", "pitchfork stop mbx-gc ",
+                                                           "dotfiles-pager hook stop mbx-gc"])
+        self.run_client("codex", "agent-request stop sshd", "no such daemon")
+        for refused in ("restart t3", "stop agent-fnox", "stop pager", "restart --all", "restart disk-guard/../t3"):
+            self.run_client("claudeAgent", f"agent-request {refused}", "expected restart or stop and one of")
+        self.run_client("claude-coder", "agent-request restart disk-guard", "start an interactive session")
+        self.assertEqual(len(called.read_text().splitlines()), 4)
 
     def test_nested_terminal_and_untrusted_path(self):
         self.prepare()

@@ -30,6 +30,7 @@ PRUNED = STATE / "pruned"  # its time is that of the last pruning
 NPM = Path.home() / ".npm"
 SHARE, CACHE = Path.home() / ".local/share", Path.home() / ".cache"
 LOGS = Path.home() / ".local/state/pitchfork/logs/logs.db"  # of every daemon
+PAGER = Path.home() / ".local/bin/dotfiles-pager"  # engineering/docs/pager.md
 
 # Percent of the disk in use, as df counts it, from which on ...
 PRESSED = 80  # unused files go sooner
@@ -62,6 +63,7 @@ NOTABLE = GB  # held or written by a session before it is blamed
 AT_WORK = 0.05  # of a processor: a command below it, such as an idle server, does not disturb the quiet
 WRITES_HELD, WRITES_FULL = 100 * MB, 10 * MB  # of a command in one tick before it is killed
 LOGS_FULL = GB  # the logs of all daemons before the loudest one loses its own
+ALARM = 30  # minutes an alert lasts after its last report, so that a disk around HELD wakes nobody twice
 LOGS_ROOM = 3  # times the size of the logs: SQLite wrote 2.4 times as much before it freed anything, 2027-01-02
 
 Command = namedtuple("Command", "group session wrote cpu")
@@ -69,6 +71,14 @@ Command = namedtuple("Command", "group session wrote cpu")
 
 def log(severity, event, **fields):
     print(f"severity={severity} event={event}", *(f"{k}={str(v)!r}" for k, v in fields.items()), flush=True)
+
+
+def page(alert, where, summary):
+    """Tell the owner and an agent. The guard goes on without them."""
+    try:
+        subprocess.run([PAGER, "report", alert, where, summary, "--minutes", str(ALARM)], check=True, timeout=5 * MINUTE)
+    except (OSError, subprocess.SubprocessError) as error:
+        log("error", "not-reported", alert=alert, error=error)
 
 
 def used():
@@ -275,6 +285,7 @@ def trim_logs():
     room = shutil.disk_usage(LOGS.parent).free
     if room < LOGS_ROOM * size:
         log("error", "logs-not-cleared", gb=round(size / GB, 1), free_gb=round(room / GB, 1))
+        page("LogsNotCleared", "pitchfork", f"The logs take {size / GB:.1f} GB, too much to delete in {room / GB:.1f} GB.")
         return False
     wrote = Counter()
     for line in json.loads(pitchfork("logs", "-n", "1000", "--json")):
@@ -282,6 +293,7 @@ def trim_logs():
     daemon = wrote.most_common(1)[0][0]
     pitchfork("logs", daemon, "--clear", timeout=10 * MINUTE)
     log("warning", "logs-cleared", daemon=daemon, gb=round(size / GB, 1))
+    page("LogsFlooded", daemon.rpartition("/")[2], f"It filled the logs to {size / GB:.1f} GB. They are deleted, it runs on.")
     return True
 
 
@@ -321,9 +333,9 @@ class Guard:
             self.cleaned = float(CLEANED.read_text())
         except FileNotFoundError:
             self.cleaned = 0
-        self.pool = ThreadPoolExecutor(3)  # the slow work, so that a tick stays quick
-        self.cleaning = self.measuring = self.trimming = None
-        self.trim_from = 0  # a failure waits a minute
+        self.pool = ThreadPoolExecutor(4)  # the slow work, so that a tick stays quick
+        self.cleaning = self.measuring = self.trimming = self.paging = None
+        self.trim_from = self.paged = 0  # a failure waits a minute, as does the next report of a full disk
 
     def tick(self):
         level, now = used(), time.time()
@@ -337,6 +349,9 @@ class Guard:
             self.told.clear()
             self.held = None
             return
+        if level >= HELD and now - self.paged >= MINUTE and (not self.paging or self.paging.done()):
+            self.paged = now
+            self.paging = self.pool.submit(page, "DiskFull", "disk", f"The disk is {math.floor(level)}% full.")
         if level >= HELD and grows:
             enough = WRITES_FULL if level >= FULL else WRITES_HELD
             loud = [writer for writer in writers if writer[0] >= enough]
