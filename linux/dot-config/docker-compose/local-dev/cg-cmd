@@ -1,124 +1,10 @@
 #!/usr/bin/env bash
 
-# Runs a command of an agent in a cgroup and, with NONO_PROFILE, a sandbox of its own
-# (engineering/docs/command-limits.md and sandbox.md of the dotfiles). entrypoint.sh builds the tree.
+# Runs a command of an agent in a cgroup (engineering/docs/command-limits.md of the dotfiles). entrypoint.sh builds the
+# tree. The command has the sandbox of its client (agent-sandbox).
 #
-#   cg-cmd <command>          the command as one string, as Claude Code and ~/.t3/zsh/.zshenv pass it
-#   cg-cmd --session <argv>   a client in the sandbox of its session
-#   cg-cmd                    limits the terminal that calls it
-
-# Both layers need these grants on the first command. Landlock skips missing paths.
-prepare() {
-  # nono follows symlinks when granting access to the host's output directory.
-  if [[ -L ~/proj/share || -L ~/proj/share/out ]]; then
-    echo "cg-cmd: ~/proj/share and its out directory must not be symlinks" >&2
-    exit 1
-  fi
-  for dir in ~/.cache ~/.npm ~/.bun/install/cache ~/go/pkg ~/.local/share/pnpm/{store,package-manager-store} \
-    ~/.local/state/pnpm ~/.cargo/{agent,git,registry} ~/.hyperframes; do
-    [[ -d $dir ]] || mkdir -p "$dir" || exit 1
-  done
-  # The checkout may be missing on a machine that mounts none.
-  [[ ! -d ~/.dotfiles/.git ]] || mkdir -p ~/.dotfiles/.git/hk || exit 1
-  for lock in ~/.cargo/.package-cache{,-mutate}; do
-    [[ -f $lock ]] || : >> "$lock" || exit 1
-  done
-  # The agent's CARGO_HOME takes the packages of the owner's and keeps the rest to itself. Another command may make
-  # the link at the same moment.
-  for shared in registry git .package-cache{,-mutate}; do
-    link=~/.cargo/agent/$shared
-    [[ -L $link ]] || error=$(ln -sT "../$shared" "$link" 2>&1) || [[ -L $link ]] || { echo "$error" >&2; exit 1; }
-  done
-}
-
-# Set the mask before Landlock. fork and exec preserve it, but a /proc/self grant covers one pid.
-core_filter=/proc/self/coredump_filter
-core_pattern=/proc/sys/kernel/core_pattern
-zero_core_filter() {
-  [[ $(< "$core_filter") =~ ^0+$ ]] || printf '0\n' > "$core_filter"
-}
-
-protect_claude() {
-  local pattern
-  if zero_core_filter 2>/dev/null; then return 0; fi
-
-  # A T3 terminal already runs under Landlock. A piped dump ignores RLIMIT_CORE.
-  IFS= read -r pattern < "$core_pattern" || return 1
-  if [[ $pattern == '|'* ]]; then
-    echo "cg-cmd: cannot protect Claude from piped core dumps. Start it outside the existing sandbox." >&2
-    return 1
-  fi
-  ulimit -c 0
-}
-
-# Landlock names the pid that entered each sandbox. Register inside the client sandbox:
-# its sessions directory is writable by agents and must never be followed outside it.
-denials=~/.local/state/nono-denials
-register() {
-  [[ -d $denials/sessions ]] || return 0  # standalone command without a session or collector
-  local agent=$1 profile=$2 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID} core=
-  [[ $CODEX_THREAD_ID || $CODEX_TOOL_CALL_ID ]] && agent=codex thread=${CODEX_THREAD_ID:-$thread}
-  # Only a verified zero mask makes a later refusal to set it redundant.
-  [[ $agent == claude && $(< "$core_filter") =~ ^0+$ ]] && core=$'\tcore=0'
-  printf '%s\t%s\t%s\t%s\tprofile=%s%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" \
-    "$profile" "$core" >> "$denials/sessions/commands"
-}
-
-if (( $# > 3 )) && [[ $1 == --client ]]; then
-  register "$2" "$3"
-  shift 3
-  exec "$@"
-fi
-
-if (( $# > 1 )) && [[ $1 == --session ]]; then
-  shift
-  prepare
-  # Only the launcher can create out. The session cannot write to the mount root.
-  [[ ! -d ~/proj/share || -d ~/proj/share/out ]] || mkdir -p ~/proj/share/out || exit 1
-  if [[ $NONO_PROFILE ]]; then
-    profile="agent-session"
-  else
-    profile="agent-interactive"
-    # T3 creates this folder on the first request, too late for Landlock. Never grant a symlink target.
-    for dir in ~/.t3 ~/.t3/userdata ~/.t3/userdata/secrets ~/.t3/userdata/secrets/files; do
-      if [[ -L $dir ]]; then
-        echo "cg-cmd: $dir must not be a symlink" >&2
-        exit 1
-      fi
-    done
-    (umask 077 && mkdir -p ~/.t3/userdata/secrets/files) || exit 1
-    # A link at either grant could give an interactive session an unrelated file or directory.
-    for path in ~/.local ~/.local/state "$denials" "$denials/denials.log" \
-      ~/.local/state/pitchfork{,/logs} ~/.config ~/.config/pitchfork{,/registry.toml}; do
-      if [[ -L $path ]]; then
-        echo "cg-cmd: $path must not be a symlink" >&2
-        exit 1
-      fi
-    done
-    # Landlock grants the current inode. Create it even when the daemon has not started.
-    if [[ ! -e $denials/denials.log ]]; then
-      (umask 077 && mkdir -p "$denials" && : >> "$denials/denials.log") || exit 1
-    fi
-    [[ -f $denials/denials.log ]] || { echo "cg-cmd: expected a regular denials.log" >&2; exit 1; }
-  fi
-  mkdir -p ~/.claude ~/.codex ~/.t3/codex-coder ~/.local/state/{mise,engineering-principles,kvokka-harness-plugins} \
-    ~/.local/state/disk-guard/{sessions,killed} ~/.local/state/nono-denials/sessions || exit 1
-  case ${1##*/} in
-    zsh)
-      # On hosts with a dump handler, this is the last chance to protect Claude started in a T3 terminal.
-      if [[ $(< "$core_pattern") == '|'* ]]; then
-        zero_core_filter || echo "cg-cmd: Claude cannot start in this terminal with piped core dumps" >&2
-      fi
-      set -- "$0" --client terminal "$profile" "$@"
-      ;;
-    claude)
-      protect_claude || exit 1
-      set -- "$0" --client claude "$profile" "$@"
-      ;;
-    codex-trusted) set -- "$0" --client codex "$profile" "$@" ;;
-  esac
-  exec nono wrap -s -p "$profile" -- "$@"
-fi
+#   cg-cmd <command>   the command as one string, as Claude Code and ~/.t3/zsh/.zshenv pass it
+#   cg-cmd             limits the terminal that calls it
 
 root=/sys/fs/cgroup/cmd
 
@@ -169,52 +55,26 @@ case ${shell##*/} in
   *) shell=$SHELL ;;
 esac
 
-# nono reads NONO_PROFILE itself. Without its binary or the profile the command
-# fails; it never runs bare. Claude marks the hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
-# places closed to a command, so they keep the session sandbox.
 run=("$shell" -c "$1")
-sandbox= # the profile, if the command gets a sandbox of its own
-# Codex skips shell snapshots. Resolve the project environment inside the sandbox.
+# Codex skips shell snapshots. Resolve the project environment here.
 if [[ $AGENT_CONTEXT && $CODEX_TOOL_CALL_ID ]]; then
   run=(mise exec -- "${run[@]}")
 fi
 
 # Each session has its own temporary folder, by which disk-guard tells whose
-# files fill the disk. `env` runs inside nono, whose profile sets TMPDIR itself.
-if [[ $session && ! $CLAUDE_PLUGIN_ROOT ]] && mkdir -p "/tmp/agents/$session"; then
+# files fill the disk.
+if [[ $session ]] && mkdir -p "/tmp/agents/$session"; then
   run=(env "TMPDIR=/tmp/agents/$session" "${run[@]}")
 fi
-# Claude sends local hooks through this prefix too. Match its literal command and run the
-# hook directly in the session sandbox. No shell or extra arguments may use that access.
-guard_hook=.config/docker-compose/local-dev/disk-guard-hook
-if [[ $# == 1 && $1 == \~/"$guard_hook" ]]; then
-  run=("$HOME/$guard_hook")
-elif [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
-  # nono skips absent paths. A first build or a cache purge can leave these missing.
-  if [[ $NONO_PROFILE == agent-cmd ]]; then
-    prepare
-  fi
-  run=(nono wrap -s -- "${run[@]}")
-  sandbox=$NONO_PROFILE
-elif [[ $AGENT_CONTEXT == session && ! $CLAUDE_PLUGIN_ROOT ]]; then
-  # Give each interactive command its own Landlock pid too, with the same access as its client.
-  run=(nono wrap -s -p agent-interactive -- "${run[@]}")
-  sandbox="agent-interactive"
-fi
 
-start() {
-  if [[ $sandbox ]]; then register claude "$sandbox"; fi
-  exec "${run[@]}"
-}
-
-# No group where the tree is not writable: a container started without
-# `writable-cgroups`, a command inside a sandbox.
-make $$ || start
+# No group where the tree is not writable, as in a container started without
+# `writable-cgroups`.
+make $$ || exec "${run[@]}"
 echo 1 > "$group/memory.oom.group" # the kernel kills the whole tree, not its largest process
 
 # bash makes a background command ignore INT and QUIT; the command takes them
 # as it would without this script.
-(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && start) <&0 &
+(trap - INT QUIT && echo "$BASHPID" > "$group/cgroup.procs" && exec "${run[@]}") <&0 &
 command=$!
 
 # What the tree is made of, for the report. The kernel leaves nothing of a tree

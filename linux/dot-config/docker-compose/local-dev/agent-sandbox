@@ -1,0 +1,119 @@
+#!/usr/bin/python3 -I
+"""Close the paths of sandbox.toml to an agent and become it (engineering/docs/sandbox.md of the dotfiles).
+
+    agent-sandbox <program> [argument]...
+
+The program keeps the pid, so a signal from T3 reaches it. bubblewrap would stay between them, and a client would
+outlive the signal that ends it.
+"""
+
+import ctypes
+import os
+import shutil
+import sys
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-sandbox"
+# An empty stand-in for each hidden path, named after it with % for /. agent-denials finds the path by its inode.
+MASKS = STATE / "hidden"
+LISTS = {"hidden", "open", "read_only"}
+# linux/mount.h and linux/prctl.h
+MS_RDONLY, MS_REMOUNT, MS_BIND, PR_SET_NO_NEW_PRIVS = 1, 32, 4096, 38
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def rules(profile):
+    config = tomllib.loads(Path(__file__).with_name("sandbox.toml").read_text())
+    if profile not in config or any(part.keys() - LISTS for part in config.values()):
+        sys.exit(f"agent-sandbox: sandbox.toml has no profile {profile}, or a list other than {', '.join(sorted(LISTS))}")
+    parts = [config[name] for name in dict.fromkeys(("session", profile))]
+    found = {name: [HOME / path for part in parts for path in part.get(name, [])] for name in LISTS}
+    if loose := [str(path) for path in found["open"] if path.parent not in found["hidden"]]:
+        sys.exit(f"agent-sandbox: not directly in a hidden folder: {', '.join(loose)}")
+    for part in parts:
+        for name in part.get("open", []):
+            path = HOME / name
+            # An open link would lead out of its hidden folder.
+            if path.is_symlink() or path.parent.is_symlink():
+                sys.exit(f"agent-sandbox: {path} and its parent must not be symlinks")
+            if name.endswith("/") and path.parent.is_dir():
+                path.mkdir(mode=0o700, exist_ok=True)
+    found["open"] = [path for path in found["open"] if path.exists()]
+    return found
+
+
+def stand_in(path, opened):
+    """Nothing in it can be read. One with something open inside can be passed through, but not listed."""
+    mask = MASKS / str(path).replace("/", "%")
+    # From a time when the path was the other kind. Docker makes a folder of a socket that is missing at its start.
+    if mask.exists() and mask.is_dir() != path.is_dir():
+        mask.chmod(0o700)
+        shutil.rmtree(mask) if mask.is_dir() else mask.unlink()
+    if path.is_dir():
+        mask.mkdir(exist_ok=True)
+    else:
+        mask.touch(mode=0)
+        return mask
+    if opened:
+        mask.chmod(0o700)
+        for inner in opened:
+            if inner.is_dir():
+                (mask / inner.name).mkdir(exist_ok=True)
+            else:
+                (mask / inner.name).touch()
+    mask.chmod(0o111 if opened else 0)
+    return mask
+
+
+def call(name, *args):
+    if getattr(libc, name)(*args):
+        code = ctypes.get_errno()
+        raise OSError(code, f"{name}: {os.strerror(code)}")
+
+
+def bind(source, target, writable=False):
+    """The source is a descriptor, because an earlier bind can cover its path."""
+    try:
+        call("mount", b"/proc/self/fd/%d" % source, os.fsencode(target), None, MS_BIND, None)
+        if not writable:
+            # A user namespace may not clear nosuid, nodev and noexec of the file system below.
+            kept = os.statvfs(target).f_flag & (os.ST_NOSUID | os.ST_NODEV | os.ST_NOEXEC)
+            call("mount", None, os.fsencode(target), None, MS_BIND | MS_REMOUNT | MS_RDONLY | kept, None)
+    except OSError as error:
+        sys.exit(f"agent-sandbox: cannot close {target}: {error}")
+
+
+def enter(profile):
+    found = rules(profile)
+    MASKS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    hidden = {path: stand_in(path, [p for p in found["open"] if p.parent == path])
+              for path in found["hidden"] if path.exists()}
+
+    uid, gid = os.getuid(), os.getgid()
+    try:
+        os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNS)
+    except PermissionError:
+        sys.exit("agent-sandbox: the container refuses a mount namespace. Recreate it with `dcupb` on the host, so "
+                 "that it gets seccomp.json (engineering/docs/container.md).")
+    Path("/proc/self/setgroups").write_text("deny")
+    Path("/proc/self/uid_map").write_text(f"{uid} {uid} 1")
+    Path("/proc/self/gid_map").write_text(f"{gid} {gid} 1")
+    binds = [(path, path, False) for path in found["read_only"] if path.exists()]
+    for path, mask in hidden.items():
+        binds.append((mask, path, False))
+        binds.extend((inner, inner, True) for inner in found["open"] if inner.parent == path)
+    sources = [os.open(source, os.O_PATH | os.O_CLOEXEC) for source, _, _ in binds]
+    for source, (_, target, writable) in zip(sources, binds):
+        bind(source, target, writable)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit("usage: agent-sandbox <program> [argument]...")
+    # Inside a sandbox this folder is read-only. A client in a T3 terminal keeps the sandbox of the terminal.
+    if not (STATE.exists() and os.statvfs(STATE).f_flag & os.ST_RDONLY):
+        enter(os.environ.get("AGENT_SANDBOX") or "session")
+    call("prctl", PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+    os.execvp(sys.argv[1], sys.argv[1:])  # it drops the capabilities of the namespace

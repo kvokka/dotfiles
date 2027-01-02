@@ -10,11 +10,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 HOME = Path.home()
-CG_CMD = str(HOME / ".config/docker-compose/local-dev/cg-cmd")
+LOCAL = HOME / ".config/docker-compose/local-dev"
 STATE = HOME / ".local/state/agent-fnox/environment.json"
 KEEP = """
 HOME PATH USER LOGNAME TERM COLORTERM LANG LC_ALL TZ EDITOR VISUAL DISPLAY
-HOST_PORT_PREFIX HYPERFRAMES_BROWSER_PATH CODEX_HOME NONO_PROFILE
+HOST_PORT_PREFIX HYPERFRAMES_BROWSER_PATH CODEX_HOME AGENT_SANDBOX
 T3CODE_THREAD_ID T3CODE_PROJECT_ID T3CODE_SERVER_BROWSER_SANDBOX
 MY_CLI_LLM_PROXY_HOST MY_CLI_LLM_PROXY_URL AICOMMIT_CONFIG_PATH
 """.split()
@@ -46,15 +46,16 @@ def launch(mode, *args):
         # The name of the error alone: its text can quote the file, which holds the password of the proxy.
         sys.exit(f"agent-env: cannot read {STATE} ({type(error).__name__}). PermissionError means the sandbox of this "
                  "command closes it. Otherwise check pitchfork logs agent-fnox.")
-    env.update(AGENT_CONTEXT=mode, ZDOTDIR=str(HOME / ".t3/zsh"), CLAUDE_CODE_SHELL_PREFIX=CG_CMD,
-               NONO_NO_UPDATE_CHECK="1", DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
+    env.update(AGENT_CONTEXT=mode, ZDOTDIR=str(HOME / ".t3/zsh"), CLAUDE_CODE_SHELL_PREFIX=str(LOCAL / "cg-cmd"),
+               DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
-        args = (CG_CMD, "--session", *args)
-        if not env.get("NONO_PROFILE"):
-            env["PATH"] = f"{HOME}/.config/docker-compose/local-dev/agent-bin:" + env["PATH"]
+        # Otherwise terraform and tofu complain about the hidden ~/.terraform.d at each command.
+        env["TF_CLI_CONFIG_FILE"] = str(HOME / ".terraformrc")
+        args = (str(LOCAL / "agent-sandbox"), *args)
+        if not env.get("AGENT_SANDBOX"):
             if os.environ.get("AGENT_CONTEXT") == "session":
-                # A nested client in a T3 terminal already runs under Landlock.
+                # A client in a T3 terminal shares the helper of the terminal.
                 if "AGENT_REQUEST" in os.environ:
                     env["AGENT_REQUEST"] = os.environ["AGENT_REQUEST"]
             else:
@@ -62,9 +63,9 @@ def launch(mode, *args):
     elif mode == "server":
         # T3 uses its own CLIProxy keys. Keep GitHub on fnox and restore
         # the original proxy routes at every client and terminal launch.
-        host = urlsplit({{ vars.proxy_host | json_encode }}).hostname
+        host = urlsplit(os.environ.get("MY_CLI_LLM_PROXY_HOST", "")).hostname
         if not host:
-            sys.exit("agent-env: proxy_host must include the CLIProxy hostname")
+            sys.exit("agent-env: MY_CLI_LLM_PROXY_HOST must hold the address of CLIProxy")
         for key in ("NO_PROXY", "no_proxy"):
             env[key] = ",".join(filter(None, (env.get(key), host)))
         env.pop("MY_CLI_LLM_PROXY_API_KEY", None)

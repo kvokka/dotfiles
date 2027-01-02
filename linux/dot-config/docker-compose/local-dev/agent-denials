@@ -1,0 +1,159 @@
+#!/usr/bin/python3
+"""Log what the agents tried to reach behind their sandbox, one line per attempt (engineering/docs/sandbox.md of the
+dotfiles). The daemon `agent-denials` of mise/config.devcontainer.toml runs it.
+
+The kernel reports an opened stand-in of agent-sandbox, or a write to a read-only folder, by its inode.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+STATE = HOME / ".local/state/agent-sandbox"
+MASKS = STATE / "hidden"
+LOG = STATE / "denials.log"
+LIMIT = 5 << 20  # bytes of the log before it becomes denials.log.1
+SESSION = re.compile(r"-([0-9a-f-]{36})$")  # the end of the name that cg-cmd gives a cgroup
+
+# Clang builds inode_permission into its callers, so this asks generic_permission, which btrfs calls from outside.
+# An open of an existing file for writing fails in vfs_open alone. The check below it, mnt_get_write_access, also fails
+# for each read that would update the access time. -13 is EACCES and -30 EROFS.
+# `tid` would ask for the pid namespace, which fails for a process outside the container. bpftrace prints each failure of
+# a helper in several lines, and with a busy probe they fill the disk. --no-warnings keeps them out of the daemon's log.
+PROGRAM = r"""
+macro report(action, ino) {
+  printf("D %d %s %llu %s\n", curtask->pid, action, (uint64)ino, str(curtask->cgroups->dfl_cgrp->kn->name));
+  $task = (struct task_struct *)curtask;
+  for ($i : 0..16) {
+    $task = $task->group_leader;
+    $pid = $task->thread_pid;
+    printf("A %d %d %s\n", curtask->pid, $pid->numbers[$pid->level].nr, str($task->comm));
+    $task = $task->real_parent;
+  }
+  printf("E %d\n", curtask->pid);
+}
+fexit:vmlinux:generic_permission
+  /retval == -13 && (args.inode->i_mode & 0666) == 0 && args.inode->i_uid.val == OWNER/ { report("open", args.inode->i_ino); }
+fexit:vmlinux:mnt_want_write /retval == -30/ { report("write", args.m->mnt_root->d_inode->i_ino); }
+fexit:vmlinux:vfs_open /retval == -30/ { report("write", args.path->mnt->mnt_root->d_inode->i_ino); }
+""".replace("OWNER", str(os.getuid()))
+
+
+def protected():
+    """The path behind each inode that the kernel can name."""
+    config = tomllib.loads(Path(__file__).with_name("sandbox.toml").read_text())
+    found = {(HOME / path).stat().st_ino: HOME / path for part in config.values() for path in part.get("read_only", [])
+             if (HOME / path).exists()}
+    return found | {mask.stat().st_ino: Path(mask.name.replace("%", "/")) for mask in MASKS.iterdir()}
+
+
+def variables(pid):
+    """The environment of a process, or nothing once it has ended."""
+    try:
+        pairs = Path(f"/proc/{pid}/environ").read_bytes().decode(errors="replace").split("\0")
+    except OSError:
+        return {}
+    return dict(pair.split("=", 1) for pair in pairs if "=" in pair)
+
+
+def claude_session(pid):
+    try:
+        return json.loads((HOME / f".claude/sessions/{pid}.json").read_text()).get("sessionId")
+    except (OSError, ValueError):
+        return None
+
+
+def shell_hook(pid, comm):
+    """mise tries to reach the daemons after each change of the directory in a terminal. Nobody asked for that,
+    nor for the supervisor it then tries to start."""
+    try:
+        return comm == "pitchfork" and b"\0project\0enter\0" in Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+
+
+def caller(group, chain):
+    """The provider and the session. A command has its cgroup, a native tool runs in the client itself."""
+    client = next(((pid, name) for pid, comm in chain for name in ("claude", "codex") if comm.startswith(name)), None)
+    found = SESSION.search(group)
+    session = found and found[1]
+    own = variables(chain[0][0]) if not (client and session) else {}
+    if client:
+        pid, agent = client
+        session = session or (claude_session(pid) if agent == "claude" else None)
+        if not session and (thread := variables(pid).get("T3CODE_THREAD_ID")):
+            return agent, f"T3 thread {thread}"
+        return agent, f"session {session}" if session else f"client PID {pid}"
+    # Its client has ended, or a person typed it.
+    agent = "codex" if "CODEX_THREAD_ID" in own else "claude" if "CLAUDE_CODE_SESSION_ID" in own else None
+    session = session or own.get("CODEX_THREAD_ID") or own.get("CLAUDE_CODE_SESSION_ID")
+    if agent or session:
+        return agent or "unknown", f"session {session}"
+    if thread := own.get("T3CODE_THREAD_ID"):
+        return "terminal", f"T3 thread {thread}"
+    return "unknown", f"PID {chain[0][0]}"
+
+
+def record(action, path, group, chain):
+    agent, who = caller(group, chain)
+    if LOG.exists() and LOG.stat().st_size > LIMIT:
+        LOG.replace(f"{LOG}.1")
+        LOG.touch(mode=0o600)
+    shown = re.sub(rf"^{re.escape(str(HOME))}(?=/|$)", "~", str(path))
+    with LOG.open("a") as log:
+        log.write("  ".join((time.strftime("%F %T"), agent.ljust(8), chain[0][1].ljust(15), action.ljust(5), shown,
+                             f"({who})")) + "\n")
+
+
+def main():
+    MASKS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    LOG.touch(mode=0o600)
+    observer = subprocess.Popen(["sudo", "bpftrace", "--no-warnings", "-B", "line", "-e", PROGRAM], stdout=subprocess.PIPE, text=True,
+                                errors="replace")
+    pending, recent, known = {}, {}, protected()
+    for line in observer.stdout:
+        kind, _, rest = line.rstrip("\n").partition(" ")
+        thread, _, rest = rest.partition(" ")
+        if kind == "D":
+            pending[thread] = rest.split(" ", 2), []
+        elif kind == "A" and thread in pending:
+            pid, _, comm = rest.partition(" ")
+            pending[thread][1].append((int(pid), comm))
+        elif kind == "E" and thread in pending:
+            (action, inode, group), chain = pending.pop(thread)
+            if int(inode) not in known:
+                known = protected()  # a session can add a stand-in, and a deployment replaces files
+            path = known.get(int(inode))
+            # One call can fail several checks, and a program repeats it.
+            attempt, now = (action, path, *chain[:2]), time.monotonic()
+            recent = {key: then for key, then in recent.items() if now - then < 60}
+            if path and attempt not in recent and not any(shell_hook(*process) for process in chain):
+                recent[attempt] = now
+                record(action, path, group, chain)
+    raise SystemExit(observer.wait() or 1)
+
+
+def reload_collector():
+    """A deployment restarts a running collector. mise starts a stopped one itself."""
+    if not STATE.exists():
+        return
+    running = subprocess.run(["pitchfork", "list", "--project", "--status", "running", "--json"],
+                             cwd=HOME, timeout=60, check=True, stdout=subprocess.PIPE)
+    for daemon in json.loads(running.stdout):
+        if daemon["name"] == "agent-denials":
+            subprocess.run(["pitchfork", "restart", "--quiet", daemon["id"]], cwd=HOME, timeout=60, check=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--reload"]:
+        reload_collector()
+    elif sys.argv[1:]:
+        sys.exit("usage: agent-denials [--reload]")
+    else:
+        main()

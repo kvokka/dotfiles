@@ -4,10 +4,6 @@
 /.mcp.json
 /.codex/config.toml
 
-# Homes of tests that a kill left behind. They can't lie in /tmp, which the sandbox under test opens.
-/.access-*/
-/.cg-cmd-*/
-
 # check-docs
 /.vale/styles/
 /.lycheecache

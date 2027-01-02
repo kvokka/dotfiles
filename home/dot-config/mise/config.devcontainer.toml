@@ -85,15 +85,15 @@ retry = true
 auto = ["start"]
 
 # engineering/docs/sandbox.md
-[daemons.nono-denials]
-run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/nono-denials"
+[daemons.agent-denials]
+run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/agent-denials"
 dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
 # engineering/docs/disk-guard.md
 [history.reload]
-"~/.config/docker-compose/local-dev/nono-denials" = '"$HOME/.config/docker-compose/local-dev/nono-denials" --reload'
+"~/.config/docker-compose/local-dev/agent-denials" = '"$HOME/.config/docker-compose/local-dev/agent-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
 
 [daemons.disk-guard]
@@ -122,7 +122,7 @@ auto = ["start"]
 # `ready_port` and the compose publish need the fixed port. `--lan` binds 0.0.0.0 and accepts private networks alone.
 [daemons.t3]
 depends = ["agent-fnox"]
-run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/t3-server"
+run = "exec env MY_CLI_LLM_PROXY_HOST={{ vars.proxy_host }} {{ env.HOME }}/.config/docker-compose/local-dev/t3-server"
 dir = "~"
 ready_port = 3773
 watch = ["{{ env.HOME }}/.local/share/mise/installs/github-pingdotgg-t3code/*/t3"]

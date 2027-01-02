@@ -280,11 +280,12 @@ enabled = false
         self.assertTrue(any(".t3/workflows" in text for text in started))
         self.assertEqual([text for text in started if "/proj/" in text], [])
 
-    def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
+    def test_both_coder_profiles_use_the_sandbox(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
         script = "linux/dot-config/docker-compose/local-dev/t3-server"
-        self.assertEqual(daemons["t3"]["run"], f"exec {{{{ env.HOME }}}}/{script.replace('linux/dot-', '.')}")
+        self.assertEqual(daemons["t3"]["run"], "exec env MY_CLI_LLM_PROXY_HOST={{ vars.proxy_host }} {{ env.HOME }}/"
+                         + script.replace("linux/dot-", "."))
         launch = (REPOSITORY / script).read_text().replace("\\\n  ", "").splitlines()
         self.assertEqual(daemons["t3"]["depends"], ["agent-fnox"])
         daemon = daemons["agent-fnox"]
@@ -296,7 +297,7 @@ enabled = false
             self.assertEqual(mcp["mcpServers"]["fnox"], {"type": "http", "url": endpoint})
             self.assertEqual(json.loads(self.claude(CLAUDE[0]))["permissions"]["allow"], ["mcp__fnox__get_secret"])
             environment = {e["name"]: e["value"] for e in instances["claude-coder"]["environment"]}
-            self.assertEqual(environment["NONO_PROFILE"], "agent-cmd")
+            self.assertEqual(environment["AGENT_SANDBOX"], "coder")
         self.assertIn('agent-env" server t3 serve', "\n".join(launch))
 
         # A new volume: T3 gets its saved identity before the server could make one.
@@ -305,14 +306,11 @@ enabled = false
 
         args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
         claude = json.loads(self.dotfiles.deploy(args[args.index("--settings") + 1].removeprefix("~/")))
-        self.assertEqual(claude["env"]["NONO_PROFILE"], "agent-cmd")
-        # Claude's native file tools bypass the shell prefix.
-        for tool in ("Read", "Edit"):
-            self.assertIn(f"{tool}(~/.cargo/credentials*)", claude["permissions"]["deny"])
+        self.assertIn("Workflow", claude["permissions"]["deny"])
 
         instance = instances["codex-coder"]
-        env = {entry["name"]: entry["value"] for entry in instance["environment"]}
-        self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
+        env = {entry["name"]: entry["value"] for entry in instance.get("environment", [])}
+        self.assertEqual(env.get("AGENT_SANDBOX"), "coder" if sys.platform == "linux" else None)
         self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
         for name in ("codex", "codex-coder"):
             binary = "agent-codex" if sys.platform == "linux" else "codex-trusted"

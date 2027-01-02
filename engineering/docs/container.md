@@ -31,9 +31,19 @@ A new container keeps the `home` volume and gets a new root filesystem, so `cons
 - The bootstrap deploys the dotfiles on a new volume alone, because a half-edited checkout must not overwrite a working
   home. If the first bootstrap fails, `~/.config/dotfiles-unfinished` stays and the next start deploys them again.
 - The other services share the volume and wait for `console`. Set `DOTFILES_BOOTSTRAP_CONTAINER` for `console` alone.
-- Run `dcupb` after a change of the Dockerfile, the entrypoint, or the capabilities.
-- If the start fails because the home lacks `~/.local/share/mise/installs`, create it as `ubuntu` in the old container.
-  Then run `dotfiles-apply` and `dcupb` on the host.
+- Run `dcupb` after a change of the Dockerfile, the entrypoint, the capabilities, or the seccomp profile.
+
+## Seccomp profile
+
+[`seccomp.json`](../../macos/dot-config/docker-compose/local-dev/seccomp.json) is the default profile of Docker plus `mount`
+and `unshare`, with which the [agent sandbox](sandbox.md#how-it-works) hides paths. Both calls give no rights outside a
+namespace of the caller. To take a newer release of the
+[default profile](https://github.com/moby/profiles/tree/main/seccomp), change the tag and run this in the folder of the file:
+
+```sh
+curl -fsS https://raw.githubusercontent.com/moby/profiles/seccomp/v0.3.0/seccomp/default.json |
+  jq -c '.syscalls |= [{names: ["mount", "unshare"], action: "SCMP_ACT_ALLOW"}] + .' > seccomp.json
+```
 
 ## Named environments
 

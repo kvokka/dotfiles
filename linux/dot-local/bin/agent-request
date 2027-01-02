@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Serve interactive T3 commands and reviewed project GET and build PATCH requests."""
+"""Serve the reviewed project GET and build PATCH requests of an interactive session."""
 
 import atexit
 import http.client
@@ -18,96 +18,8 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/agent-fnox"
 PROJECTS = HOME / ".config/fnox/projects"
-DENIALS = HOME / ".local/state/nono-denials"
 LIMIT = 128 * 1024
 TIMEOUT = 15
-
-# Fixed paths in the owner's read-only mise installation. Never resolve executables from a project.
-INSTALLS = HOME / ".local/share/mise/installs"
-T3 = INSTALLS / "github-pingdotgg-t3code/global/t3"
-NONO = INSTALLS / "nono/global/nono"
-# Local server operations with arguments only. Other CLI commands stay in the caller's sandbox.
-ACTIONS = {
-    "workflow": {"start", "list", "show", "resume", "cancel", "signal", "withdraw", "questions"},
-    "usage": {"limits", "tokens", "cost"},
-    "environment": {"list"},
-    "theme": {"show"},
-    "thread": {"show"},
-    "mcp": {"url"},
-}
-
-
-def routed(args):
-    if not isinstance(args, list) or len(args) < 2 or not all(isinstance(a, str) and "\0" not in a for a in args):
-        return False
-    if any(a.partition("=")[0] in ("--base-dir", "--dev-url", "--wizard") for a in args):
-        return False
-    if args[:2] == ["workflow", "store"]:
-        return len(args) >= 3 and args[2] in {"list", "set", "delete"}
-    return args[1] in ACTIONS.get(args[0], ())
-
-
-def register(pid):
-    """Name the sandbox of the CLI for the log of refusals. Agents can write to its folder `sessions`, not to this one."""
-    if DENIALS.is_dir():
-        with (DENIALS / "launched").open("a") as file:
-            file.write(f"{pid}\tt3\t{os.environ.get('T3CODE_THREAD_ID', f'pid-{pid}')}\t{HOME}\tprofile=agent-t3\n")
-
-
-def t3_request(conn, parent, args):
-    if not routed(args):
-        conn.send(b"Et3: unsupported session request\n")
-        return 1
-    if select.select([parent, conn], [], [], 0)[0]:
-        raise ConnectionAbortedError
-    env = dict(HOME=str(HOME), PATH=os.defpath, NONO_NO_UPDATE_CHECK="1", DO_NOT_TRACK="1", TMPDIR="/tmp")
-    if "T3CODE_THREAD_ID" in os.environ:
-        env["T3CODE_THREAD_ID"] = os.environ["T3CODE_THREAD_ID"]
-    # The outer client may predate the server's current files. This process starts in a fresh Landlock domain.
-    with subprocess.Popen([NONO, "wrap", "-s", "-p", "agent-t3", "--", T3, *args],
-                          cwd=HOME, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, start_new_session=True) as proc:
-        try:
-            register(proc.pid)
-            streams = {proc.stdout: b"O", proc.stderr: b"E"}
-            while streams:
-                ready = select.select([parent, conn, *streams], [], [])[0]
-                if parent in ready or conn in ready:
-                    raise ConnectionAbortedError
-                for pipe in ready:
-                    chunk = os.read(pipe.fileno(), 32768)
-                    if chunk:
-                        conn.send(streams[pipe] + chunk)
-                    else:
-                        del streams[pipe]
-            code = proc.wait()
-            return code if code >= 0 else 128 - code
-        finally:
-            if proc.returncode is None:
-                try:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    try:
-                        proc.wait(timeout=1)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-
-
-def t3_reply(conn):
-    # Keep both streams byte-for-byte, even for a report larger than a socket packet.
-    while True:
-        packet = conn.recv(LIMIT)
-        tag, data = packet[:1], packet[1:]
-        if tag == b"X":
-            return int(data)
-        if tag == b"F":
-            sys.exit(data.decode())
-        if tag not in (b"O", b"E"):
-            sys.exit("t3: session request interrupted; check the run before retrying")
-        output = sys.stdout.buffer if tag == b"O" else sys.stderr.buffer
-        output.write(data)
-        output.flush()
 
 
 def operation(config, method, url):
@@ -198,7 +110,7 @@ def stop_session(*_):
 
 
 def session(args):
-    # Only the trusted interactive launcher runs this before Landlock. No shared endpoint or persistent state.
+    # Only the trusted interactive launcher runs this outside the sandbox. No shared endpoint or persistent state.
     parent = os.pidfd_open(os.getpid())
     channel = os.urandom(24).hex()
     address = "request-" + os.urandom(16).hex()
@@ -221,27 +133,15 @@ def session(args):
             with conn:
                 conn.settimeout(TIMEOUT)
                 signal.alarm(TIMEOUT)
-                cli = False
                 try:
                     data, _, flags, _ = conn.recvmsg(LIMIT)
                     if flags & socket.MSG_TRUNC:
                         raise ValueError
-                    payload = json.loads(data)
-                    if not isinstance(payload, list) or len(payload) not in (3, 5):
-                        raise ValueError
-                    token, *params = payload
-                    if token != channel:
-                        reply = b"wrong session"
-                    elif len(params) == 2 and params[0] == "t3":
-                        cli = True
-                        reply = b"X" + str(t3_request(conn, parent, params[1])).encode()
-                    else:
-                        reply = request(*params).encode()
+                    token, *params = json.loads(data)
+                    reply = request(*params).encode() if token == channel else b"wrong session"
                 except Exception:
                     # Never forward exceptions, fnox diagnostics or build responses with credential values.
                     reply = b"delivery unconfirmed; check the configuration and destination before retrying"
-                    if cli:
-                        reply = b"Ft3: request failed or timed out; check the run before retrying"
                 finally:
                     signal.alarm(0)
                 try:
@@ -251,22 +151,14 @@ def session(args):
 
 
 def client(args):
-    if args[:1] == ["--cli"]:
-        if not routed(args[1:]) or os.environ.get("T3CODE_HOME") or os.environ.get("VITE_DEV_SERVER_URL"):
-            os.execv(T3, [T3, *args[1:]])
-        args[0] = "t3"
-    cli = args[:1] == ["t3"]
-    if not cli and (len(args) != 2 or args[0] not in ("GET", "PATCH")):
-        sys.exit("usage: agent-request GET URL | agent-request PATCH URL < bearer-file | agent-request t3 COMMAND")
+    if len(args) != 2 or args[0] not in ("GET", "PATCH"):
+        sys.exit("usage: agent-request GET URL | agent-request PATCH URL < bearer-file")
     if "AGENT_REQUEST" not in os.environ:
         sys.exit("agent-request: start an interactive session")
     address, channel = os.environ["AGENT_REQUEST"].split()
-    if cli:
-        params = ["t3", args[1:]]
-    else:
-        method, url = args
-        bearer = sys.stdin.read(LIMIT).strip() if method == "PATCH" and not sys.stdin.isatty() else ""
-        params = [Path("fnox.toml").read_bytes().decode(), method, url, bearer]
+    method, url = args
+    bearer = sys.stdin.read(LIMIT).strip() if method == "PATCH" and not sys.stdin.isatty() else ""
+    params = [Path("fnox.toml").read_bytes().decode(), method, url, bearer]
     data = json.dumps([channel, *params], ensure_ascii=False).encode()
     if len(data) > LIMIT:
         sys.exit("agent-request: request exceeds 128 KiB")
@@ -275,8 +167,6 @@ def client(args):
         os.chdir(STATE)
         conn.connect(address)
         conn.send(data)
-        if cli:
-            sys.exit(t3_reply(conn))
         reply = conn.recv(LIMIT).decode()
     if not re.fullmatch("HTTP 2[0-9]{2}", reply.partition("\n")[0]):
         sys.exit("agent-request: " + (reply or "delivery unconfirmed"))
@@ -290,6 +180,4 @@ if __name__ == "__main__":
         try:
             client(sys.argv[1:])
         except Exception as error:
-            if sys.argv[1:2] in (["--cli"], ["t3"]):
-                sys.exit("t3: session request failed; check the run before retrying")
             sys.exit(f"agent-request: check fnox.toml and the interactive session ({type(error).__name__})")

@@ -5,12 +5,6 @@ export LANGUAGE="en_US.UTF-8"
 export COLORTERM="truecolor"
 {% if os() == "linux" %}
 export EDITOR="nvim"
-if [[ -n $AGENT_CONTEXT ]]; then
-  # oh-my-zsh runs compinit. Keep its generated files in the writable cache.
-  skip_global_compinit=1
-  export ZSH_COMPDUMP="$HOME/.cache/.zcompdump"
-  export ZSH_CACHE_DIR="$HOME/.cache/oh-my-zsh"
-fi
 {%- else %}
 export EDITOR="zed --wait"
 export VISUAL="zed --wait"

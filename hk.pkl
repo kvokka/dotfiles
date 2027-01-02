@@ -21,34 +21,37 @@ local suites = new Mapping {
     "tests/agent_proxy.py", "tests/agent_requests.py",
     "home/dot-config/fnox/**", "home/dot-config/mise/**", "home/dot-zshenv.tera", "home/dot-config/zshrc.d/800-secrets.zsh",
     "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
-    "linux/dot-config/nono/**", "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
+    "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
     "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/agent-*", "home/dot-local/bin/codex-trusted",
-    "home/dot-t3/claude-coder/settings.json", "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py"
+    "home/dot-t3/claude-coder/settings.json", "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py", "tests/sandbox.py"
   )
-  // cg-cmd confines a command with nono (Linux).
+  // cg-cmd limits a command and names it after its session (Linux).
   ["test_cg_cmd"] = List(
-    "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
-    "linux/dot-config/mbx/config.toml", "home/dot-config/mise/**", "tests/dotfiles.py"
+    "linux/dot-config/docker-compose/local-dev/cg-cmd", "home/dot-config/mise/**", "tests/dotfiles.py"
   )
-  ["test_claude_state"] = List(
-    "home/dot-config/mise/**",
-    "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**", "tests/dotfiles.py"
+  // What the sandbox of the agents closes and what it leaves alone (Linux).
+  ["test_agent_sandbox"] = List(
+    "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py", "tests/sandbox.py"
   )
   ["test_pitchfork_logs"] = List(
-    "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**", "tests/dotfiles.py"
+    "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
+    "tests/sandbox.py"
   )
   // The check of the encrypted secrets refuses what it should.
   ["test_secrets"] = List("tests/check-secrets.py")
   // What disk-guard removes, whom it holds and which command it kills (Linux).
   ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")
   ["test_disk_guard_hook"] = List(
-    "linux/dot-config/docker-compose/local-dev/{disk-guard*,cg-cmd}", "linux/dot-config/nono/profiles/**",
+    "linux/dot-config/docker-compose/local-dev/{disk-guard*,cg-cmd,agent-sandbox,sandbox.toml}",
     "linux/dot-claude/settings.json", "home/dot-t3/claude-coder/settings.json", "merge/codex*.tera",
-    "home/dot-config/mise/**", "tests/dotfiles.py"
+    "home/dot-config/mise/**", "tests/dotfiles.py", "tests/sandbox.py"
   )
   ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
-  // The log of what nono refused.
-  ["test_nono_denials"] = List("linux/dot-config/docker-compose/local-dev/nono-denials", "home/dot-config/mise/config.devcontainer.toml")
+  // The log of what the agents tried to reach.
+  ["test_agent_denials"] = List(
+    "linux/dot-config/docker-compose/local-dev/{agent-denials,sandbox.toml}",
+    "home/dot-config/mise/config.devcontainer.toml", "tests/dotfiles.py"
+  )
   // The proxy keys follow the names in T3's settings.
   ["test_t3_settings"] = List("merge/t3-*.tera", "home/dot-config/mise/**", "tests/dotfiles.py")
   // A T3 on a new volume gets the identity saved for its environment.
