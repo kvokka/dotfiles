@@ -9,6 +9,7 @@
       // cg-cmd appends across rotations. The denial log itself stays outside this folder.
       "$HOME/.local/state/nono-denials/sessions"
     ],
-    "allow_file": ["$HOME/.claude.json"]
+    // cg-cmd imports the old state once. Claude writes its copy and locks inside ~/.claude.
+    "read_file": ["$HOME/.claude.json"]
   }
 }

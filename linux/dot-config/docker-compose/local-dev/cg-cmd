@@ -63,8 +63,27 @@ register() {
   printf '%s\t%s\t%s\t%s%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" "$core" >> "$denials/sessions/commands"
 }
 
+# Claude locks and replaces its state beside the file. Only ~/.claude is writable.
+# Import inside Landlock. Concurrent first launches can publish at most one complete copy.
+claude_state() {
+  export CLAUDE_CONFIG_DIR="$HOME/.claude"
+  local state=$CLAUDE_CONFIG_DIR/.claude.json old=$HOME/.claude.json tmp
+  [[ ! -e $state && ! -e $CLAUDE_CONFIG_DIR/.config.json && -e $old ]] || return 0
+  if [[ -L $old || ! -f $old ]]; then
+    echo "cg-cmd: cannot import $old. Put a regular copy in $state." >&2
+    return 1
+  fi
+  tmp=$(mktemp "$state.XXXXXXXX") || return 1
+  if ! cat "$old" > "$tmp" || ! mv -nT "$tmp" "$state"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  rm -f "$tmp"
+}
+
 if (( $# > 2 )) && [[ $1 == --client ]]; then
   register "$2"
+  if [[ $2 == claude ]]; then claude_state || exit 1; fi
   shift 2
   exec "$@"
 fi

@@ -84,6 +84,16 @@ private data before sharing it. Coders have neither grant.
 Pitchfork looks for its supervisor in a separate state directory in these sessions. Use a personal shell outside the
 sandbox for `pitchfork list`, `pitchfork status` and daemon control. In a chat, `available` can mean the daemon is running.
 
+## Claude state
+
+On Linux, `agent-claude` starts both Claude profiles with `CLAUDE_CONFIG_DIR=$HOME/.claude`. Claude can lock and
+replace `~/.claude/.claude.json` there. With only a grant for `~/.claude.json`, Claude Code 2.1.358 falls back to
+writing in place or fails on first use. The log shows `Bun Pool` refusals in `~`, including writes to `~/#<number>`.
+
+Close old Claude sessions before the first launch after deployment. The launcher copies a regular `~/.claude.json`
+once unless Claude already has `.claude.json` or `.config.json` in `~/.claude`. The original stays in place.
+A direct call to the vendor binary without the variable can still use the old file. Later edits do not sync.
+
 ## Claude core dumps
 
 **Decision (owner, 2027-01-02):** Set `/proc/self/coredump_filter` to zero before Claude enters Landlock.
