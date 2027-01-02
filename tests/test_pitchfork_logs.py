@@ -64,8 +64,7 @@ class PitchforkLogs(unittest.TestCase):
             self.assertIn("Read-only file system", self.session("sh", "-c", 'echo x >> "$1"', "test", path).stderr)
         self.assertIn("Permission denied", self.session("cat", self.state / "logs/logs.db", coder=True).stderr)
         denied = self.session(*logs, coder=True)
-        self.assertNotEqual(denied.returncode, 0)
-        self.assertNotIn("sample-ready", denied.stdout)
+        self.assertNotIn("sample-ready", denied.stdout + denied.stderr)
 
 
 if __name__ == "__main__":

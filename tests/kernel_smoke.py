@@ -24,7 +24,7 @@ def check(name, good, detail=""):
 
 
 def prepare():
-    for path in (".secrets/key", ".config/gcloud/token", ".config/mise/config.toml", ".config/newtool/token"):
+    for path in (".secrets/key", ".config/gcloud/token", ".config/mise/config.toml", ".config/pitchfork/config.toml", ".config/newtool/token"):
         (HOME / path).parent.mkdir(parents=True, exist_ok=True)
         (HOME / path).write_text("FAKE\n")
     (HOME / "bin").mkdir()
@@ -58,31 +58,32 @@ prepare()
 collector = spawn(LOCAL / "agent-denials")
 deadline = time.monotonic() + 60
 while time.monotonic() < deadline:  # until bpftrace has attached
-    client("claude", "cat ~/.secrets/key", T3CODE_THREAD_ID="warm-up")
+    client("claude", "cat ~/.secrets/key; sleep 0.5; :", T3CODE_THREAD_ID="warm-up")
     if (LOG.exists() and LOG.stat().st_size) or collector.poll() is not None:
         break
     time.sleep(0.5)
 check("bpftrace attaches and reports", LOG.exists() and LOG.stat().st_size,
       collector.communicate()[0] if collector.poll() is not None else "no line")
 
-attempts = 'cat ~/.secrets/key; ls ~/.config/gcloud; echo x > ~/.config/mise/config.toml; cat ~/.config/newtool/token; cat /proc/self/cgroup'
+attempts = 'cat ~/.secrets/key; ls ~/.config/gcloud; echo x > ~/.config/mise/config.toml; echo x >> ~/.config/pitchfork/config.toml; cat ~/.config/newtool/token; cat /proc/self/cgroup'
 command = f'~/.config/docker-compose/local-dev/cg-cmd "{attempts}"; :'
 claude = client("claude", command, CLAUDE_CODE_SESSION_ID=f"{SESSION}1")
 codex = client("codex", command, CODEX_THREAD_ID=f"{SESSION}2", AGENT_SANDBOX="coder")
-native = client("claude", "read -r line < ~/.secrets/key; :", T3CODE_THREAD_ID="sample")
+native = client("claude", "read -r line < ~/.secrets/key; sleep 1; :", T3CODE_THREAD_ID="sample")
 for name, output in (("claude", claude), ("codex", codex)):
-    check(f"{name}: closed paths refuse", output.count("Permission denied") == 2 and "Read-only file system" in output, output)
+    check(f"{name}: closed paths refuse", output.count("Permission denied") == output.count("Read-only file system") == 2, output)
     check(f"{name}: an unlisted path is open", output.count("FAKE") == 1, output)
     check(f"{name}: the command has a cgroup of its own", "/cmd/" in output and SESSION in output, output)
 time.sleep(1)
 lines = [line for line in LOG.read_text().splitlines() if "warm-up" not in line] if LOG.exists() else []
 for provider, session in (("claude", f"session {SESSION}1"), ("codex", f"session {SESSION}2")):
-    for action, path in (("open", "~/.secrets"), ("open", "~/.config/gcloud"), ("write", "~/.config/mise")):
+    for action, path in (("open", "~/.secrets"), ("open", "~/.config/gcloud"), ("write", "~/.config/mise"),
+                         ("write", "~/.config/pitchfork")):
         check(f"{provider}: the log has {action} {path} with the session",
               any(line.split()[2] == provider and line.split()[-4:-2] == [action, path] and line.endswith(f"({session})")
                   for line in lines), lines)
 check("a native tool: the log has the provider and the T3 thread", any("(T3 thread sample)" in line and " claude " in line for line in lines), lines)
-check("the log has nothing else", len(lines) == 7, lines)
+check("the log has nothing else", len(lines) == 9, lines)
 print("\n".join(lines))
 
 stopped = spawn(LOCAL / "agent-sandbox", "sleep", "60")

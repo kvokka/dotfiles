@@ -21,8 +21,9 @@ LOG = STATE / "denials.log"
 LIMIT = 5 << 20  # bytes of the log before it becomes denials.log.1
 SESSION = re.compile(r"-([0-9a-f-]{36})$")  # the end of the name that cg-cmd gives a cgroup
 
-# Clang builds inode_permission into its callers, so this asks generic_permission, which btrfs calls from outside. The
-# second write check is the one that an open of an existing file runs alone. -13 is EACCES and -30 EROFS.
+# Clang builds inode_permission into its callers, so this asks generic_permission, which btrfs calls from outside.
+# An open of an existing file for writing fails in vfs_open alone. The check below it, mnt_get_write_access, also fails
+# for each read that would update the access time. -13 is EACCES and -30 EROFS.
 PROGRAM = r"""
 macro report(action, ino) {
   printf("D %d %s %llu %s\n", tid, action, (uint64)ino, str(curtask->cgroups->dfl_cgrp->kn->name));
@@ -38,7 +39,7 @@ macro report(action, ino) {
 fexit:vmlinux:generic_permission
   /retval == -13 && (args.inode->i_mode & 0666) == 0 && args.inode->i_uid.val == OWNER/ { report("open", args.inode->i_ino); }
 fexit:vmlinux:mnt_want_write /retval == -30/ { report("write", args.m->mnt_root->d_inode->i_ino); }
-fexit:vmlinux:mnt_get_write_access /retval == -30/ { report("write", args.m->mnt_root->d_inode->i_ino); }
+fexit:vmlinux:vfs_open /retval == -30/ { report("write", args.path->mnt->mnt_root->d_inode->i_ino); }
 """.replace("OWNER", str(os.getuid()))
 
 

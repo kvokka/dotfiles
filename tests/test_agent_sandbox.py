@@ -166,9 +166,13 @@ class AgentSandbox(unittest.TestCase):
                         ["-C", checkout, "worktree", "add", "-q", "-b", "sample", self.home / "tree"]):
             subprocess.run([*git, *command], env=self.env, check=True, capture_output=True, timeout=5)
         (checkout / ".git/hooks").mkdir(exist_ok=True)
-        script = f"cd ~/tree && {' '.join(git)} commit -q --allow-empty -m b && git branch -q other && git branch -q -d other && git pack-refs --all"
+        script = f"cd ~/tree && {' '.join(git)} commit -q --allow-empty -m b && git branch -q other && git pack-refs --all"
         result = self.sh(script)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
+        # It removes the branch, but can't clean its settings.
+        result = self.sh("git -C ~/tree branch -q -d other")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("could not write config", result.stderr)
         self.refused("echo x > ~/.dotfiles/.git/hooks/pre-commit", "Read-only file system")
         self.refused("git -C ~/tree config core.hooksPath /tmp", "could not write config")
 

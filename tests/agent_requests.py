@@ -131,7 +131,7 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
                 self.run_client(client, self.read + "x", "operation absent")
                 self.run_client(client, self.read.replace("GET", "PATCH") + " < /dev/null", "operation absent")
                 self.run_client(client, self.build.split(" <")[0] + " < /dev/null", "supply the build API bearer")
-                self.run_client(client, "echo x >> ~/.config/fnox/projects/sample.toml", "denied")
+                self.run_client(client, "echo x >> ~/.config/fnox/projects/sample.toml", "read-only")
                 self.run_client(client, "cat ~/.secrets/ssh/kvokka-agent", "denied")
         for coder in ("claude-coder", "codex-coder"):
             for operation in (self.read, self.build.split(" <")[0]):
