@@ -47,6 +47,11 @@ local suites = new Mapping {
     "home/dot-config/mise/**", "tests/dotfiles.py", "tests/sandbox.py"
   )
   ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
+  // No daemon fills the disk with its log (Linux).
+  ["test_daemon_logs"] = List(
+    "linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/pitchfork/config.toml",
+    "home/dot-config/mise/**", "tests/dotfiles.py"
+  )
   // The log of what the agents tried to reach.
   ["test_agent_denials"] = List(
     "linux/dot-config/docker-compose/local-dev/{agent-denials,sandbox.toml}",

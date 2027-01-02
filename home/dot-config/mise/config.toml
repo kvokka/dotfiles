@@ -102,6 +102,7 @@ dot_prefix = true
 "~/.t3/codex-coder/config.toml/shared" = { source = "../merge/codex-coder.toml.tera", merge = true, prune = true, template = "tera", permissions = "0600" }
 "~/.t3/userdata/settings.json/shared" = { source = "../merge/t3-settings.json.tera", merge = true, prune = true, template = "tera", requires_tools = true }
 "~/.config/git/config" = { mode = "template" }
+"~/.config/pitchfork/config.toml" = { mode = "copy", requires_tools = true } # its reload in the container calls pitchfork
 "~/.config/zed/settings.json" = { mode = "copy", permissions = "0600" }
 "~/.config/zshrc.d/010-env.zsh" = { mode = "template" }
 "~/.config/zshrc.d/020-oh-my-zsh.zsh" = { mode = "template" }

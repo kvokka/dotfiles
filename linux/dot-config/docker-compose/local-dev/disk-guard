@@ -9,11 +9,13 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import stat
 import subprocess
 import time
 from collections import Counter, deque, namedtuple
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 TMP = Path("/tmp")
@@ -26,6 +28,7 @@ CLEANED = STATE / "cleaned"  # start of the last sweep, in seconds since the epo
 PRUNED = STATE / "pruned"  # its time is that of the last pruning
 NPM = Path.home() / ".npm"
 SHARE = Path.home() / ".local/share"
+LOGS = Path.home() / ".local/state/pitchfork/logs/logs.db"  # of every daemon
 
 # Percent of the disk in use, as df counts it, from which on ...
 PRESSED = 80  # unused files go sooner
@@ -54,6 +57,8 @@ RECENT = 10 * MINUTE  # the writes a session answers for
 NOTABLE = GB  # held or written by a session before it is blamed
 AT_WORK = 0.05  # of a processor: a command below it, such as an idle server, does not disturb the quiet
 WRITES_HELD, WRITES_FULL = 100 * MB, 10 * MB  # of a command in one tick before it is killed
+LOGS_FULL = GB  # the logs of all daemons before the loudest one loses its own
+LOGS_ROOM = 3  # times the size of the logs: SQLite wrote 2.4 times as much before it freed anything, 2027-01-02
 
 Command = namedtuple("Command", "group session wrote cpu")
 SESSION = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
@@ -277,6 +282,41 @@ def commands():
                 yield Command(group, name[1], min(asked, taken), cpu)
 
 
+def pitchfork(*args, timeout=MINUTE):
+    return subprocess.run(["pitchfork", *args], cwd=Path.home(), check=True, text=True,
+                          stdout=subprocess.PIPE, timeout=timeout).stdout
+
+
+def logged():
+    """The bytes the logs of the daemons take. Deleted rows leave free pages, which pitchfork fills again and returns to
+    the disk once an hour."""
+    if not LOGS.exists():
+        return 0
+    with closing(sqlite3.connect(f"{LOGS.as_uri()}?mode=ro", uri=True)) as logs:
+        pages, free, size = (logs.execute(f"PRAGMA {name}").fetchone()[0]
+                             for name in ("page_count", "freelist_count", "page_size"))
+    return (pages - free) * size
+
+
+def trim_logs():
+    """Delete the log of the daemon that floods it, and return whether the logs are in order. pitchfork looks at their
+    length once an hour, and a daemon can write 100 MB in a second."""
+    size = logged()
+    if size < LOGS_FULL:
+        return True
+    room = shutil.disk_usage(LOGS.parent).free
+    if room < LOGS_ROOM * size:
+        log("error", "logs-not-cleared", gb=round(size / GB, 1), free_gb=round(room / GB, 1))
+        return False
+    wrote = Counter()
+    for line in json.loads(pitchfork("logs", "-n", "1000", "--json")):
+        wrote[line["daemon_id"]] += len(line["message"])
+    daemon = wrote.most_common(1)[0][0]
+    pitchfork("logs", daemon, "--clear", timeout=10 * MINUTE)
+    log("warning", "logs-cleared", daemon=daemon, gb=round(size / GB, 1))
+    return True
+
+
 def finish(job):
     """What the job returned. A failed one is logged and comes again in its turn: the guard has to go on."""
     try:
@@ -313,13 +353,15 @@ class Guard:
             self.cleaned = float(CLEANED.read_text())
         except FileNotFoundError:
             self.cleaned = 0
-        self.pool = ThreadPoolExecutor(2)  # the slow work, so that a tick stays quick
-        self.cleaning = self.measuring = None
+        self.pool = ThreadPoolExecutor(3)  # the slow work, so that a tick stays quick
+        self.cleaning = self.measuring = self.trimming = None
+        self.trim_from = 0  # a failure waits a minute
 
     def tick(self):
         level, now = used(), time.time()
         grows, self.level = level > self.level, level
         writers = self.writers(now)
+        self.trim(now)
         self.housekeeping(level, now)
         if level < TOLD:
             for file in entries(SESSIONS):
@@ -340,6 +382,14 @@ class Guard:
             self.measured, self.measuring = now, self.pool.submit(measure)
         if self.held is not None:
             self.blame(level, now)
+
+    def trim(self, now):
+        if self.trimming and self.trimming.done():
+            if not finish(self.trimming):
+                self.trim_from = now + MINUTE
+            self.trimming = None
+        if not self.trimming and now >= self.trim_from:
+            self.trimming = self.pool.submit(trim_logs)
 
     def housekeeping(self, level, now):
         if self.cleaning:
@@ -429,10 +479,6 @@ def reload_guard():
     """mise has replaced this script. Leave a new installation or a stopped daemon for the shell to start."""
     if not STATE.exists():
         return
-
-    def pitchfork(*args):
-        return subprocess.run(["pitchfork", *args], cwd=Path.home(), check=True, text=True,
-                              stdout=subprocess.PIPE, timeout=MINUTE).stdout
 
     running = json.loads(pitchfork("list", "--project", "--status", "running", "--json"))
     for daemon in running:
