@@ -36,10 +36,12 @@ After you deploy the profile, start a new session. The T3 server can keep runnin
 1. Find the refusal in `~/.local/state/nono-denials/denials.log`:
 
    ```text
-   2026-01-02 10:20:30  codex   python3   read   ~/.config/gcloud/active_config  (in ~/proj/work/sample, session <id>)
+   2026-01-02 10:20:30  codex   agent-cmd   python3   read   ~/.config/gcloud/active_config  (in ~/proj/work/sample, session <id>)
    ```
 
-2. Ask nono which rule caused it:
+   The columns are the time, agent, profile, program, operation and path.
+
+2. Ask nono which rule of that profile caused it:
 
    ```sh
    nono why --profile agent-cmd --op read --path ~/some/path
@@ -58,7 +60,9 @@ After `dotfiles-apply` replaces the collector, mise restarts it if it was runnin
 permissions and client registration. Rotation keeps the active file open to that chat. The previous log goes to
 `denials.log.1`. For errors of the collector, see [daemon logs](#daemon-logs).
 
-`cg-cmd` registers clients, T3 terminals and shell commands. Interactive commands use the same profile as the client.
+`cg-cmd` registers clients, T3 terminals and shell commands with their profiles. `agent-request` does it for the
+[T3 CLI](t3-server.md#cli-in-agent-sessions), whose agent is `t3`. Interactive commands use the same profile as the client.
+A sandbox that started before the deployment has the profile `unknown`.
 When a test or tool starts its own sandbox, the collector follows the enclosing Landlock layers to the nearest
 registered session. Look for the T3 thread, Claude's session ID or the Codex command's own thread.
 
@@ -73,12 +77,23 @@ The collector matches each check to the result on the same thread. It keeps `EAC
 Landlock can return for a move or link between folders. A later check in one call replaces the earlier one, except
 that a move can report both folders. Checks without a matching system call result stay out of the log.
 
-For a failed file creation the log shows the folder. It groups repeats in the same sandbox by minute and omits
-[known probes](../../linux/dot-config/docker-compose/local-dev/nono-denials) by program, operation and path.
+**Decision (owner, 2027-01-02):** The log lists what nono refused and shows the profile. It leaves out what programs
+expect to fail. **Why:** Nobody finds a real refusal among hundreds of harmless ones. **Reopen when:** a refusal that
+broke something is missing from the log.
 
-**Decision (owner, 2027-01-02):** Omit attempts by Bun to list `~/.t3`, even when a script asks for that listing.
-**Why:** Bun probes the folder even for a script that only prints a line.
-The log still shows refusals when Bun lists `~/.t3/userdata` or `ls` lists `~/.t3`.
+The log shows only the rights the sandbox lacks. For a failed file creation it shows the folder. It groups repeats in
+the same sandbox by minute and omits:
+
+- Refusals by a sandbox that a program puts on itself inside nono, such as a test that forbids itself to delete a file.
+  What nono refuses to that program stays in the log.
+- Attempts to list a closed folder that holds open ones, such as `~`, `~/.config` or `~/.t3`. Runtimes and tools do that
+  on the way to their settings and go on without the list. A script that needs such a list gets an error but no line in
+  the log. Commands for listing, such as `ls` and `find`, still get a line.
+- Other [known probes](../../linux/dot-config/docker-compose/local-dev/nono-denials), such as naming a thread in `/proc`
+  or opening the Pitchfork logs for writing before reading them.
+
+When a harmless refusal repeats, open the path in the profile or turn the attempt off at its source first. Add a probe
+only if neither works.
 
 The daemon reads refusals from the kernel with `bpftrace`, so `console` has the capabilities `BPF` and `PERFMON`. The
 record of nono itself needs `nono run`, under which a background process loses access once its command has ended.

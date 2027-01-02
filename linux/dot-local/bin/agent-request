@@ -18,6 +18,7 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/agent-fnox"
 PROJECTS = HOME / ".config/fnox/projects"
+DENIALS = HOME / ".local/state/nono-denials"
 LIMIT = 128 * 1024
 TIMEOUT = 15
 
@@ -46,6 +47,13 @@ def routed(args):
     return args[1] in ACTIONS.get(args[0], ())
 
 
+def register(pid):
+    """Name the sandbox of the CLI for the log of refusals. Agents can write to its folder `sessions`, not to this one."""
+    if DENIALS.is_dir():
+        with (DENIALS / "launched").open("a") as file:
+            file.write(f"{pid}\tt3\t{os.environ.get('T3CODE_THREAD_ID', f'pid-{pid}')}\t{HOME}\tprofile=agent-t3\n")
+
+
 def t3_request(conn, parent, args):
     if not routed(args):
         conn.send(b"Et3: unsupported session request\n")
@@ -60,6 +68,7 @@ def t3_request(conn, parent, args):
                           cwd=HOME, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, start_new_session=True) as proc:
         try:
+            register(proc.pid)
             streams = {proc.stdout: b"O", proc.stderr: b"E"}
             while streams:
                 ready = select.select([parent, conn, *streams], [], [])[0]

@@ -330,6 +330,7 @@ if sys.argv[1:] == ["workflow", "questions"]:
     signal.pause()
 print("done")
 """)
+        (self.home / ".local/state/nono-denials").mkdir(parents=True)
         # Hold one call open, then drop its client. The next call must see the previous CLI gone.
         result = self.launch(self.local / "agent-env", "session", "/usr/bin/python3", "-I", "-c", """
 import os, subprocess
@@ -346,4 +347,9 @@ else:
     raise SystemExit("orphaned CLI")
 """)
         self.assertEqual(result, "done\n")
+        # Each launch names its profile for the log of refusals.
+        launched = [line.split("\t") for line in (self.home / ".local/state/nono-denials/launched").read_text().splitlines()]
+        self.assertEqual([fields[1:] for fields in launched],
+                         [["t3", f"pid-{pid}", str(self.home), "profile=agent-t3"] for pid, *_ in launched])
+        self.assertEqual(len(launched), 2)
         self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])

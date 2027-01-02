@@ -3,7 +3,7 @@
 of the dotfiles). The daemon `nono-denials` of mise/config.devcontainer.toml runs it.
 
 Landlock checks can fail even when the syscall succeeds. bpftrace matches each thread's checks to its
-syscall result. The kernel names the process that entered the sandbox, and cg-cmd records its session.
+syscall result. The kernel names the process that entered the sandbox, and cg-cmd records its session and profile.
 """
 
 import errno
@@ -19,7 +19,8 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/nono-denials"
 LOG = STATE / "denials.log"
-COMMANDS = STATE / "sessions/commands"  # pid, agent, session, folder, optional verified core mask
+COMMANDS = STATE / "sessions/commands"  # pid, agent, session, folder, then profile=<name> and core=0 if they apply
+LAUNCHED = STATE / "launched"  # the same fields from agent-request, in a folder that agents can't write
 LIMIT = 5 << 20  # bytes of a file before it becomes <name>.1
 
 # Linux Landlock returns EXDEV for a forbidden reparent. An unrelated error such as
@@ -40,7 +41,7 @@ macro finish(result, @pending, @names, @parents, @seen) {
     if ($report) {
       @seen[$key] = 1;
       $device = $event.2;
-      printf("D %d %d %x %d:%d %s\n", tid, $event.1, $key.2, $device >> 20, $device & 0xfffff, $key.3);
+      printf("D %d %d %d %x %d:%d %s\n", tid, $event.1, $event.5, $key.2, $device >> 20, $device & 0xfffff, $key.3);
     }
     for ($depth : 0..15) {
       if ($depth >= $event.4) { break; }
@@ -77,9 +78,31 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
     }
   }
   if ((uint64)$d != 0) {
+    // The youngest layer that lacks a requested right refuses it, and a program can add layers of its own inside nono.
+    // See get_denied_layer and get_layer_from_deny_masks in security/landlock/log.c.
+    $asked = (uint64)$r->access;
+    $missing = $asked;
+    $refuser = (int64)args.subject->domain->num_layers - 1;
+    if ((uint64)$r->layer_masks != 0) {
+      for ($i : 0..16) {
+        $lacks = (uint64)$r->layer_masks->layers[$i].access & $asked;
+        if ($lacks != 0) { $missing = $lacks; $refuser = (int64)$i; }
+      }
+    } else {
+      // An open file keeps one layer for each optional right: truncate (0x4000), then ioctl (0x8000).
+      $masks = (uint64)$r->deny_masks;
+      if ($asked & 0x4000) { $refuser = (int64)($masks & 0xf); $missing = (uint64)0x4000; }
+      if (($asked & 0x8000) && (!($asked & 0x4000) || (int64)($masks >> 4) > $refuser)) {
+        $refuser = (int64)($masks >> 4);
+        $missing = (uint64)0x8000;
+      }
+    }
     // Keep a copy of the path. Only compare the numeric dentry address at exit.
-    $identity = ($h->id, (uint64)$d, $r->access, comm);
+    $identity = ($h->id, (uint64)$d, $missing, comm);
     $pid = $h->details->pid;
+    $nr = $pid->numbers[$pid->level].nr;
+    $level = (int64)args.subject->domain->num_layers - 1;
+    $refuser_pid = $nr;
     $dev = $d->d_sb->s_dev;
     // LANDLOCK_MAX_NUM_LAYERS is 16 including this domain. Save PIDs, never kernel pointers.
     $ancestor = $h;
@@ -87,10 +110,13 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
     for ($layer : 0..15) {
       $ancestor = $ancestor->parent;
       if ((uint64)$ancestor == 0) { break; }
+      $level--;
       if ((uint64)$ancestor->details == 0) { continue; }
       $parent = $ancestor->details->pid;
       if ((uint64)$parent != 0) {
-        @parents[tid, $slot, $levels] = $parent->numbers[$parent->level].nr;
+        $parent_nr = $parent->numbers[$parent->level].nr;
+        if ($level == $refuser) { $refuser_pid = $parent_nr; }
+        @parents[tid, $slot, $levels] = $parent_nr;
         $levels++;
       }
     }
@@ -101,7 +127,7 @@ fentry:vmlinux:landlock_log_denial /(uint32)args.request->type == 3/ {
       $count++;
       $d = $d->d_parent;
     }
-    @pending[tid, $slot] = ($identity, $pid->numbers[$pid->level].nr, $dev, $count, $levels);
+    @pending[tid, $slot] = ($identity, $nr, $dev, $count, $levels, $refuser_pid);
   }
 }
 tracepoint:raw_syscalls:sys_exit /has_key(@pending, (tid, 0))/ {
@@ -118,8 +144,13 @@ end { clear(@seen); clear(@pending); clear(@names); clear(@parents); }
 # LANDLOCK_ACCESS_FS_*. For a new, removed or moved file the kernel names the folder it is in.
 ACTIONS = (
     (0x0001, "run"), (0x4002, "write"), (0x0004, "read"), (0x0008, "list"), (0x0030, "delete in"),
-    (0x1FC0, "create in"), (0x2000, "move in"), (0x8000, "ioctl"),
+    (0x1FC0, "create in"), (0x2000, "move in"), (0x8000, "ioctl"), (0x10000, "connect to"),
 )
+
+# Closed folders that hold open ones. Programs list them on the way to their settings and go on without.
+PARENTS = {"/", "/home", "~", "~/.cargo", "~/.config", "~/.local", "~/.local/share", "~/.local/state", "~/.t3", "~/proj"}
+# An agent starts these to see the folder itself, so a refusal is the answer it gets.
+LISTERS = {"du", "fd", "find", "gdu", "ls", "lsd", "rg", "tree"}
 
 
 def mounts():
@@ -140,15 +171,18 @@ def seen_here(device, names, table):
     return shown(path)
 
 
-def probe(program, action, path):
-    """Only observed runtime probes. Keep other operations and other callers on the same paths."""
+def probe(program, action, path, folder):
+    """Refusals that programs expect and survive. Keep other operations and other callers on the same paths."""
     if action == "list":
-        return ((program == "bun" and path in {"/", "/home", "~", "~/.t3"})
-                or (program == "zsh" and path == "~/.t3")
+        # `pwd -P` of zsh looks for the name of its folder in the ones above, and finds it without.
+        above = folder.startswith(os.path.expanduser(path).rstrip("/") + "/")
+        return ((program not in LISTERS and (path in PARENTS or above))
                 or (program == "libuv-worker" and path == "~/.t3/userdata"))
-    if program == "node-MainThread":
-        return ((action == "create in" and re.fullmatch(r"/proc/[0-9]+", path))
-                or (action == "write" and re.fullmatch(r"/proc/[0-9]+/comm", path)))
+    if action in ("write", "create in") and re.fullmatch(r"/proc/[0-9]+(/task/[0-9]+)?(/comm)?", path):
+        return True  # a runtime names its threads
+    if program == "pitchfork" and action == "write":
+        # Its CLI opens the logs for writing first, then reads them.
+        return path.startswith("~/.local/state/pitchfork/logs/")
     return program == "ng" and action == "read" and path.startswith("/sys/fs/cgroup/") and path.endswith("/cpu.max")
 
 
@@ -169,7 +203,7 @@ def registrations(pids):
     """Take the latest registration of each layer, even when the command predates rotation."""
     found = {}
     wanted = set(pids)
-    for file in (COMMANDS, Path(f"{COMMANDS}.1")):
+    for file in (COMMANDS, Path(f"{COMMANDS}.1"), LAUNCHED, Path(f"{LAUNCHED}.1")):
         if not file.exists():
             continue
         # A missing inner PID is common. Search whole fields without decoding every line in both files.
@@ -190,13 +224,16 @@ def registrations(pids):
     return found
 
 
-def session(pid, parents):
+def session(pid, parents, refuser):
     """Follow the Landlock chain, never the last active thread of a shared client."""
     layers = [pid, *parents]
     found = registrations(layers)
+    if refuser in layers and refuser not in found and any(p in found for p in layers[layers.index(refuser) + 1:]):
+        return None  # a program restricted itself inside nono, such as a test of its own sandbox
+    profile = next((f[8:] for f in found.get(refuser, [])[3:] if f.startswith("profile=")), "unknown")
     client = None
     owner = None
-    zero_core = found.get(pid, [])[3:] == ["core=0"]
+    zero_core = "core=0" in found.get(pid, [])[3:]
     for layer in layers:
         if layer not in found:
             continue
@@ -209,11 +246,11 @@ def session(pid, parents):
     if owner:
         agent, thread, folder = owner
         via = f"client PID {client[0]}, " if client else ""
-        return agent, folder, f"in {shown(folder)}, {via}session {thread}", zero_core
+        return agent, profile, folder, f"in {shown(folder)}, {via}session {thread}", zero_core
     if client:
         layer, agent, folder = client
-        return agent, folder, f"in {shown(folder)}, client PID {layer}", zero_core
-    return "unknown", "", f"unregistered sandbox PID {pid}", False
+        return agent, profile, folder, f"in {shown(folder)}, client PID {layer}", zero_core
+    return "unknown", profile, "", f"unregistered sandbox PID {pid}", False
 
 
 def reload_collector():
@@ -243,8 +280,9 @@ def main():
             # Commands register even during minutes when all refusals are noise.
             rotate(COMMANDS)
             COMMANDS.touch()
+            rotate(LAUNCHED)
         elif kind == "D":
-            pending[key] = (rest.split(" ", 3), [], [])
+            pending[key] = (rest.split(" ", 4), [], [])
         elif kind == "P" and key in pending:
             # After a lost record, never skip over a closer session to guess a different one.
             depth, _, parent = rest.partition(" ")
@@ -257,23 +295,24 @@ def main():
             fields, names, parents = pending.pop(key)
             # Never report a partial path if the trace lost records.
             result, _, count = rest.partition(" ")
-            if len(fields) != 4 or result not in REFUSALS or count != str(len(names)) or not all(names):
+            if len(fields) != 5 or result not in REFUSALS or count != str(len(names)) or not all(names):
                 continue
-            pid, access, device, program = fields
+            pid, refuser, access, device, program = fields
             action = "+".join(name for bits, name in ACTIONS if int(access, 16) & bits)
             path = seen_here(device, names, table)
-            if probe(program, action, path):
+            known = session(pid, parents, refuser)
+            if known is None:
                 continue
-            agent, folder, context, zero_core = session(pid, parents)
+            agent, profile, folder, context, zero_core = known
+            if probe(program, action, path, folder):
+                continue
             if (zero_core and agent == "claude" and program in ("claude", "zsh")
                     and action == "write" and path == f"/proc/{pid}/coredump_filter"):
                 continue
-            if program == "zsh" and action == "list" and folder.startswith(os.path.expanduser(path) + "/"):
-                continue  # `pwd -P` looks for the name of its folder in the ones above, and finds it without
             rotate(LOG)
             with LOG.open("a") as log:
                 log.write("  ".join((
-                    time.strftime("%F %T"), agent.ljust(6), program.ljust(15), action.ljust(9),
+                    time.strftime("%F %T"), agent.ljust(6), profile.ljust(17), program.ljust(15), action.ljust(9),
                     path, f"({context})",
                 )) + "\n")
     raise SystemExit(observer.wait() or 1)

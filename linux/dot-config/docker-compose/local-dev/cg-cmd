@@ -56,16 +56,17 @@ protect_claude() {
 denials=~/.local/state/nono-denials
 register() {
   [[ -d $denials/sessions ]] || return 0  # standalone command without a session or collector
-  local agent=$1 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID} core=
+  local agent=$1 profile=$2 thread=${T3CODE_THREAD_ID:-$CLAUDE_CODE_SESSION_ID} core=
   [[ $CODEX_THREAD_ID || $CODEX_TOOL_CALL_ID ]] && agent=codex thread=${CODEX_THREAD_ID:-$thread}
   # Only a verified zero mask makes a later refusal to set it redundant.
   [[ $agent == claude && $(< "$core_filter") =~ ^0+$ ]] && core=$'\tcore=0'
-  printf '%s\t%s\t%s\t%s%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" "$core" >> "$denials/sessions/commands"
+  printf '%s\t%s\t%s\t%s\tprofile=%s%s\n' "$BASHPID" "$agent" "${thread:-pid-$BASHPID}" "${PWD//[$'\t\n']/ }" \
+    "$profile" "$core" >> "$denials/sessions/commands"
 }
 
-if (( $# > 2 )) && [[ $1 == --client ]]; then
-  register "$2"
-  shift 2
+if (( $# > 3 )) && [[ $1 == --client ]]; then
+  register "$2" "$3"
+  shift 3
   exec "$@"
 fi
 
@@ -108,13 +109,13 @@ if (( $# > 1 )) && [[ $1 == --session ]]; then
       if [[ $(< "$core_pattern") == '|'* ]]; then
         zero_core_filter || echo "cg-cmd: Claude cannot start in this terminal with piped core dumps" >&2
       fi
-      set -- "$0" --client terminal "$@"
+      set -- "$0" --client terminal "$profile" "$@"
       ;;
     claude)
       protect_claude || exit 1
-      set -- "$0" --client claude "$@"
+      set -- "$0" --client claude "$profile" "$@"
       ;;
-    codex-trusted) set -- "$0" --client codex "$@" ;;
+    codex-trusted) set -- "$0" --client codex "$profile" "$@" ;;
   esac
   exec nono wrap -s -p "$profile" -- "$@"
 fi
@@ -172,6 +173,7 @@ esac
 # fails; it never runs bare. Claude marks the hooks and MCP servers of a plugin with CLAUDE_PLUGIN_ROOT: they keep state in
 # places closed to a command, so they keep the session sandbox.
 run=("$shell" -c "$1")
+sandbox= # the profile, if the command gets a sandbox of its own
 # Codex skips shell snapshots. Resolve the project environment inside the sandbox.
 if [[ $AGENT_CONTEXT && $CODEX_TOOL_CALL_ID ]]; then
   run=(mise exec -- "${run[@]}")
@@ -193,13 +195,15 @@ elif [[ $NONO_PROFILE && ! $CLAUDE_PLUGIN_ROOT ]]; then
     prepare
   fi
   run=(nono wrap -s -- "${run[@]}")
+  sandbox=$NONO_PROFILE
 elif [[ $AGENT_CONTEXT == session && ! $CLAUDE_PLUGIN_ROOT ]]; then
   # Give each interactive command its own Landlock pid too, with the same access as its client.
   run=(nono wrap -s -p agent-interactive -- "${run[@]}")
+  sandbox="agent-interactive"
 fi
 
 start() {
-  if [[ ${run[0]} == nono ]]; then register claude; fi
+  if [[ $sandbox ]]; then register claude "$sandbox"; fi
   exec "${run[@]}"
 }
 

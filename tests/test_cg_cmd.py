@@ -339,7 +339,7 @@ else:
                 self.run_in(script, ":", T3CODE_THREAD_ID="stale", CODEX_THREAD_ID="codex-thread")
                 self.run_in(script, ":", CLAUDE_PLUGIN_ROOT="/plugin")
                 claude, codex = (line.split("\t") for line in commands.read_text().splitlines())
-                self.assertEqual(claude[:4], [pid, "claude", "thread", str(self.project)])
+                self.assertEqual(claude[:5], [pid, "claude", "thread", str(self.project), "profile=agent-cmd"])
                 self.assertEqual(codex[1:3], ["codex", "codex-thread"])
 
     def test_clients_and_interactive_commands_register_before_the_first_denial(self):
@@ -381,9 +381,10 @@ else:
                     if agent == "codex":
                         self.assertEqual(outer[2], "unlimited" if hard == resource.RLIM_INFINITY else str(hard // 1024))
                     marker = ["core=0"] if agent == "claude" and expected == "00000000" else []
+                    session, command = ("agent-session", profile) if profile else ("agent-interactive",) * 2
                     self.assertEqual([line.split("\t") for line in commands.read_text().splitlines()], [
-                        [outer[0], agent, "owner", str(self.project), *marker],
-                        [inner[0], agent, "child" if agent == "codex" else "owner", str(self.project), *marker],
+                        [outer[0], agent, "owner", str(self.project), f"profile={session}", *marker],
+                        [inner[0], agent, "child" if agent == "codex" else "owner", str(self.project), f"profile={command}", *marker],
                     ])
 
     def test_nested_claude_cannot_rely_on_a_file_limit_for_piped_dumps(self):

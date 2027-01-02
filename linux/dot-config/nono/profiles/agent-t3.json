@@ -2,12 +2,17 @@
 {
   "meta": { "name": "agent-t3", "version": "1.0.0" },
   "extends": "default",
+  // Node sizes its heap and threads by what it reads in /sys, as it does for agent-cmd.
+  "groups": { "include": ["linux_sysfs_read"] },
   "workdir": { "access": "none" },
   "filesystem": {
     "read": [
-      "$HOME/.local/share/mise/installs/github-pingdotgg-t3code"
+      "$HOME/.local/share/mise/installs/github-pingdotgg-t3code",
+      // The CLI lists them at every start. agent-cmd can read them too.
+      "$HOME/.t3/userdata/attachments"
     ],
     "read_file": [
+      "/proc/sys/vm/overcommit_memory",
       "$HOME/.t3/userdata/settings.json", "$HOME/.t3/userdata/environment-id",
       "$HOME/.t3/userdata/server-runtime.json", "$HOME/.t3/userdata/secrets/server-signing-key.bin"
     ],
@@ -15,5 +20,12 @@
       "$HOME/.t3/userdata/statev2.sqlite", "$HOME/.t3/userdata/statev2.sqlite-shm",
       "$HOME/.t3/userdata/statev2.sqlite-wal"
     ]
+  },
+  "environment": {
+    "set_vars": {
+      // Agents can write to ~/.cache, so this process, which reads the signing key, must not load compiled code from it.
+      // Without the variable each call tries about 170 files there and is refused.
+      "NODE_DISABLE_COMPILE_CACHE": "1"
+    }
   }
 }
