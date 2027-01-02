@@ -1,0 +1,229 @@
+#!/usr/bin/python3 -I
+"""Tell the owner and an agent that something broke (engineering/docs/pager.md of the dotfiles).
+
+    dotfiles-pager report ALERT WHERE SUMMARY [--level LEVEL] [--minutes N]   tell about a problem, again while it lasts
+    dotfiles-pager resolve ALERT WHERE                                        it is over
+    dotfiles-pager hook EVENT      what the hooks of pitchfork call: ready, retry, exit or stop
+    dotfiles-pager test            send a message to Telegram, past the daemon
+    dotfiles-pager serve, reload   the daemon, and its restart after a deployment
+
+Exits with 0 once the daemon or Telegram has taken the message and with 1 otherwise.
+"""
+
+import argparse
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = HOME / ".config/pager/alertmanager.yml"
+STATE = HOME / ".local/state/pager"
+FAILURES = STATE / "failures"  # how often in a row each task failed
+DIRECT = STATE / "direct"  # when each alert last went past the daemon
+THREADS = STATE / "t3-hook"  # the address of the webhook task, as T3 shows it
+T3 = "http://127.0.0.1:3773"
+ADDRESS = "127.0.0.1:9093"  # also the ready_port in mise/config.devcontainer.toml
+TELEGRAM = "https://api.telegram.org"
+TOKEN, CHAT = "TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN", "TELEGRAM_KVOKKA_ALERTS_CHAT_ID"
+FNOX = ("fnox", "-c", str(HOME / ".config/fnox/config.toml"), "-P", "agent", "--no-daemon", "--non-interactive", "exec",
+        "--only", TOKEN, "--only", CHAT, "--")
+
+LEVELS = ("critical", "warning")  # at once, or only if it lasts: the routes of alertmanager.yml
+IN_A_ROW = 5  # failures of a scheduled task before somebody hears of it
+RESTARTED = 5  # minutes. A daemon that restarts again within them is in a loop
+LASTING = 7 * 24 * 60  # minutes of a problem that ends with a message of its own
+PATIENCE = 60  # seconds for the daemon to come back before Telegram hears directly
+HOURLY = 3600
+
+
+def log(severity, event, **fields):
+    print(f"severity={severity} event={event}", *(f"{k}={str(v)!r}" for k, v in fields.items()), file=sys.stderr, flush=True)
+
+
+def post(url, body, timeout=15):
+    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    # Past the proxy of an agent session or a shell: it may be what broke.
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=timeout) as reply:
+        return json.load(reply) if reply.headers.get_content_type() == "application/json" else None
+
+
+def alert(name, where, summary="", level="critical", minutes=60):
+    """`minutes` is how long it stays without another report. 0 ends it."""
+    ends = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    return {"labels": {"alertname": name, "where": where, "level": level, "host": socket.gethostname()},
+            "annotations": {"summary": summary}, "endsAt": ends.isoformat()}
+
+
+def deliver(*alerts, resolved=False):
+    until = time.monotonic() + PATIENCE
+    while True:
+        try:
+            post(f"http://{ADDRESS}/api/v2/alerts", alerts)
+            return
+        except urllib.error.HTTPError as error:
+            sys.exit(f"dotfiles-pager: the daemon refused the alert: {error.read().decode(errors='replace')[:500]}")
+        except OSError as error:
+            if resolved or time.monotonic() > until:
+                reason = error
+                break
+        time.sleep(1)
+    if resolved:
+        sys.exit(f"dotfiles-pager: the daemon does not answer: {reason}")
+    for each in alerts:
+        past_the_daemon(each)
+
+
+def past_the_daemon(each):
+    """The daemon is down and can neither wait nor group."""
+    labels = each["labels"]
+    sent = DIRECT / re.sub(r"[^\w.-]", "_", f"{labels['alertname']}-{labels['where']}")
+    if sent.exists() and time.time() - sent.stat().st_mtime < HOURLY:
+        return
+    telegram(f"🔥 {labels['alertname']}, {labels['where']} ({labels['host']})\n{each['annotations']['summary']}\n"
+             "The pager itself does not answer, so no agent started. Look at `pitchfork logs pager`.")
+    DIRECT.mkdir(parents=True, exist_ok=True)
+    sent.touch()
+
+
+def telegram(text):
+    """Only this child gets the keys."""
+    if subprocess.run([*FNOX, __file__, "send"], input=text, text=True, timeout=60).returncode:
+        sys.exit("dotfiles-pager: Telegram did not take the message")
+
+
+def send():
+    """Under fnox, with the text on stdin."""
+    token, chat = os.environ.get(TOKEN, ""), os.environ.get(CHAT, "")
+    if not re.fullmatch(r"\d+:[\w-]+", token):
+        sys.exit(f"dotfiles-pager: fnox gave no {TOKEN} like 123456:ABC. An agent can't decrypt it: use a personal shell.")
+    try:
+        if not re.fullmatch(r"-?\d+", chat):
+            # Whoever finds the bot can write to it, so the owner has to choose.
+            chats = {m["chat"]["id"]: m["chat"] for update in post(f"{TELEGRAM}/bot{token}/getUpdates", {})["result"]
+                     if (m := update.get("message"))}
+            print(f"{CHAT} is missing. Chats that wrote to the bot in the last day:", file=sys.stderr)
+            for number, who in chats.items():
+                print(f"  {number}  {who.get('username') or who.get('title') or who.get('first_name')}", file=sys.stderr)
+            sys.exit("Without yours, write /start to the bot and repeat. Then see engineering/docs/pager.md of the dotfiles.")
+        post(f"{TELEGRAM}/bot{token}/sendMessage", {"chat_id": int(chat), "text": sys.stdin.read()[:4000]})
+    except urllib.error.HTTPError as error:
+        sys.exit(f"dotfiles-pager: Telegram answered {error.code}: {error.read().decode(errors='replace')[:300]}")
+    except OSError as error:
+        sys.exit(f"dotfiles-pager: cannot reach Telegram ({type(error).__name__})")  # the text could quote the address with the token
+
+
+def hook(event):
+    """A daemon went up or down. pitchfork passes the details in the environment."""
+    daemon = os.environ["PITCHFORK_DAEMON_ID"].rpartition("/")[2]
+    code, reason = os.environ.get("PITCHFORK_EXIT_CODE"), os.environ.get("PITCHFORK_EXIT_REASON")
+    up = [alert("DaemonDown", daemon, level=level, minutes=0) for level in LEVELS]
+    if event == "ready":
+        deliver(*up, resolved=True)
+    elif event == "stop" or reason == "stop":
+        deliver(*up, alert("DaemonRestarts", daemon, level="warning", minutes=0), resolved=True)
+    elif event == "retry":
+        count = int(os.environ["PITCHFORK_RETRY_COUNT"])
+        # The next attempt comes after 2 ** count seconds, an hour at most, and renews it. A daemon stopped while it
+        # starts gets one `retry` afterwards, and nothing would end that.
+        waits = 2 * min(2**count, 3600) / 60
+        # Once it is up, `ready` ends the first. The second sees a daemon that comes up and falls again and again.
+        deliver(alert("DaemonDown", daemon, f"It does not start, attempt {count}.", "warning", RESTARTED + waits),
+                alert("DaemonRestarts", daemon, f"It keeps restarting, {count} times by now.", "warning", RESTARTED))
+    else:
+        deliver(alert("DaemonDown", daemon, f"It ended with code {code}, and pitchfork does not start it again.",
+                      minutes=LASTING))
+
+
+def task(event):
+    """A scheduled task ended."""
+    name = os.environ["PITCHFORK_DAEMON_ID"].rpartition("/")[2]
+    code, reason = os.environ.get("PITCHFORK_EXIT_CODE"), os.environ.get("PITCHFORK_EXIT_REASON")
+    file = FAILURES / name
+    if event != "exit" or reason == "stop":
+        return
+    if reason == "exit":
+        if file.exists():
+            file.unlink()
+            deliver(alert("TaskFails", name, minutes=0), resolved=True)
+        return
+    FAILURES.mkdir(mode=0o700, parents=True, exist_ok=True)
+    count = int(file.read_text()) + 1 if file.exists() else 1
+    draft = file.with_name(f".{name}")
+    draft.write_text(str(count))
+    draft.replace(file)
+    if count >= IN_A_ROW:
+        deliver(alert("TaskFails", name, f"It failed {count} times in a row, last with code {code}.", minutes=LASTING))
+
+
+def serve():
+    def hand_over(number, name, value, pattern, remedy):
+        if not re.fullmatch(pattern, value):
+            # The other receiver still works.
+            log("error", "receiver-off", missing=name, remedy=remedy)
+        file = os.memfd_create(name, 0)
+        os.write(file, value.encode())
+        if file != number:  # the system may have given this very number
+            os.dup2(file, number)  # replaces whatever this process inherited there
+            os.close(file)
+
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    guide = "engineering/docs/pager.md"
+    # T3 shows the address of its relay. The last two parts, the task and its token, work on this machine without it.
+    shown = re.fullmatch(r"https?://\S+/hooks/(?:\S+/)?([^/\s]+/[^/\s]+)\s*", THREADS.read_text() if THREADS.exists() else "")
+    hand_over(10, "t3-hook", f"{T3}/api/hooks/{shown[1]}" if shown else "", r"\S+", guide)
+    hand_over(11, TOKEN, os.environ.pop(TOKEN, ""), r"\d+:[\w-]+", guide)
+    hand_over(12, CHAT, os.environ.pop(CHAT, ""), r"-?\d+", guide)
+    os.execvp("alertmanager", ["alertmanager", f"--config.file={CONFIG}", f"--storage.path={STATE / 'alertmanager'}",
+                               f"--web.listen-address={ADDRESS}", "--cluster.listen-address=", "--log.level=warn"])
+
+
+def reload_daemon():
+    """A deployment restarts a running pager. mise starts a stopped one itself."""
+    if not STATE.exists():
+        return
+    running = subprocess.run(["pitchfork", "list", "--project", "--status", "running", "--json"], cwd=HOME, timeout=60,
+                             check=True, stdout=subprocess.PIPE)
+    for daemon in json.loads(running.stdout):
+        if daemon["name"] == "pager":
+            subprocess.run(["pitchfork", "restart", "--quiet", daemon["id"]], cwd=HOME, timeout=60, check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Tell the owner and an agent that something broke.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("report", "resolve"):
+        command = commands.add_parser(name)
+        command.add_argument("alert")
+        command.add_argument("where")
+        command.add_argument("--level", choices=LEVELS, default="critical")
+        if name == "report":
+            command.add_argument("summary")
+            command.add_argument("--minutes", type=int, default=60, help="how long it stays without another report")
+    command = commands.add_parser("hook")
+    command.add_argument("event", choices=("ready", "retry", "exit", "stop"))
+    command.add_argument("--task", action="store_true", help="a scheduled task, which may fail now and then")
+    for name in ("test", "send", "serve", "reload"):
+        commands.add_parser(name)
+    args = parser.parse_args()
+    if args.command == "report":
+        deliver(alert(args.alert, args.where, args.summary, args.level, args.minutes))
+    elif args.command == "resolve":
+        deliver(alert(args.alert, args.where, level=args.level, minutes=0), resolved=True)
+    elif args.command == "hook":
+        (task if args.task else hook)(args.event)
+    elif args.command == "test":
+        telegram(f"✅ The pager of {socket.gethostname()} reaches you.")
+    else:
+        {"send": send, "serve": serve, "reload": reload_daemon}[args.command]()
+
+
+if __name__ == "__main__":
+    main()

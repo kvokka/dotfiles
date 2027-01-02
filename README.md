@@ -39,6 +39,7 @@ On macOS, mise asks for the `sudo` password when it creates `/opt/homebrew` and 
 | Start the container, add an environment, publish a port | [Development container](engineering/docs/container.md) |
 | Explain a killed command | [Limits of agent commands](engineering/docs/command-limits.md) |
 | Explain a full disk or files gone from `/tmp` | [Disk guard](engineering/docs/disk-guard.md) |
+| Act on an alert, report a new kind of problem | [Pager](engineering/docs/pager.md) |
 | Explain a permission error of an agent | [Agent sandbox](engineering/docs/sandbox.md) |
 | Restart or update T3, restore an environment | [T3 server](engineering/docs/t3-server.md) |
 | Change a coder profile | [Coder profiles](engineering/docs/coder-profiles.md) |

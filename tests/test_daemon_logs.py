@@ -70,6 +70,10 @@ class DaemonLogs(unittest.TestCase):
         guard.AGENTS = guard.TMP / "agents"
         guard.AGENTS.mkdir(parents=True)
         guard.LOGS_FULL = 20 * MB
+        self.reports = self.home / "reports"
+        guard.PAGER = self.home / "pager"
+        guard.PAGER.write_text(f"#!/bin/sh\necho \"$2 $3\" >> '{self.reports}'\n")
+        guard.PAGER.chmod(0o755)
         return guard
 
     def tick(self, module, guard, log):
@@ -88,6 +92,7 @@ class DaemonLogs(unittest.TestCase):
             self.assertLess(module.logged(), module.LOGS_FULL)
         self.assertEqual(log.getvalue().count("event=logs-cleared daemon="), 2, log.getvalue())
         self.assertEqual(log.getvalue().count("/loud'"), 2, log.getvalue())
+        self.assertEqual(self.reports.read_text(), 2 * "LogsFlooded loud\n")
         self.assertEqual(self.lines("quiet"), ["kept"])
         self.assertIn("running", self.command("pitchfork", "status", "loud"))
 
@@ -104,6 +109,7 @@ class DaemonLogs(unittest.TestCase):
                 self.tick(module, guard, log)
         self.assertEqual(log.getvalue().count("event=logs-not-cleared"), 2, log.getvalue())
         self.assertNotIn("event=logs-cleared", log.getvalue())
+        self.assertEqual(self.reports.read_text(), 2 * "LogsNotCleared pitchfork\n")
         self.assertGreater(module.logged(), module.LOGS_FULL)
 
     def test_a_supervisor_keeps_the_newest_lines_of_any_daemon(self):

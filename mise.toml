@@ -26,6 +26,7 @@ jq = "1.8"
 "npm:mcp-proxy" = "6.11.9"
 oh-my-posh = "33.6.1"
 pitchfork = "2.41"
+"aqua:prometheus/alertmanager" = { version = "0.35", os = ["linux"] }
 
 [env]
 CI_BUDGET_SECONDS = { default = "300" }

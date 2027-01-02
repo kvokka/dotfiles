@@ -1,0 +1,33 @@
+# Whom the pager tells about a problem (engineering/docs/pager.md of the dotfiles). `pager serve` opens the files
+# /proc/self/fd/N with the addresses and keys, so none of them lies on the disk for the agents. The numbers belong to this
+# process alone, and each start sets them anew.
+route:
+  receiver: nobody
+  # One message for each daemon or disk, however often it reports.
+  group_by: [alertname, where]
+  group_interval: 5m
+  repeat_interval: 24h
+  routes:
+    - matchers: ['level="critical"']
+      receiver: agent-and-telegram
+      group_wait: 0s
+    # Only what still lasts. A single restart is over after the RESTARTED minutes of the pager, which has to be less.
+    - matchers: ['level="warning"']
+      receiver: agent-and-telegram
+      group_wait: 6m
+
+receivers:
+  - name: nobody
+  - name: agent-and-telegram
+    webhook_configs:
+      - url_file: /proc/self/fd/10 # the webhook task of T3
+        send_resolved: false # each request starts a thread in T3
+    telegram_configs:
+      - bot_token_file: /proc/self/fd/11 # TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN
+        chat_id_file: /proc/self/fd/12 # TELEGRAM_KVOKKA_ALERTS_CHAT_ID
+        parse_mode: "" # a summary can contain any character
+        timeout: 30s
+        message: |-
+          {{ if eq .Status "firing" }}🔥{{ else }}✅ Over:{{ end }} {{ .CommonLabels.alertname }}, {{ .CommonLabels.where }} ({{ .CommonLabels.host }})
+          {{ range .Alerts }}{{ .Annotations.summary }}
+          {{ end }}

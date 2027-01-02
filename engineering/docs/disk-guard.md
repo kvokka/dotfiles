@@ -20,6 +20,8 @@ As the disk fills, the guard:
 3. Holds that session to commands that list and delete. Kills the agent command that writes the most, in any session.
 4. Kills every agent command that writes much.
 
+From 90% on it also tells the [pager](pager.md), as it does when a daemon floods the logs.
+
 A killed or held agent reads the reason. The hold ends when the disk has room again, the session has cleaned up, or
 another session takes more.
 

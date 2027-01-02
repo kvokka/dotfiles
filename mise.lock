@@ -96,6 +96,47 @@ url = "https://github.com/owenlamont/ryl/releases/download/v0.31.0/ryl-aarch64-a
 url_api = "https://api.github.com/repos/owenlamont/ryl/releases/assets/934833539"
 provenance = "github-attestations"
 
+[[tools."aqua:prometheus/alertmanager"]]
+version = "0.35.1"
+backend = "aqua:prometheus/alertmanager"
+specifiers = ["0.35"]
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-arm64"]
+checksum = "sha256:780c75de6941bcb31f2663679d190c9b62a714f5de5fb1e449213b4240e1279c"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111764"
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-arm64-musl"]
+checksum = "sha256:780c75de6941bcb31f2663679d190c9b62a714f5de5fb1e449213b4240e1279c"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111764"
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-x64"]
+checksum = "sha256:626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111664"
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-x64-baseline"]
+checksum = "sha256:626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111664"
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-x64-musl"]
+checksum = "sha256:626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111664"
+
+[tools."aqua:prometheus/alertmanager"."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069"
+checksum_source = "mise-versions"
+url = "https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-0.35.1.linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/prometheus/alertmanager/releases/assets/789111664"
+
 [[tools.bun]]
 version = "1.5.0"
 backend = "core:bun"

@@ -104,8 +104,9 @@ A chat can read the logs of **all daemons**. Check the output for private data b
 **Decision (owner, 2027-01-02):** hide the socket of Pitchfork from every agent. **Why:** a restart of T3 by mistake ends
 the running turns.
 
-Use a personal shell for `pitchfork list` and daemon control. In a T3 terminal, mise tries to reach the socket after each
-change of the directory. It then prints `daemon session enter failed`, which you can ignore. The log leaves that out.
+An interactive session can restart and stop the daemons of a [list](pager.md#when-an-alert-starts-you) with `agent-request`.
+Use a personal shell for `pitchfork list` and the other daemons. In a T3 terminal, mise tries to reach the socket after
+each change of the directory. It then prints `daemon session enter failed`, which you can ignore. The log leaves that out.
 
 ## What fails in a session
 

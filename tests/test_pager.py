@@ -1,0 +1,258 @@
+"""Run the pager with the real Alertmanager, fnox and pitchfork. This test answers for T3 and Telegram."""
+
+import http.server
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+import unittest
+from pathlib import Path
+
+from dotfiles import REPOSITORY
+
+SCRIPT = REPOSITORY / "linux/dot-local/bin/dotfiles-pager"
+RECEIVERS = REPOSITORY / "linux/dot-config/pager/alertmanager.yml"
+CONFIGS = [REPOSITORY / f"home/dot-config/mise/config.{part}.toml" for part in ("devcontainer", "linux")]
+DAEMONS = {name: daemon for file in CONFIGS for name, daemon in tomllib.loads(file.read_text())["daemons"].items()}
+TOKEN, CHAT, HOOK = "123456:synthetic-token_of-a-test", "-1001", "/api/hooks/scheduled-task%3Asample/synthetic"
+
+
+class Service(http.server.BaseHTTPRequestHandler):
+    """T3 and Telegram."""
+
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        status, reply = 200, {"ok": True, "result": {"message_id": 1, "date": 1, "chat": {"id": 1, "type": "private"}}}
+        if self.path == HOOK:
+            self.server.threads.append(body)
+            status, reply = 202, {"deliveryId": "sample"}
+        elif self.path == f"/bot{TOKEN}/getUpdates":
+            reply["result"] = [{"message": {"chat": {"id": 77, "username": "sample-owner"}}}]
+        elif self.path == f"/bot{TOKEN}/sendMessage" and str(body["chat_id"]) == CHAT:
+            self.server.messages.append(body["text"])
+        else:
+            status, reply = 404, {"ok": False, "description": "Not Found"}
+        data = json.dumps(reply).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@unittest.skipUnless(sys.platform == "linux", "only Linux has the pager")
+class Pager(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir="/tmp")  # short enough for the supervisor's socket
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(self.home),
+                    "MISE_CEILING_PATHS": str(self.home), "PITCHFORK_INTERVAL": "1s",
+                    "FNOX_AGE_KEY_FILE": str(self.home / "key")}
+        self.service = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Service)
+        self.service.threads, self.service.messages = [], []
+        threading.Thread(target=self.service.serve_forever, daemon=True).start()
+        self.addCleanup(self.service.server_close)
+        self.addCleanup(self.service.shutdown)
+        origin = f"http://127.0.0.1:{self.service.server_port}"
+        # An address of its own instead of a free port, which another test could take.
+        self.address = f"127.30.{secrets.randbelow(254) + 1}.{secrets.randbelow(254) + 1}:9093"
+        self.pager = self.home / ".local/bin/dotfiles-pager"
+        self.pager.parent.mkdir(parents=True)
+        self.pager.write_text(self.replace(SCRIPT.read_text(), {
+            '"127.0.0.1:9093"': f'"{self.address}"', '"http://127.0.0.1:3773"': f'"{origin}"', '"https://api.telegram.org"': f'"{origin}"',
+            "\nPATIENCE = 60 ": "\nPATIENCE = 1 ", "\nRESTARTED = 5 ": "\nRESTARTED = 0.06 "}))
+        self.pager.chmod(0o755)
+        self.receivers = self.home / ".config/pager/alertmanager.yml"
+        self.receivers.parent.mkdir(parents=True)
+        self.receivers.write_text(self.replace(RECEIVERS.read_text(), {
+            "group_wait: 6m": "group_wait: 9s", "group_interval: 5m": "group_interval: 1s",
+            "- bot_token_file:": f"- api_url: {origin}\n        bot_token_file:"}))
+        self.hook = self.home / ".local/state/pager/t3-hook"
+        self.hook.parent.mkdir(parents=True)
+        self.hook.write_text(HOOK.replace("/api/hooks", "https://relay.example.invalid/v1/hooks/0a1b") + "\n")
+        self.call("ssh-keygen", "-qt", "ed25519", "-N", "", "-f", str(self.home / "key"))
+        self.keys = self.home / ".config/fnox/config.toml"
+        self.keys.parent.mkdir(parents=True)
+        self.keys.write_text('if_missing = "ignore"\n[providers]\nage = { type = "age", recipients = ['
+                             f'{json.dumps((self.home / "key.pub").read_text().strip())}] }}\n[profiles.agent.secrets]\n')
+        self.secret("BOT_TOKEN", TOKEN)
+        self.secret("CHAT_ID", CHAT)
+
+    def replace(self, text, changes):
+        for old, new in changes.items():
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        return text
+
+    def call(self, *args, error=None, **options):
+        ended = subprocess.run(args, env=self.env | options.pop("env", {}), cwd=self.home, text=True,
+                               capture_output=True, timeout=15, **options)
+        self.assertEqual(ended.returncode, int(error is not None), ended.stdout + ended.stderr)
+        self.assertNotIn(TOKEN, ended.stdout + ended.stderr)
+        if error:
+            self.assertRegex(ended.stderr, error)
+        return ended.stdout + ended.stderr
+
+    def secret(self, name, value):
+        self.call("fnox", "--no-daemon", "-c", str(self.keys), "-P", "agent", "set", f"TELEGRAM_KVOKKA_ALERTS_{name}",
+                  "--provider", "age", input=value)
+
+    def keyless(self, config):
+        """What fnox makes of secrets it can't decrypt: nothing, and the command runs."""
+        return re.sub(r"(?m)^(TELEGRAM_\w+) ?= .*", r'\1 = { default = "", env = "exec" }', config)
+
+    def serve(self, taken=()):
+        """Start the daemon as mise/config.devcontainer.toml does. `taken` are file numbers that its parent left open."""
+        command = DAEMONS["pager"]["run"].replace("{{ env.HOME }}", str(self.home))
+        command = "".join(f"exec {number}</dev/null\n" for number in taken) + command
+        self.output = open(self.home / "output", "w+")
+        self.addCleanup(self.output.close)
+        daemon = self.daemon = subprocess.Popen(["bash" if taken else "sh", "-c", command], env=self.env, cwd=self.home, stdout=self.output, stderr=self.output)
+        self.addCleanup(daemon.wait)
+        self.addCleanup(daemon.terminate)
+        self.wait(lambda: subprocess.run(["curl", "--noproxy", "*", "-sf", f"http://{self.address}/-/ready"], capture_output=True).returncode == 0)
+        return daemon
+
+    def wait(self, reached):
+        while not reached():  # the runner ends a test over its budget
+            if self.daemon.poll() is not None:
+                self.fail((self.home / "output").read_text())
+            time.sleep(0.1)
+
+    def hooked(self, name, event, *options, **details):
+        self.call(self.pager, "hook", event, *options,
+                  env={"PITCHFORK_DAEMON_ID": f"sample/{name}"} | {f"PITCHFORK_{key}": value for key, value in details.items()})
+
+    def names(self):
+        return [(body["groupLabels"]["alertname"], body["groupLabels"]["where"]) for body in self.service.threads]
+
+    def test_a_problem_starts_one_agent_and_its_end_goes_to_telegram_alone(self):
+        daemon = self.serve()
+        for number in range(5):
+            self.call(self.pager, "report", "DiskFull", "disk", f"The disk is 9{number}% <full> & {{{{ .Bad }}}}.")
+        self.wait(lambda: self.service.messages and self.service.threads)
+        self.call(self.pager, "resolve", "DiskFull", "disk")
+        self.wait(lambda: len(self.service.messages) > 1)
+        first, last = self.service.messages
+        self.assertRegex(first, r"^🔥 DiskFull, disk \(.+\)\nThe disk is 9\d% <full> & \{\{ .Bad \}\}\.")
+        self.assertTrue(last.startswith("✅ Over: DiskFull, disk ("), last)
+        self.assertEqual(self.names(), [("DiskFull", "disk")])
+        self.assertIsNone(daemon.poll())
+        # Neither a file nor the environment of the daemon gives the keys away.
+        self.assertNotIn(TOKEN.encode(), Path(f"/proc/{daemon.pid}/environ").read_bytes())
+        for file in (self.home / ".local").rglob("*"):
+            self.assertFalse(file.is_file() and TOKEN.encode() in file.read_bytes(), file)
+
+    def test_without_the_daemon_telegram_hears_it_once(self):
+        for where in ("disk", "disk", "other/disk"):
+            self.call(self.pager, "report", "DiskFull", where, "The disk is 90% full.")
+        self.assertEqual(len(self.service.messages), 2)
+        self.assertIn("The pager itself does not answer", self.service.messages[0])
+        self.assertEqual(self.service.threads, [])
+        self.call(self.pager, "resolve", "DiskFull", "disk", error="does not answer")
+
+    def test_one_receiver_works_without_the_other(self):
+        for missing, working in ((self.hook, "messages"), (self.keys, "threads")):
+            with self.subTest(missing=missing.name):
+                kept = missing.read_text()
+                missing.write_text("" if missing == self.hook else self.keyless(kept))
+                daemon = self.serve()
+                self.call(self.pager, "report", "DiskFull", working, "The disk is 90% full.")
+                self.wait(lambda: getattr(self.service, working))
+                self.output.seek(0)
+                self.assertIn("event=receiver-off", self.output.read())
+                daemon.terminate()
+                daemon.wait()
+                missing.write_text(kept)
+
+    def test_the_keys_arrive_even_if_their_file_numbers_are_taken(self):
+        for last in (9, 12):  # the next free number is the first of the keys, or all of theirs are taken
+            with self.subTest(last=last):
+                self.service.messages.clear()
+                self.service.threads.clear()
+                daemon = self.serve(taken=range(3, last + 1))
+                self.call(self.pager, "report", "DiskFull", f"disk-{last}", "The disk is 90% full.")
+                self.wait(lambda: self.service.messages and self.service.threads)
+                daemon.terminate()
+                daemon.wait()
+
+    def test_a_task_may_fail_four_times_in_a_row(self):
+        self.serve()
+        fails = {"EXIT_CODE": "7", "EXIT_REASON": "fail"}
+        for _ in range(4):
+            self.hooked("sample-task", "exit", "--task", **fails)
+        self.hooked("sample-task", "exit", "--task", EXIT_CODE="0", EXIT_REASON="exit")
+        for _ in range(4):
+            self.hooked("sample-task", "exit", "--task", **fails)
+        self.hooked("sample-task", "exit", "--task", EXIT_CODE="-1", EXIT_REASON="stop")
+        time.sleep(1)
+        self.assertEqual(self.service.messages, [])
+        self.hooked("sample-task", "exit", "--task", **fails)
+        self.wait(lambda: self.service.messages and self.service.threads)
+        self.assertIn("It failed 5 times in a row, last with code 7.", self.service.messages[0])
+        self.hooked("sample-task", "exit", "--task", EXIT_CODE="0", EXIT_REASON="exit")
+        self.wait(lambda: len(self.service.messages) > 1)
+        self.assertEqual(self.names(), [("TaskFails", "sample-task")])
+
+    def test_pitchfork_reports_loops_and_ends_but_no_single_restart(self):
+        self.serve()
+        hooks = {event: command for event, command in DAEMONS["disk-guard"]["hooks"].items()}
+        runs = {"ended": "sleep 2", "loops": "sleep 1.5; exit 3", "fell-once": "[ -e fell ] && exec sleep 60; touch fell; sleep 2; exit 3",
+                "broken": "exit 3", "stopped": "sleep 60"}
+        config = self.home / ".config/mise/config.toml"
+        config.parent.mkdir()
+        config.write_text("[settings]\nexperimental = true\n" + "".join(
+            f'[daemons.{name}]\nrun = {json.dumps(run)}\ndir = "~"\nauto = ["start"]\nretry = true\nready_delay = 1\n'
+            f'[daemons.{name}.hooks]\n' + "".join(f"{event} = {json.dumps(command)}\n" for event, command in hooks.items())
+            for name, run in runs.items()))
+        self.addCleanup(self.call, "pitchfork", "supervisor", "stop")
+        self.call("mise", "hook-env", "--shell-pid", str(os.getpid()), "-s", "bash", "--force")
+        starts = [subprocess.Popen(["pitchfork", "start", name], env=self.env, cwd=self.home, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL) for name in runs]
+        for start in starts:
+            self.addCleanup(start.wait)
+            self.addCleanup(start.kill)
+        self.call("pitchfork", "stop", "stopped")  # while it starts
+        wanted = {("DaemonDown", "ended"), ("DaemonRestarts", "loops"), ("DaemonDown", "broken")}
+        self.wait(lambda: wanted <= set(self.names()))
+        time.sleep(2)
+        self.assertEqual({where for _, where in self.names()}, {"ended", "loops", "broken"})
+        self.assertEqual(len(self.names()), len(set(self.names())), "an agent started twice for one problem")
+
+    def test_the_owner_finds_the_chat_and_tries_it(self):
+        self.assertEqual(self.call(self.pager, "test"), "")
+        self.assertRegex(self.service.messages[0], "^✅ The pager of .+ reaches you")
+        text = self.keys.read_text()
+        self.keys.write_text(re.sub(r"(?m)^(TELEGRAM_KVOKKA_ALERTS_CHAT_ID) ?= .*", r'\1 = { default = "unset", env = "exec" }', text))
+        self.call(self.pager, "test", error=r"77  sample-owner")
+        self.keys.write_text(self.keyless(text))
+        self.call(self.pager, "test", error="gave no TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN")
+
+    def test_every_daemon_reports_to_the_pager(self):
+        command = '"$HOME/.local/bin/dotfiles-pager" hook {}'
+        for name, daemon in DAEMONS.items():
+            expected = {"on_exit": command.format("exit --task")} if "cron" in daemon else \
+                {f"on_{event}": command.format(event) for event in ("ready", "retry", "exit")}
+            self.assertEqual(daemon.get("hooks"), expected, name)
+
+    def test_a_single_restart_is_over_before_the_wait_ends(self):
+        restarted = int(re.search(r"^RESTARTED = (\d+) ", SCRIPT.read_text(), re.M)[1])
+        waits = [int(minutes) for minutes in re.findall(r"group_wait: (\d+)m", RECEIVERS.read_text())]
+        self.assertEqual(len(waits), 1)
+        self.assertLess(restarted, waits[0])
+
+
+if __name__ == "__main__":
+    from runner import main
+    main()

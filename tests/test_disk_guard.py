@@ -269,6 +269,20 @@ class DiskGuard(GuardCase):
             self.tick(guard, 95)
         self.assertEqual(killed(), [True, True, False], "no room for the reason saves no command")
 
+    def test_a_disk_at_the_limit_is_reported_each_minute(self):
+        guard, now = self.guard.Guard(), time.time()
+        for later, level, count in ((0, 89.9, 0), (10, 90, 1), (20, 90, 1), (69, 95, 1), (70, 95.5, 2), (140, 89, 2)):
+            with mock.patch.object(self.guard.time, "time", lambda: now + later):
+                self.tick(guard, level)
+            if guard.paging:
+                guard.paging.result(timeout=5)
+            self.assertEqual(len(self.reports()), count, later)
+        self.assertEqual(self.reports(), [f"report|DiskFull|disk|The disk is {level}% full.|--minutes|30" for level in (90, 95)])
+        self.guard.PAGER.unlink()
+        with redirect_stdout(self.log):
+            self.guard.page("DiskFull", "disk", "")
+        self.assertIn("event=not-reported", self.log.getvalue())
+
     def test_a_deletion_is_no_write_and_shrinking_use_kills_nobody(self):
         self.guard.WRITES_HELD = self.guard.WRITES_FULL = 1
         _, group = self.writer(FIRST)

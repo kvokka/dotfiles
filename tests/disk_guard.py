@@ -47,6 +47,15 @@ class GuardCase(unittest.TestCase):
         for folder in (self.tmp / "agents", self.cgroup / "cmd", self.guard.STATE):
             folder.mkdir(parents=True)
         self.log = StringIO()
+        self.reports = self.pager()
+
+    def pager(self):
+        """A pager in the home, and what reads the reports it got."""
+        reports = self.root / "reports"
+        self.guard.PAGER.parent.mkdir(parents=True)
+        self.guard.PAGER.write_text(f"#!/bin/sh\n(IFS='|'; echo \"$*\") >> '{reports}'\n")
+        self.guard.PAGER.chmod(0o755)
+        return lambda: reports.read_text().splitlines() if reports.exists() else []
 
     def show(self, pid):
         (self.proc / str(pid)).symlink_to(f"/proc/{pid}")
