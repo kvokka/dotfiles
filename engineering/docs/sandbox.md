@@ -75,6 +75,8 @@ tests/kernel-smoke.sh   # ends with `0 failed`
 namespace of its own. There it covers each hidden path with an empty stand-in, makes the `read_only` paths read-only, and
 then becomes the client. If a step fails, the client doesn't start.
 
+- One list closes the whole client. The [sandbox of Claude Code](https://code.claude.com/docs/en/sandbox-reference) covers
+  shell commands alone. `Read`, hooks and local MCP servers run outside it, and Codex would need a second list.
 - The client keeps the process ID, so a signal from T3 ends it. Under `bubblewrap` the client outlived that signal.
 - `sudo` fails, and no command can read the environment of a process outside the session.
 - A client in a T3 terminal keeps the sandbox of the terminal.
@@ -104,18 +106,6 @@ the running turns.
 
 Use a personal shell for `pitchfork list` and daemon control. In a T3 terminal, mise tries to reach the socket after each
 change of the directory. It then prints `daemon session enter failed`, which you can ignore. The log leaves that out.
-
-## Claude state
-
-**Decision (owner, 2027-01-02):** On Linux, link `~/.claude.json` to `~/.claude/.config.json` at deployment.
-**Why:** The bare Claude binary, interactive chats and coders need one file and one lock.
-**Reopen when:** Claude stops choosing that file first.
-
-Close Claude before the first deployment. The [mise hook](../../home/dot-config/mise/claude-state) moves the
-contents of a regular `~/.claude.json` or `~/.claude/.claude.json` into the private file and replaces each source
-with a link. On a new machine it starts with an empty JSON object. If copies differ, the hook leaves them intact.
-Reconcile them privately, keep the result at `~/.claude/.config.json`, move the other copies aside and repeat the
-deployment.
 
 ## What fails in a session
 

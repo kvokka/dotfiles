@@ -60,7 +60,6 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"
 "apt:coreutils" = "latest"
-"apt:diffutils" = "latest"             # cmp checks existing Claude state before linking
 "apt:curl" = "latest"
 "apt:git" = "latest"
 "apt:gnupg" = "latest"
@@ -97,7 +96,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:bpftrace" = "latest"              # agent-denials
 
 [bootstrap.hooks.pre-dotfiles]
-run = 'install -d -m 700 ~/.gemini && "{{ mise_config_dir }}/claude-state"'
+run = "install -d -m 700 ~/.gemini"
 
 [dotfile_groups.linux]
 mode = "copy"

@@ -33,10 +33,6 @@ local suites = new Mapping {
   ["test_agent_sandbox"] = List(
     "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py", "tests/sandbox.py"
   )
-  ["test_claude_state"] = List(
-    "home/dot-config/mise/**", "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
-    "tests/sandbox.py"
-  )
   ["test_pitchfork_logs"] = List(
     "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
     "tests/sandbox.py"
