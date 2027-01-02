@@ -36,6 +36,10 @@ x-common-base: &common-base
     - source: ssh_known_hosts
       target: /home/ubuntu/.secrets/ssh/known_hosts
 
+# Docker's default driver never drops a log. This one keeps 100 MB for a container. The console prints next to nothing.
+x-logging: &logging
+  driver: local
+
 networks:
   dev:
     driver: bridge
@@ -84,6 +88,7 @@ services:
   db:
     profiles: [ "sa" ]
     image: postgres:16
+    logging: *logging
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -101,6 +106,7 @@ services:
 
   sa-backend:
     <<: *common-base
+    logging: *logging
     profiles: [ "sa" ]
     working_dir: /home/ubuntu/proj/work/sa-web/backend
     environment:
@@ -117,6 +123,7 @@ services:
 
   sa-frontend:
     <<: *common-base
+    logging: *logging
     profiles: [ "sa" ]
     working_dir: /home/ubuntu/proj/work/sa-web/frontend
     environment:
@@ -133,6 +140,7 @@ services:
 
   wg-e2e-report:
     <<: *common-base
+    logging: *logging
     profiles: [ "sa" ]
     command: uv run python serve.py
     working_dir: /home/ubuntu/proj/work/wise-generator/test

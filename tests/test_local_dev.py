@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ALIASES = ROOT / "macos/dot-config/zshrc.d/110-local-dev.zsh"
 THEME = ROOT / "home/dot-config/oh-my-posh/config.toml"
+COMPOSE = ROOT / "macos/dot-config/docker-compose/local-dev/docker-compose.yml"
 KEYS = ("kvokka-agent", "kvokka-agent.pub", "known_hosts")
 
 
@@ -33,6 +34,11 @@ class LocalDev(unittest.TestCase):
         # eval: an alias is known only to what is read after it.
         script = f"source {ALIASES}; eval {commands!r}"
         return subprocess.run(["zsh", "-f", "-o", "aliases", "-c", script], env=env, capture_output=True, text=True, timeout=10)
+
+    def test_docker_limits_the_log_of_every_service_that_prints(self):
+        query = '.services | to_entries | map(select(.key != "console" and .value.logging.driver != "local")) | map(.key)'
+        ended = subprocess.run(["yq", "-o=json", "-I=0", query, COMPOSE], check=True, capture_output=True, text=True, timeout=5)
+        self.assertEqual(ended.stdout, "[]\n")
 
     def test_default_environment(self):
         ended = self.zsh("dcup")
