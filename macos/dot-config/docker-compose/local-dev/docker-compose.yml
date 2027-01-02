@@ -11,19 +11,11 @@ x-common-base: &common-base
     - dev
   volumes:
     - home:/home/ubuntu:cached
-    # mise checks writability with access(), which sees a read-only mount but misses Landlock.
-    - type: volume
-      source: home
-      target: /opt/mise-shared
-      read_only: true
-      volume:
-        subpath: .local/share/mise/installs
-        nocopy: true
     - ~/proj/share:/home/ubuntu/proj/share:cached
     - ~/.dotfiles:/home/ubuntu/.dotfiles:cached # the checkout of the dotfiles, shared with the host
-    - /var/run/docker.sock:/var/run/docker.sock
+    - /var/run/docker.sock:/var/run/docker.sock # for the owner. The sandbox of the agents hides it
     - brew:/home/linuxbrew:cached
-    - /sys/kernel/tracing:/sys/kernel/tracing:ro # of the kernel, for bpftrace (nono-denials); root alone can read it
+    - /sys/kernel/tracing:/sys/kernel/tracing:ro # of the kernel, for bpftrace (agent-denials); root alone can read it
   extra_hosts:
     - "host.docker.internal:host-gateway"
   stop_grace_period: 2s
@@ -68,7 +60,7 @@ services:
       start_period: 30m
       start_interval: 2s
       interval: 1m
-    # nono-denials asks the kernel what Landlock refused: BPF and PERFMON.
+    # agent-denials asks the kernel what an agent tried to reach: BPF and PERFMON.
     cap_add:
       - BPF
       - PERFMON
@@ -76,6 +68,8 @@ services:
     # limited and killed alone (cg-cmd).
     security_opt:
       - writable-cgroups=true
+      # Docker's profile plus `mount` and `unshare`, with which agent-sandbox hides paths (engineering/docs/container.md)
+      - seccomp=seccomp.json
     ports:
       - "${DEV_PORTS:-}8000:8000"
       - "${DEV_PORTS:-}5173:5173"

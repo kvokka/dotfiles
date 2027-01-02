@@ -36,7 +36,7 @@ read its page. Skip the others. Put a new detail on that page and link to it fro
   when you move or add a file.
 - An entry of a group with `permissions` alone takes the whole folder out of the group. Create a private folder in
   the hook `pre-dotfiles`.
-- Some `.json` files, such as `linux/dot-config/nono/profiles/agent-cmd.json`, contain comments. Keep them, because
+- Some `.json` files, such as `home/dot-config/zed/settings.json`, contain comments. Keep them, because
   the application that reads the file accepts them.
 - Keep a default value in the configuration of a tool if the tool would otherwise rewrite the file. Give that reason in a
   comment beside it.

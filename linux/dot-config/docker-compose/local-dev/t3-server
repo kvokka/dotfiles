@@ -10,7 +10,7 @@ fi
 # starts all the same, as a new environment.
 bun "$HOME/.t3/identity.mjs" restore
 
-# T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox: Docker's seccomp profile refuses the
+# T3CODE_SERVER_BROWSER_SANDBOX=0 starts T3's browser without Chrome's sandbox: the seccomp profile refuses the
 # user namespace the sandbox needs (the kernel has no AppArmor, so `t3 browser setup` does not help), and the container
 # is the boundary instead.
 exec env T3CODE_SERVER_BROWSER_SANDBOX=0 "$HOME/.config/docker-compose/local-dev/agent-env" \

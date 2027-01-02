@@ -1,13 +1,12 @@
-"""Use synthetic project credentials from both T3 clients against the local HTTPS origin."""
+"""Use synthetic project credentials from both T3 clients against the local HTTPS origin, and install tools there."""
 
 import json
-import select
-import subprocess
 import shutil
 import tomllib
+from pathlib import Path
 
 from agent_proxy import AgentProxy, HOST
-from dotfiles import kill, run_isolated
+from dotfiles import run_isolated
 
 BUILD = "/client/v4/accounts/example/builds/triggers/sample/environment_variables"
 
@@ -132,11 +131,11 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
                 self.run_client(client, self.read + "x", "operation absent")
                 self.run_client(client, self.read.replace("GET", "PATCH") + " < /dev/null", "operation absent")
                 self.run_client(client, self.build.split(" <")[0] + " < /dev/null", "supply the build API bearer")
-                self.run_client(client, "echo x >> ~/.config/fnox/projects/sample.toml", "denied")
+                self.run_client(client, "echo x >> ~/.config/fnox/projects/sample.toml", "read-only")
                 self.run_client(client, "cat ~/.secrets/ssh/kvokka-agent", "denied")
         for coder in ("claude-coder", "codex-coder"):
             for operation in (self.read, self.build.split(" <")[0]):
-                self.run_client(coder, "unset NONO_PROFILE; " + operation, "start an interactive session")
+                self.run_client(coder, "unset AGENT_SANDBOX; " + operation, "start an interactive session")
 
     def test_project_cannot_approve_itself(self):
         self.prepare()
@@ -210,146 +209,25 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
         shutil.copyfile(self.project_file, self.approved)
         self.run_client("claudeAgent", self.build, "expected a build value")
 
-    def test_t3_reopens_files_in_one_session_without_approved_projects(self):
-        self.install_t3('''#!/usr/bin/python3 -I
-import os, sys
-from pathlib import Path
-home = Path.home()
-assert not {"AGENT_REQUEST", "OTHER", "NODE_OPTIONS", "T3CODE_HOME", "FNOX_AGE_KEY_FILE"} & os.environ.keys()
-assert os.environ["T3CODE_THREAD_ID"] == "sample"
-assert sys.argv[1:] == ["workflow", "questions", "--json"]
-state = home / ".t3/userdata"
-try:
-    (state / "secrets/private").read_bytes()
-except PermissionError:
-    pass
-else:
-    sys.exit("unrelated private file opened")
-for name in ["statev2.sqlite", "statev2.sqlite-wal", "statev2.sqlite-shm"]:
-    with (state / name).open("a") as out:
-        out.write("called")
-print((state / "server-runtime.json").read_text())
-''')
-        data = self.home / ".t3/userdata"
-        (data / "secrets").mkdir(parents=True, exist_ok=True)
-        (data / "secrets/private").write_text("private")
-        for name in ("t3", "nono"):
-            fake = self.project / name
-            fake.write_text("#!/bin/sh\nexit 93\n")
-            fake.chmod(0o755)
-        # The outer sandbox knows neither the original runtime file nor the replacement.
-        script = """set -eu
-test -n "$AGENT_REQUEST"
-test "$(command -v t3)" = "$HOME/.config/docker-compose/local-dev/agent-bin/t3"
-echo ready
-while read -r line; do
-    NODE_OPTIONS=unused PATH="$PWD:$PATH" "$HOME/.config/docker-compose/local-dev/agent-bin/t3" workflow questions --json
-done
-"""
-        agent = subprocess.Popen([self.local / "agent-env", "session", "/bin/sh", "-c", script],
-                                 env=self.env | {"T3CODE_THREAD_ID": "sample"}, cwd=self.project, start_new_session=True,
-                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.addCleanup(kill, agent)
 
-        def receive():
-            self.assertTrue(select.select([agent.stdout], [], [], 4)[0])
-            return agent.stdout.readline().strip()
-
-        self.assertEqual(receive(), "ready")
-        for value in ("first", "replaced"):
-            for name in ("server-runtime.json", "statev2.sqlite", "statev2.sqlite-wal", "statev2.sqlite-shm"):
-                tmp = data / "replacement"
-                tmp.write_text(value)
-                tmp.replace(data / name)
-            agent.stdin.write("go\n")
-            agent.stdin.flush()
-            self.assertEqual(receive(), value)
-            self.assertEqual((data / "statev2.sqlite-wal").read_text(), value + "called")
-        self.assertEqual(agent.communicate(timeout=3), ("", ""))
-        self.assertEqual(agent.returncode, 0)
-        self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])
-
-    def test_t3_with_project_requests_in_both_shells(self):
-        self.prepare()
-        self.install_t3('''#!/usr/bin/python3 -I
-import sys
-assert sys.argv[1:] == ["workflow", "show", "sample run", "--json"]
-sys.stdout.buffer.write(b"x"*300000)
-sys.stderr.write("diagnostic\\n")
-sys.exit(17)
-''')
-        command = """t3 workflow show "sample run" --json >out 2>err
-test "$?" = 17 && test "$(wc -c < out)" = 300000 && test "$(cat err)" = diagnostic || exit 1
-""" + self.read
-        for name in ("claudeAgent", "codex"):
-            self.assertIn("HTTP 200", self.run_client(name, command))
-        for name in ("claude-coder", "codex-coder"):
-            self.run_client(name, "unset NONO_PROFILE; agent-request t3 workflow questions", "interactive session")
-
-    def test_t3_session_rejects_other_targets_and_commands(self):
-        self.install_t3("""#!/bin/sh
-if [ -n "$AGENT_REQUEST" ]; then echo direct; else echo helper; fi
-""")
-        launcher = self.local / "agent-env"
-        # --cli falls back inside the caller for unrelated commands and explicit alternative homes.
-        # The helper must check independently when its client deliberately skips that routing.
-        output = self.launch(launcher, "session", launcher, "session", "/bin/sh", "-ec", """
-t3 --version
-t3 workflow list --base-dir=/elsewhere
-T3CODE_HOME=/elsewhere t3 workflow questions
-t3 workflow questions
-""")
-        self.assertEqual(output.splitlines(), ["direct", "direct", "direct", "helper"])
-        for args in (["serve"], ["workflow", "list", "--base-dir", "/elsewhere"],
-                     ["workflow", "questions", "--base-dir=/elsewhere"], ["workflow", "store", "unknown"]):
-            proc = run_isolated([launcher, "session", "agent-request", "t3", *args], env=self.env, cwd=self.project, timeout=4)
-            self.assertEqual((proc.returncode, proc.stdout), (1, ""), proc.stderr)
-            self.assertIn("unsupported session request", proc.stderr)
-        output = self.launch(launcher, "session", "/bin/sh", "-ec", """
-AGENT_REQUEST="${AGENT_REQUEST%% *} invalid" t3 workflow questions
-""", expected_codes=(1,))
-        self.assertEqual(output, "")
-
-    def test_t3_does_not_run_bare_when_the_profile_is_invalid(self):
-        self.install_t3("""#!/bin/sh
-echo ran
-""")
-        profile = self.home / ".config/nono/profiles/agent-t3.json"
-        profile.write_text("{ broken")
-        proc = run_isolated([self.local / "agent-env", "session", "sh", "-c", "t3 workflow questions"],
-                            cwd=self.project, env=self.env, timeout=5)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout, "")
-        self.assertIn("nono", proc.stderr)
-
-    def test_t3_client_disconnect_releases_the_same_helper(self):
-        self.install_t3("""#!/usr/bin/python3 -I
-import os, signal, sys
-if sys.argv[1:] == ["workflow", "questions"]:
-    print(os.getpid(), flush=True)
-    signal.pause()
-print("done")
-""")
-        (self.home / ".local/state/nono-denials").mkdir(parents=True)
-        # Hold one call open, then drop its client. The next call must see the previous CLI gone.
-        result = self.launch(self.local / "agent-env", "session", "/usr/bin/python3", "-I", "-c", """
-import os, subprocess
-with subprocess.Popen(["t3", "workflow", "questions"], stdout=subprocess.PIPE, text=True) as client:
-    pid = int(client.stdout.readline())
-    client.terminate()
-    client.wait(timeout=2)
-subprocess.run(["t3", "workflow", "list"], timeout=3, check=True)
-try:
-    os.kill(pid, 0)
-except ProcessLookupError:
-    pass
-else:
-    raise SystemExit("orphaned CLI")
-""")
-        self.assertEqual(result, "done\n")
-        # Each launch names its profile for the log of refusals.
-        launched = [line.split("\t") for line in (self.home / ".local/state/nono-denials/launched").read_text().splitlines()]
-        self.assertEqual([fields[1:] for fields in launched],
-                         [["t3", f"pid-{pid}", str(self.home), "profile=agent-t3"] for pid, *_ in launched])
-        self.assertEqual(len(launched), 2)
-        self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])
+class Tools(AgentProxy):
+    def test_sessions_and_the_owner_share_the_tools_of_mise(self):
+        shared = self.home / ".local/share/mise/installs"
+        shutil.rmtree(self.home / ".config/mise")
+        settings = {"MISE_OFFLINE": "1", "MISE_CEILING_PATHS": str(self.home), "MISE_TRUSTED_CONFIG_PATHS": str(self.project)}
+        with (self.project / "mise.toml").open("w") as config:
+            config.write("[tools]\n")
+            for name in ("sample", "extra"):
+                tool = self.project / name
+                tool.write_text(f"#!/bin/sh\necho {name}\n")
+                tool.chmod(0o755)
+                config.write(f'"http:{name}" = {{version = "1.0.0", url = "{tool.as_uri()}"}}\n')
+        owner = run_isolated(["mise", "install", "http:sample"], cwd=self.project, env=self.env | settings, timeout=6)
+        self.assertEqual(owner.returncode, 0, owner.stderr)
+        exports = " ".join(f"{name}='{value}'" for name, value in settings.items())
+        result = self.launch(self.local / "agent-env", "session", "sh", "-ec", f"export {exports}; mise install && mise which sample && mise which extra")
+        sample, extra = result.splitlines()
+        self.assertTrue(Path(sample).is_relative_to(shared))
+        self.assertTrue(Path(extra).is_relative_to(shared))
+        owner = run_isolated(["mise", "which", "extra"], cwd=self.project, env=self.env | settings, timeout=6)
+        self.assertEqual(owner.stdout.strip(), extra, owner.stderr)

@@ -23,7 +23,6 @@ claude = { version = "2.1", os = ["linux"] }
 fnox = "1.59.0"
 gh = "2.108"
 jq = "1.8"
-nono = "0.84"
 "npm:mcp-proxy" = "6.11.9"
 oh-my-posh = "33.6.1"
 pitchfork = "2.41"

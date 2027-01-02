@@ -33,31 +33,8 @@ pitchfork restart t3
 
 ## CLI in agent sessions
 
-**Decision (owner, 2027-01-02):** Reuse the interactive session's `agent-request` helper to start the T3 CLI in a
-fresh sandbox for each request. **Why:** T3 replaces `server-runtime.json` and the SQLite side files. Landlock
-retains grants on the old files, so even a running server can look stopped.
-
-After `dotfiles-apply`, open a new interactive Claude, Codex or T3 terminal session. Run `t3 workflow questions`
-as usual. A client in a T3 terminal shares the terminal's helper. Neither coder gets it.
-
-The [launcher](../../linux/dot-config/docker-compose/local-dev/agent-env.tera) puts a
-[wrapper](../../linux/dot-config/docker-compose/local-dev/agent-bin/t3) first on the session's `PATH`.
-The [helper](../../linux/dot-local/bin/agent-request) checks the command again and runs the installed binary with
-[its own profile](../../linux/dot-config/nono/profiles/agent-t3.json) and a clean environment. It keeps the
-launcher's thread ID. No project chooses the binary, the profile or the address of the server.
-
-**Decision (owner, 2027-01-02):** The CLI reads and writes Node's compile cache in `~/.cache/t3code`, although agents can
-change it. **Why:** The container is a place to work, not a defence against hostile agents, so speed comes first. On
-2027-01-02 `t3 workflow questions` of T3 0.1.18 took a median of 351 ms with the cache and 417 ms without it, in 12 runs
-each in the container. **Reopen when:** untrusted code enters the container.
-
-- The helper handles `workflow` commands except `hooks`, plus `usage`, `environment list`, `theme show`,
-  `thread show` and `mcp url`. It forwards both output streams and the exit status.
-- Other commands, an explicit `--base-dir`, a custom `T3CODE_HOME` or a development server use the CLI in the
-  caller's sandbox. A plugin that opens T3 files itself still needs a new session after T3 replaces them.
-- The helper handles one request at a time, including [project credentials](agent-credentials.md#how-it-works).
-  It accepts up to 128 KiB per request and streams larger replies. If a call times out after 15 seconds or loses
-  its reply, check the run before trying again. A write may have reached the server.
+A chat and a T3 terminal run `t3` as a personal shell does, with the [decision on its access](agent-credentials.md#decisions)
+in mind. A coder can't, because its sandbox hides the state of T3.
 
 ## Workflows
 

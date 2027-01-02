@@ -33,7 +33,7 @@ a group for each command and terminal, which share a part of the memory. Find th
 
 Processes that a command leaves behind keep its limits until they end. The daemon `t3` moves itself into `main`.
 
-Without writable cgroups, such as on macOS or in another sandbox, commands run without limits.
+Without writable cgroups, such as on macOS, commands run without limits.
 
 ## Inspect the groups
 

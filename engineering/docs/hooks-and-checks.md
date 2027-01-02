@@ -56,7 +56,7 @@ The workflows run when a pull request opens or leaves draft. To check a fix, tur
 | Workflow | Runs |
 | --- | --- |
 | `hooks` | Both sets of hooks on every file, with the tests |
-| `ci` | An installation of mise and the files in an empty home, then `tests/smoke.sh` |
+| `ci` | An installation of mise and the files in an empty home, then `tests/smoke.sh`, and the [agent sandbox](sandbox.md#log-of-attempts) on a real kernel |
 | `Laws and documentation` | The check of the prose, and a comment with changes to `engineering/` and known vulnerabilities |
 
 To install everything as on a real machine, choose **Run workflow** on the

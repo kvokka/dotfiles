@@ -24,9 +24,8 @@ settings alone.
 Trace and test the same operation in both profiles: launch settings, shell, and native tools. Fix gaps in the same change.
 Cover differences between the providers in the [profile tests](../../tests/test_coder_profiles.py).
 
-For access to files, read the [sandbox](sandbox.md). Native tools use `agent-session` and shell commands `agent-cmd`. Claude's
-`Read` and `Edit` rules repeat the ban on Cargo's credentials, because native tools bypass the shell. Test native tools at
-[both entry points](../../tests/test_agent_proxy.py) and the shell in [its own tests](../../tests/test_cg_cmd.py).
+For access to files, read the [sandbox](sandbox.md). It covers native tools and shell commands alike. Test it at
+[both entry points](../../tests/test_agent_proxy.py) and in [its own tests](../../tests/test_agent_sandbox.py).
 
 - **Skills and tools a session can't use** stay off, because each request pays for them. The profiles turn off the skills made
   for a chat with the owner. Codex would otherwise read `epic` for an epic's reviewers.

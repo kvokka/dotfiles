@@ -43,8 +43,7 @@ Neither command follows redirects. They exit with 0 on success and 1 on failure.
 or [credential substitution in JSON fields (#1540)](https://github.com/jdx/fnox/discussions/1540).
 
 Replace the local rule comparison with the trusted policy and the custom PATCH code with JSON substitution.
-Remove the GET and PATCH handlers once both clients pass the delivery and refusal tests with fnox alone.
-Keep the helper for the [T3 CLI](t3-server.md#cli-in-agent-sessions).
+Remove the helper once both clients pass the delivery and refusal tests with fnox alone.
 
 If fnox adds [secret name patterns with zero matches (#1542)](https://github.com/jdx/fnox/discussions/1542),
 move repeated account routes into a shared rule. Check that the proxy starts without a matching key and that
@@ -122,7 +121,7 @@ The daemon `agent-fnox` runs `fnox proxy run --reload` with the installed config
 `mcp-proxy` with the relay `fnox mcp` under it. Both use fnox 1.59.0. **Never run a standalone fnox MCP server for the agents.** It
 could return real values.
 
-[`agent-env`](../../linux/dot-config/docker-compose/local-dev/agent-env.tera) saves the environment of the proxy in
+[`agent-env`](../../linux/dot-config/docker-compose/local-dev/agent-env) saves the environment of the proxy in
 `~/.local/state/agent-fnox`. Each client loads it at launch and drops all but a fixed list of its parent's variables. The
 file contains the proxy's password, so keep it and the proxy address out of logs.
 
@@ -130,9 +129,9 @@ file contains the proxy's password, so keep it and the proxy address out of logs
 but merges secrets by name. A project can redirect a global agent key even with `--no-defaults`.
 The shared proxy therefore reads only the installed configuration.
 
-The interactive launcher starts one [helper](../../linux/dot-local/bin/agent-request) outside Landlock for the
-lifetime of the session. The [T3 CLI](t3-server.md#cli-in-agent-sessions) uses it even without an approved project.
-Keep its private socket credentials in `AGENT_REQUEST` out of logs. For project requests the helper runs fnox on the
+The interactive launcher starts one [helper](../../linux/dot-local/bin/agent-request) outside the sandbox for
+the lifetime of the session.
+Keep its private socket credentials in `AGENT_REQUEST` out of logs. The helper runs fnox on the
 approved configuration in an isolated home. GET uses `fnox proxy run`.
 The proxy leaves JSON untouched and [fnox push](https://github.com/jdx/fnox/blob/v1.59.0/docs/targets/cloudflare-workers.md)
 writes Worker secrets. For build variables the helper reads `fnox env --json --keys` through a pipe and sends the PATCH.

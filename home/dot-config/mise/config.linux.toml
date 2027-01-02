@@ -1,6 +1,3 @@
-# Project installs must skip link repairs in read-only shared tool directories.
-min_version = "2026.12.20"
-
 [tools]
 
 "npm:agent-browser" = { version = "0.45", allow_builds = [
@@ -12,7 +9,6 @@ codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-nono = "0.84" # engineering/docs/sandbox.md
 agy = "1" # aqua:google-antigravity/antigravity-cli
 ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 
@@ -28,7 +24,6 @@ mr-boxington = "2" # `mbx`, the build cache of Cargo
 
 [env]
 DO_NOT_TRACK = "1"
-NONO_NO_UPDATE_CHECK = "1" # it sends an id of the machine; mise updates nono
 # agy updates its own binary in place on start, inside mise's install dir, so
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"
@@ -65,7 +60,6 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"
 "apt:coreutils" = "latest"
-"apt:diffutils" = "latest"             # cmp checks existing Claude state before linking
 "apt:curl" = "latest"
 "apt:git" = "latest"
 "apt:gnupg" = "latest"
@@ -82,9 +76,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:libc6" = "latest"                 #jpackage
 "apt:imagemagick" = "latest"           #jpackage
 "apt:gcc" = "latest"                   #jpackage
-"apt:bubblewrap" = "latest"
 "apt:keychain" = "latest"
-"apt:socat" = "latest"                 # claude code
 
 "apt:openssh-server" = "latest"
 # The shared libraries T3's headless browser (`~/.t3/tools/chrome-headless-shell`)
@@ -101,17 +93,16 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:libxdamage1" = "latest"
 "apt:libxfixes3" = "latest"
 "apt:libxrandr2" = "latest"
-"apt:bpftrace" = "latest"              # nono-denials
+"apt:bpftrace" = "latest"              # agent-denials
 
 [bootstrap.hooks.pre-dotfiles]
-run = 'install -d -m 700 ~/.gemini && "{{ mise_config_dir }}/claude-state"'
+run = "install -d -m 700 ~/.gemini"
 
 [dotfile_groups.linux]
 mode = "copy"
 dot_prefix = true
 
 [dotfile_groups.linux.entries]
-"~/.config/docker-compose/local-dev/agent-env" = { mode = "template" }
 "~/.gemini/antigravity-cli/settings.json/shared" = { source = "../merge/agy-settings.json", merge = true, prune = true }
 "~/.config/lesskey" = { mode = "template", remove_empty = true }
 # One source for Claude and Codex. An entry takes its source out of the group, so both targets need one.

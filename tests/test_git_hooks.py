@@ -32,7 +32,6 @@ class GitHooks(unittest.TestCase):
             # The installed tools and downloads of the machine.
             "MISE_DATA_DIR": os.environ.get("MISE_DATA_DIR", f"{real}/.local/share/mise"),
             "MISE_CACHE_DIR": os.environ.get("MISE_CACHE_DIR", f"{real}/.cache/mise"),
-            "MISE_SHARED_INSTALL_DIRS": os.environ.get("MISE_SHARED_INSTALL_DIRS", ""),
             "GIT_CONFIG_GLOBAL": str(self.home / ".gitconfig"), "GIT_CONFIG_NOSYSTEM": "1",
         }
         (self.home / ".gitconfig").write_text(
