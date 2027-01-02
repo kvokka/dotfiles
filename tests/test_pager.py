@@ -13,6 +13,7 @@ import threading
 import time
 import tomllib
 import unittest
+import urllib.parse
 from pathlib import Path
 
 from dotfiles import REPOSITORY
@@ -31,6 +32,9 @@ class Service(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_GET(self):
+        self.answer(200, {"environmentId": "sample-environment"})  # of T3, whatever the path
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         status, reply = 200, {"ok": True, "result": {"message_id": 1, "date": 1, "chat": {"id": 1, "type": "private"}}}
@@ -39,10 +43,23 @@ class Service(http.server.BaseHTTPRequestHandler):
             status, reply = 202, {"deliveryId": "sample"}
         elif self.path == f"/bot{TOKEN}/getUpdates":
             reply["result"] = [{"message": {"chat": {"id": 77, "username": "sample-owner"}}}]
-        elif self.path == f"/bot{TOKEN}/sendMessage" and str(body["chat_id"]) == CHAT:
-            self.server.messages.append(body["text"])
+        elif (sent := self.sent(body)):
+            self.server.messages.append(sent)
+            self.server.buttons.append([button for row in body.get("reply_markup", {}).get("inline_keyboard", []) for button in row])
         else:
             status, reply = 404, {"ok": False, "description": "Not Found"}
+        self.answer(status, reply)
+
+    def sent(self, body):
+        """The text that Telegram would show. It takes the chat from the address or the body, and needs these fields."""
+        path, _, query = self.path.partition("?")
+        if str(body.get("chat_id") or dict(urllib.parse.parse_qsl(query)).get("chat_id")) != CHAT:
+            return None
+        if path == f"/bot{TOKEN}/sendAnimation" and body["animation"].startswith("https://") and len(body["caption"]) <= 1024:
+            return "animation: " + body["caption"]
+        return body["text"] if path == f"/bot{TOKEN}/sendMessage" else None
+
+    def answer(self, status, reply):
         data = json.dumps(reply).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -61,7 +78,7 @@ class Pager(unittest.TestCase):
                     "MISE_CEILING_PATHS": str(self.home), "PITCHFORK_INTERVAL": "1s",
                     "FNOX_AGE_KEY_FILE": str(self.home / "key")}
         self.service = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Service)
-        self.service.threads, self.service.messages = [], []
+        self.service.threads, self.service.messages, self.service.buttons = [], [], []
         threading.Thread(target=self.service.serve_forever, daemon=True).start()
         self.addCleanup(self.service.server_close)
         self.addCleanup(self.service.shutdown)
@@ -72,13 +89,14 @@ class Pager(unittest.TestCase):
         self.pager.parent.mkdir(parents=True)
         self.pager.write_text(self.replace(SCRIPT.read_text(), {
             '"127.0.0.1:9093"': f'"{self.address}"', '"https://api.telegram.org"': f'"{origin}"',
+            '("127.0.0.1", 3773)': f'("127.0.0.1", {self.service.server_port})',
             "\nPATIENCE = 60 ": "\nPATIENCE = 1 ", "\nRESTARTED = 5 ": "\nRESTARTED = 0.06 "}))
         self.pager.chmod(0o755)
         self.receivers = self.home / ".config/pager/alertmanager.yml"
         self.receivers.parent.mkdir(parents=True)
         self.receivers.write_text(self.replace(RECEIVERS.read_text(), {
-            "group_wait: 6m": "group_wait: 9s", "group_interval: 5m": "group_interval: 1s",
-            "- bot_token_file:": f"- api_url: {origin}\n        bot_token_file:"}))
+            "group_wait: 30s": "group_wait: 2s", "group_wait: 6m\n": "group_wait: 9s\n", "group_wait: 6m30s": "group_wait: 10s",
+            "group_interval: 5m": "group_interval: 1s"}))
         self.hook = self.home / ".local/state/pager/t3-hook"
         self.hook.parent.mkdir(parents=True)
         self.hook.write_text(origin + HOOK)
@@ -161,7 +179,8 @@ esac
         command.chmod(0o755)
         self.env["PATH"] = f"{command.parent}:{self.env['PATH']}"
         (self.receivers.parent / "t3-task.mjs").write_text(self.replace(T3_TASK.read_text(), {"127.0.0.1:3773": f"127.0.0.1:{port}"}))
-        self.pager.write_text(self.replace(self.pager.read_text(), {'("127.0.0.1", 3773)': f'("127.0.0.1", {port})'}))
+        self.pager.write_text(self.replace(self.pager.read_text(), {
+            f'("127.0.0.1", {self.service.server_port})': f'("127.0.0.1", {port})'}))
         self.hook.unlink()
         return lambda: json.loads(file.read_text())
 
@@ -176,14 +195,33 @@ esac
         self.call(self.pager, "resolve", "DiskFull", "disk")
         self.wait(lambda: len(self.service.messages) > 1)
         first, last = self.service.messages
-        self.assertRegex(first, r"^🔥 DiskFull, disk \(.+\)\nThe disk is 9\d% <full> & \{\{ .Bad \}\}\.")
-        self.assertTrue(last.startswith("✅ Over: DiskFull, disk ("), last)
+        summary = r" <b>DiskFull</b> · disk \(.+\)\nThe disk is 9\d% &lt;full> &amp; \{\{ .Bad \}\}\.$"
+        self.assertRegex(first, "^animation: 🔥" + summary)
+        self.assertRegex(last, "^✅ Отбой:" + summary)
+        self.assertEqual(self.service.buttons, [[], []])
         self.assertEqual(self.names(), [("DiskFull", "disk")])
         self.assertIsNone(daemon.poll())
         # Neither a file nor the environment of the daemon gives the keys away.
         self.assertNotIn(TOKEN.encode(), Path(f"/proc/{daemon.pid}/environ").read_bytes())
         for file in (self.home / ".local").rglob("*"):
             self.assertFalse(file.is_file() and TOKEN.encode() in file.read_bytes(), file)
+
+    def test_the_message_leads_to_the_thread_of_the_agent(self):
+        self.serve()
+        agent = {"T3CODE_THREAD_ID": "thread:project:sample:1"}
+        self.call(self.pager, "thread", "DiskFull", "disk", env=agent, error="no alert DiskFull for disk is going on")
+        self.call(self.pager, "report", "DiskFull", "disk", "The disk is 90% full.")
+        self.wait(lambda: self.service.threads)
+        self.assertEqual(self.service.messages, [], "Telegram has to wait for the agent")
+        self.call(self.pager, "thread", "DiskFull", "disk", env=agent)
+        self.call(self.pager, "report", "DiskFull", "disk", "The disk is 95% full. " + "x" * 2000)
+        self.wait(lambda: self.service.messages)
+        self.call(self.pager, "resolve", "DiskFull", "disk")
+        self.wait(lambda: len(self.service.messages) > 1)
+        self.assertIn("95%", self.service.messages[0])
+        self.assertEqual(self.service.buttons, [[{"text": "Открыть тред в T3",
+            "url": "https://app.t3.codes/threads/sample-environment/thread%3Aproject%3Asample%3A1"}]] * 2)
+        self.assertEqual(self.names(), [("DiskFull", "disk")])
 
     def test_without_the_daemon_telegram_hears_it_once(self):
         for where in ("disk", "disk", "other/disk"):
@@ -208,7 +246,7 @@ esac
                 missing.write_text(kept)
 
     def test_the_keys_arrive_even_if_their_file_numbers_are_taken(self):
-        for last in (9, 12):  # the next free number is the first of the keys, or all of theirs are taken
+        for last in (9, 10):  # the next free number is the one of the keys, or theirs is taken
             with self.subTest(last=last):
                 self.service.messages.clear()
                 self.service.threads.clear()
@@ -238,7 +276,7 @@ esac
         self.serve()
         self.hooked("t3", "ready")
         self.wait(lambda: self.service.messages)
-        self.assertRegex(self.service.messages[0], r"^🔥 AgentsOff, pager .*\nT3 gave no webhook task, so alerts start no agent\. t3-task: T3 answered 401")
+        self.assertRegex(self.service.messages[0], r"^animation: 🔥 <b>AgentsOff</b> · pager .*\nT3 gave no webhook task, so alerts start no agent\. t3-task: T3 answered 401")
         (self.home / "t3.json").write_text(json.dumps({"token": "synthetic-bearer", "projects": [], "tasks": []}))
         self.hooked("t3", "ready")
         self.assertEqual(self.active(), set())
@@ -326,8 +364,8 @@ esac
     def test_a_single_restart_is_over_before_the_wait_ends(self):
         restarted = int(re.search(r"^RESTARTED = (\d+) ", SCRIPT.read_text(), re.M)[1])
         waits = [int(minutes) for minutes in re.findall(r"group_wait: (\d+)m", RECEIVERS.read_text())]
-        self.assertEqual(len(waits), 1)
-        self.assertLess(restarted, waits[0])
+        self.assertEqual(len(waits), 2)
+        self.assertLess(restarted, min(waits))
 
 
 if __name__ == "__main__":
