@@ -17,12 +17,12 @@ N 1 key
 D 2 42 100 999:1 zsh
 N 2 folder
 N 1 .secret
-E 2
-E 1
+E 2 -13 1
+E 1 -13 2
 -
 D 3 77 4 999:1 tool with spaces
 N 3 name with spaces
-E 3
+E 3 -13 1
 """
 
 
@@ -60,7 +60,7 @@ class NonoDenials(unittest.TestCase):
             for i, (program, access, path) in enumerate(events):
                 report += f"D {i} 99 {access:x} 999:1 {program}\n"
                 report += "".join(f"N {i} {name}\n" for name in reversed(Path(path).parts[1:]))
-                report += f"E {i}\n"
+                report += f"E {i} -13 {len(Path(path).parts) - 1}\n"
             paths = [line.partition("  (in ")[0].split()[-1] for line in self.replay(home, report)]
             self.assertEqual(paths, ["~/.ssh", "~", "~/.t3", "~/.t3/userdata", "~/.t3", "~/.t3",
                                      "/proc/123/other", "/proc/123/comm",
@@ -93,11 +93,44 @@ esac
                                         env={"HOME": tmp, "PATH": f"{home}:{os.environ['PATH']}", "RUNNING": running})
                 self.assertEqual((result.returncode, result.stdout.strip()), (0, expected), result.stderr)
 
+    def test_only_complete_permission_failures_reach_the_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # The same thread can open an existing pipe with O_CREAT, then fail a real create.
+            # Another thread of the same session interleaves a read. A lost path component
+            # must never turn the remaining names into a plausible but unrelated path.
+            report = """D 11 41 100 999:1 python3
+N 11 fd
+N 11 11
+N 11 proc
+D 12 41 4 999:1 python3
+N 12 private
+E 11 5 3
+D 11 41 100 999:1 python3
+N 11 protected
+E 12 -13 1
+E 11 -1 1
+D 11 41 2000 999:1 mv
+N 11 destination
+E 11 -18 1
+D 11 41 4 999:1 cat
+N 11 missing
+E 11 -2 1
+D 12 41 4 999:1 cat
+N 12 incomplete
+E 12 -13 2
+D 11 41 4 999:1 cat
+N 11 unconfirmed
+E 11
+"""
+            lines = self.replay(Path(tmp), report)
+            self.assertEqual([line.split("  (in ")[0].split()[-1] for line in lines],
+                             ["/private", "/protected", "/destination"])
+
     def test_log(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
             above = "".join(f"N 4 {name}\n" for name in reversed(home.parts[1:]))  # `pwd -P` in ~/proj
-            report = f"{REPORT}D 4 41 8 999:1 zsh\n{above}E 4\n"
+            report = f"{REPORT}D 4 41 8 999:1 zsh\n{above}E 4 -13 {len(home.parts) - 1}\n"
             state = home / ".local/state/nono-denials"
             (state / "sessions").mkdir(parents=True)
             (state / "sessions/commands").write_text(
@@ -123,7 +156,7 @@ esac
                 (41, 41, "zsh"), (41, 41, "claude"), (41, 99, "zsh"), (41, 41, "other"),
                 (42, 42, "zsh"), (43, 43, "zsh"), (44, 44, "zsh"),
             ]):
-                report += f"D {n} {pid} 2 999:1 {program}\nN {n} coredump_filter\nN {n} {target}\nN {n} proc\nE {n}\n"
+                report += f"D {n} {pid} 2 999:1 {program}\nN {n} coredump_filter\nN {n} {target}\nN {n} proc\nE {n} -13 3\n"
             lines = self.replay(home, report)
             self.assertEqual([line.split("session ")[-1] for line in lines],
                              ["protected)", "protected)", "other)", "third)", "-)"])
