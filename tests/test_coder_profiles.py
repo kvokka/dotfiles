@@ -296,7 +296,7 @@ enabled = false
             self.assertEqual(mcp["mcpServers"]["fnox"], {"type": "http", "url": endpoint})
             self.assertEqual(json.loads(self.claude(CLAUDE[0]))["permissions"]["allow"], ["mcp__fnox__get_secret"])
             environment = {e["name"]: e["value"] for e in instances["claude-coder"]["environment"]}
-            self.assertEqual(environment["NONO_PROFILE"], "agent-cmd")
+            self.assertEqual(environment["AGENT_SANDBOX"], "coder")
         self.assertIn('agent-env" server t3 serve', "\n".join(launch))
 
         # A new volume: T3 gets its saved identity before the server could make one.
@@ -305,14 +305,13 @@ enabled = false
 
         args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
         claude = json.loads(self.dotfiles.deploy(args[args.index("--settings") + 1].removeprefix("~/")))
-        self.assertEqual(claude["env"]["NONO_PROFILE"], "agent-cmd")
-        # Claude's native file tools bypass the shell prefix.
+        # The sandbox hides the file only if it exists when the session starts.
         for tool in ("Read", "Edit"):
             self.assertIn(f"{tool}(~/.cargo/credentials*)", claude["permissions"]["deny"])
 
         instance = instances["codex-coder"]
         env = {entry["name"]: entry["value"] for entry in instance["environment"]}
-        self.assertEqual(env["NONO_PROFILE"], "agent-cmd")
+        self.assertEqual(env["AGENT_SANDBOX"], "coder")
         self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
         for name in ("codex", "codex-coder"):
             binary = "agent-codex" if sys.platform == "linux" else "codex-trusted"

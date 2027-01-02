@@ -9,3 +9,5 @@ sudo apt-get install -yq authbind openssl zsh
 origin="127.20.$((RANDOM % 254 + 1)).$((RANDOM % 254 + 1))"
 sudo install -m 500 -o "$(id -u)" /dev/null "/etc/authbind/byaddr/$origin,443"
 echo "AGENT_TEST_ORIGIN=$origin" >> "$GITHUB_ENV"
+# Ubuntu forbids the user namespace of agent-sandbox to programs without an AppArmor profile.
+sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0

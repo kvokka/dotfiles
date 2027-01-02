@@ -85,15 +85,15 @@ retry = true
 auto = ["start"]
 
 # engineering/docs/sandbox.md
-[daemons.nono-denials]
-run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/nono-denials"
+[daemons.agent-denials]
+run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/agent-denials"
 dir = "~"
 retry = 10 # about 17 minutes: a terminal opened early starts it before the bootstrap has installed bpftrace
 auto = ["start"]
 
 # engineering/docs/disk-guard.md
 [history.reload]
-"~/.config/docker-compose/local-dev/nono-denials" = '"$HOME/.config/docker-compose/local-dev/nono-denials" --reload'
+"~/.config/docker-compose/local-dev/agent-denials" = '"$HOME/.config/docker-compose/local-dev/agent-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
 
 [daemons.disk-guard]

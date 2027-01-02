@@ -1,0 +1,43 @@
+# What an agent in the container can't reach. Everything else is open (engineering/docs/sandbox.md).
+# Paths without a leading slash lie in the home folder. The sandbox skips a missing one until the next session.
+
+# Every agent and the terminals of T3.
+[session]
+# Keys and logins. Name the folder rather than a file in it: a program that replaces a hidden file uncovers it.
+hidden = [
+  ".secrets", ".ssh", ".gnupg",
+  ".aws", ".azure", ".kube", ".docker", ".terraform.d", ".config/gcloud", ".config/configstore",
+  ".config/tokscale", ".gemini", ".local/share/atuin", ".local/share/opencode",
+  ".cargo/credentials.toml", ".git-credentials", ".netrc",
+  # A container started through it could reach everything.
+  "/var/run/docker.sock",
+  # Shared with the host.
+  "proj/share",
+  # The keys of T3's providers and the credential of T3 Connect.
+  ".t3/userdata/secrets",
+]
+# What stays open directly in a hidden folder. A missing folder is created if its name ends with a slash.
+open = [
+  "proj/share/out/",
+  # The answers to request_secret, and the key with which the T3 CLI signs in.
+  ".t3/userdata/secrets/files/", ".t3/userdata/secrets/server-signing-key.bin",
+]
+# Code and settings that later run outside the sandbox, or on the Mac.
+read_only = [
+  ".dotfiles/.git/hooks", ".dotfiles/.git/config",
+  ".bashrc", ".profile", ".zprofile", ".zshenv", ".zshrc", ".gitconfig",
+  ".config/docker-compose", ".config/fnox", ".config/git", ".config/hk", ".config/mise", ".config/oh-my-posh",
+  ".config/oh-my-zsh", ".config/pitchfork", ".config/t3-workflows", ".config/zshrc.d",
+  ".local/bin", ".local/share/mise", ".local/share/uv", ".bun/bin", ".cargo/bin", ".rustup", "go/bin", ".oh-my-zsh",
+  ".t3/claude-coder", ".t3/identity.mjs", ".t3/runtime", ".t3/tools", ".t3/workflows", ".t3/zsh",
+  # A supervisor started in a session would run every daemon a second time.
+  ".local/state/pitchfork",
+  # The proxy settings of the clients, and the log of refusals.
+  ".local/state/agent-fnox", ".local/state/agent-sandbox",
+]
+
+# The coders of the workflows (AGENT_SANDBOX=coder), in addition.
+[coder]
+# The state of T3, the daemons and the proxy.
+hidden = [".t3/userdata", ".local/state/pitchfork", ".local/state/agent-fnox", ".local/state/agent-sandbox"]
+open = [".t3/userdata/attachments/", ".t3/userdata/bin/", ".t3/userdata/browser-artifacts/"]

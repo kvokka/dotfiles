@@ -3,7 +3,6 @@
   "cleanupPeriodDays": 99999,
   "worktree": { "baseRef": "head" },
   "env": {
-    "NONO_PROFILE": "agent-cmd",
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3"
   },
@@ -22,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
+            "command": "echo 'You run in a sandbox that hides keys, logins and the state of T3, and keeps the installed tools and settings read-only. Permission denied or Read-only file system there, or a refused sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
           }
         ]
       }

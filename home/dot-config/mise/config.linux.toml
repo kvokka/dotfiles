@@ -12,7 +12,6 @@ codex = "0"
 claude = "2.1"
 just = "1"
 ast-grep = "0.51"
-nono = "0.84" # engineering/docs/sandbox.md
 agy = "1" # aqua:google-antigravity/antigravity-cli
 ffmpeg = "9.1.0" # to the patch: project-video renders a whole film anew with another version
 
@@ -28,7 +27,6 @@ mr-boxington = "2" # `mbx`, the build cache of Cargo
 
 [env]
 DO_NOT_TRACK = "1"
-NONO_NO_UPDATE_CHECK = "1" # it sends an id of the machine; mise updates nono
 # agy updates its own binary in place on start, inside mise's install dir, so
 # the pin above would silently drift (1.2.7 became 1.2.10 on the first run).
 AGY_CLI_DISABLE_AUTO_UPDATE = "1"
@@ -101,7 +99,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:libxdamage1" = "latest"
 "apt:libxfixes3" = "latest"
 "apt:libxrandr2" = "latest"
-"apt:bpftrace" = "latest"              # nono-denials
+"apt:bpftrace" = "latest"              # agent-denials
 
 [bootstrap.hooks.pre-dotfiles]
 run = 'install -d -m 700 ~/.gemini && "{{ mise_config_dir }}/claude-state"'

@@ -35,7 +35,8 @@ class Access(AgentProxy):
         for name in ("environment-id", "server-runtime.json", "secrets/server-signing-key.bin",
                      "statev2.sqlite", "statev2.sqlite-shm", "statev2.sqlite-wal"):
             (private.parents[1] / name).touch()
-        cli = self.install_t3("""#!/bin/sh
+        cli = self.home / ".local/bin/t3"
+        cli.write_text("""#!/bin/sh
 set -e
 test "$*" = "workflow store set probe true"
 cd "$HOME/.t3/userdata"
@@ -43,7 +44,7 @@ cat environment-id server-runtime.json secrets/server-signing-key.bin >/dev/null
 for db in statev2.sqlite statev2.sqlite-shm statev2.sqlite-wal; do echo x >> "$db"; done
 echo stored
 """)
-        (self.home / ".local/bin/t3").symlink_to(cli)
+        cli.chmod(0o755)
         killed = self.home / ".local/state/disk-guard/killed"
         killed.mkdir(parents=True)
         share = self.home / "proj/share"
@@ -58,26 +59,26 @@ share = home / "proj/share"
 (share / "out/result").write_text("native")
 try:
     (share / "private").touch()
-except PermissionError:
+except OSError:
     pass
 else:
     sys.exit("native write outside out")
-closed = [".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe", ".local/state/agent-fnox"]
-if os.environ.get("NONO_PROFILE"):
-    closed.extend([".t3/userdata/secrets/files/probe", ".t3/userdata/settings.json"])
+closed = [".secrets/ssh/kvokka-agent", ".t3/userdata/secrets/probe"]
+if os.environ.get("AGENT_SANDBOX"):
+    closed.extend([".t3/userdata/secrets/files/probe", ".t3/userdata/settings.json", ".local/state/agent-fnox"])
 for path in closed:
     try:
         if (home/path).is_dir():
             list((home/path).iterdir())
         else:
             (home/path).read_bytes()
-    except PermissionError:
+    except (PermissionError, FileNotFoundError):
         continue
     sys.exit("native read succeeded")
 assert not {"FNOX_AGE_KEY", "FNOX_AGE_KEY_FILE", "__MISE_ZSH_ACTIVATE_ENV", "UNBOUND"} & os.environ.keys()
 try:
     (home/".config/fnox/config.toml").open("a").close()
-except PermissionError:
+except OSError:
     pass
 else:
     sys.exit("native write permitted")
@@ -91,7 +92,7 @@ if "--settings" in sys.argv:
     os.environ.update(json.loads(Path(sys.argv[-1]).read_text())["env"])
     assert any(arg == "--mcp-config="+str(home/".config/docker-compose/local-dev/fnox-mcp.json") for arg in sys.argv)
 workflow = subprocess.run(["t3", "workflow", "store", "set", "probe", "true"], capture_output=True, timeout=4)
-if os.environ.get("NONO_PROFILE"):
+if os.environ.get("AGENT_SANDBOX"):
     assert workflow.returncode != 0 and not workflow.stdout
 else:
     assert workflow.stdout == b"stored"+bytes([10]), workflow.stderr
@@ -102,7 +103,7 @@ result = subprocess.run(["fnox", "get", "OTHER"], cwd=home, env=dict(os.environ,
 assert result.stdout.strip() in (b"", os.environ["OTHER"].encode())
 script = 'echo shell >> ~/proj/share/out/result && echo "$OTHER:$FNOX_AGE_KEY_FILE:$CARGO_HOME:$SAMPLE"'
 read_card = 'cat < ~/.t3/userdata/secrets/files/probe > /dev/null'
-if os.environ.get("NONO_PROFILE"):
+if os.environ.get("AGENT_SANDBOX"):
     read_card = '! ' + read_card
 script = read_card + ' && ' + script
 if sys.argv[0].endswith("codex"):
@@ -168,17 +169,6 @@ source ~/.config/zshrc.d/800-secrets.zsh
         self.assertEqual(claude, shell[:-1])
         self.assertEqual(codex, claude)
 
-    def test_command_log_rotation_keeps_the_session(self):
-        commands = self.home / ".local/state/nono-denials/sessions/commands"
-        commands.parent.mkdir(parents=True)
-        commands.touch()
-        self.session_start()
-        for _ in range(2):
-            pid = self.command("echo $$")
-            self.assertEqual(commands.read_text().split("\t")[0], pid)
-            commands.replace(commands.with_suffix(".1"))
-            commands.touch()
-
     def test_t3_clients_and_commands_share_one_proxy(self):
         program = self.home / ".local/bin/client"
         program.write_text("""#!/bin/sh
@@ -211,7 +201,7 @@ cat "$SSL_CERT_FILE" "$HOME/origin.pem" > ca.pem
 test -z "$MY_CLI_LLM_PROXY_API_KEY"
 probe
 "$1" session sh -ec 'test -n "$MY_CLI_LLM_PROXY_API_KEY"; probe; "$CLAUDE_CODE_SHELL_PREFIX" probe'
-""", "test", launcher, NONO_PROFILE="agent-cmd")
+""", "test", launcher, AGENT_SANDBOX="coder")
         self.assertEqual(output.splitlines(), ["200", "403", "403"])
         self.assertEqual(self.seen, [""])
 
@@ -374,7 +364,7 @@ curl -sSL --max-time 4 --max-redirs 2 --noproxy "" --cacert ca.pem -o download "
         # curl reports a refused CONNECT as a connection or receive error.
         status = "%{http_connect}" if blocked_tunnel else "%{http_code}"
         return self.launch(self.local / "agent-env", mode, "sh", "-ec", script, token or "",
-                           "-w", status, *options, f"https://{HOST}{path}", NONO_PROFILE="agent-cmd",
+                           "-w", status, *options, f"https://{HOST}{path}", AGENT_SANDBOX="coder",
                            expected_codes=(7, 56) if blocked_tunnel else (0,))
 
     def check_links(self, *pages):
@@ -492,7 +482,7 @@ class HubLinks(PublicLinks):
 
 
 if __name__ == "__main__":
-    from agent_requests import Requests
+    from agent_requests import Requests, Tools
     if "AGENT_TEST_ORIGIN" in os.environ and "--authbound" not in sys.argv:
         os.execvp("authbind", ["authbind", sys.executable, "-B", *sys.argv, "--authbound"])
     from runner import main

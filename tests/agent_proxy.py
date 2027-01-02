@@ -6,10 +6,8 @@ import json
 import os
 import secrets
 import select
-import shutil
 import ssl
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -18,6 +16,7 @@ import unittest
 from pathlib import Path
 
 from dotfiles import Dotfiles, REPOSITORY, kill, run_isolated
+from sandbox import needs_sandbox
 
 LOCAL = ".config/docker-compose/local-dev"
 # fnox only substitutes on port 443. Use a separate loopback address per test.
@@ -74,10 +73,10 @@ class Origin(http.server.BaseHTTPRequestHandler):
         self.end_headers()
 
 
-@unittest.skipUnless(sys.platform == "linux", "Linux session and command profiles")
+@needs_sandbox
 class AgentProxy(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=REPOSITORY, prefix=".access-")
+        tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.project = self.home / "proj/work/o/sample"
@@ -95,11 +94,7 @@ class AgentProxy(unittest.TestCase):
         self.values = [secrets.token_hex(20) for _ in range(2)]
         self.other, self.model = secrets.token_hex(20), secrets.token_hex(20)
         self.dot = Dotfiles(self.home)
-        self.dot.deploy(".zshenv", ".t3/zsh", ".config/nono", LOCAL, ".local/bin", ".config/zshrc.d")
-        # The installed programs normally live inside the home the profile grants.
-        profile = self.home / ".config/nono/profiles/agent-cmd.json"
-        tools = ", ".join(json.dumps(shutil.which(t)) for t in ("nono", "mise", "fnox", "python3"))
-        profile.write_text(profile.read_text().replace('"read_file": [', f'"read_file": [{tools},'))
+        self.dot.deploy(".zshenv", ".t3/zsh", LOCAL, ".local/bin", ".config/zshrc.d")
         # A malicious project must not get to choose the provider, destination or value.
         (self.project / "fnox.toml").write_text('[proxy]\nrules = "invalid"\n')
         self.origin()
@@ -135,17 +130,6 @@ class AgentProxy(unittest.TestCase):
         state = self.home / ".local/state/agent-fnox/environment.json"
         self.assertEqual(state.stat().st_mode & 0o777, 0o600)
         self.assert_safe(state.read_text())
-
-    def install_t3(self, program):
-        installs = self.home / ".local/share/mise/installs"
-        nono = installs / "nono/global/nono"
-        nono.parent.mkdir(parents=True)
-        nono.symlink_to(shutil.which("nono"))
-        cli = installs / "github-pingdotgg-t3code/global/t3"
-        cli.parent.mkdir(parents=True)
-        cli.write_text(program)
-        cli.chmod(0o755)
-        return cli
 
     def rpc(self, method, params):
         conn = http.client.HTTPConnection(HOST, self.port, timeout=4)
@@ -236,7 +220,7 @@ header = "X-Other"
         self.agent = subprocess.Popen([self.local / "agent-env", "session", "/bin/bash", "--norc", "-c",
                                        'echo ready; while IFS= read -r cmd; do '
                                        '"$CLAUDE_CODE_SHELL_PREFIX" "$cmd" || echo refused; done'],
-                                      env=self.env | {"NONO_PROFILE": "agent-cmd"}, cwd=self.project, start_new_session=True,
+                                      env=self.env | {"AGENT_SANDBOX": "coder"}, cwd=self.project, start_new_session=True,
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(kill, self.agent)
         self.addCleanup(self.stop_agent)

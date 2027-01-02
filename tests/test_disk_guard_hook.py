@@ -2,7 +2,6 @@
 """Feed synthetic Claude and Codex events to the disk guard hook."""
 
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,6 +9,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
+import sandbox
 from dotfiles import Dotfiles, REPOSITORY, run_isolated
 
 HOOK = REPOSITORY / "linux/dot-config/docker-compose/local-dev/disk-guard-hook"
@@ -89,19 +89,14 @@ class DiskGuardHook(unittest.TestCase):
         self.assertEqual(list(self.folder.iterdir()), [])
 
 
-@unittest.skipUnless(sys.platform == "linux", "The disk guard runs on Linux")
+@sandbox.needs_sandbox
 class GuardProfiles(unittest.TestCase):
-    def test_hooks_can_reach_the_guard_but_coder_commands_cannot(self):
-        # The command sandbox opens /tmp. Keep the test home outside it.
-        with tempfile.TemporaryDirectory(dir=REPOSITORY) as root:
+    def test_hooks_of_every_profile_reach_the_guard(self):
+        with tempfile.TemporaryDirectory() as root:
             home = Path(root)
             dot = Dotfiles(home)
             local = ".config/docker-compose/local-dev"
-            dot.deploy(local, ".config/nono")
-            # The real nono normally lives inside this home.
-            sandbox = home / ".config/nono/profiles/agent-cmd.json"
-            tool = json.dumps(shutil.which("nono"))
-            sandbox.write_text(sandbox.read_text().replace('"read_file": [', f'"read_file": [{tool},'))
+            dot.deploy(local)
             wrapper = home / local / "cg-cmd"
             claude = json.loads(dot.deploy(".claude/settings.json"))["hooks"]
             overlay = json.loads(dot.deploy(".t3/claude-coder/settings.json"))["hooks"]
@@ -111,9 +106,9 @@ class GuardProfiles(unittest.TestCase):
             hold, note = (folder / f"{SESSION}.{suffix}" for suffix in ("hold", "note"))
             for profile in ("claude", "claude-coder", "codex", "codex-coder"):
                 with self.subTest(profile=profile):
-                    env = dict(dot.env, SHELL="/bin/sh", NONO_NO_UPDATE_CHECK="1")
+                    env = dict(dot.env, SHELL="/bin/sh")
                     if profile.endswith("-coder"):
-                        env["NONO_PROFILE"] = "agent-cmd"
+                        env["AGENT_SANDBOX"] = "coder"
                     if profile.startswith("claude"):
                         hooks = claude | overlay if profile == "claude-coder" else claude
                         prefix = [wrapper]
@@ -127,19 +122,13 @@ class GuardProfiles(unittest.TestCase):
                                      for h in group["hooks"] if h["type"] == "command"]
                         data = {"hook_event_name": event, "session_id": SESSION, "tool_name": "Bash",
                                 "tool_input": {"command": "make"}}
-                        return run_isolated([wrapper, "--session", *prefix, command], cwd=home, env=env,
+                        return run_isolated([home / local / "agent-sandbox", *prefix, command], cwd=home, env=env,
                                             input=json.dumps(data), timeout=4)
 
                     hold.write_text("Free space.")
                     blocked = invoke("PreToolUse", "^Bash$")
                     self.assertEqual(blocked.returncode, 2, blocked.stderr)
                     self.assertIn("Free space.", blocked.stderr)
-                    if profile == "claude-coder":
-                        command = f"~/{local}/disk-guard-hook; rm '{hold}'"
-                        denied = run_isolated([wrapper, "--session", wrapper, command], cwd=home, env=env,
-                                              input=json.dumps({"hook_event_name": "PostToolUse"}), timeout=4)
-                        self.assertNotEqual(denied.returncode, 0)
-                        self.assertIn("Permission denied", denied.stderr)
                     hold.unlink()
                     note.write_text("Clean up.")
                     shown = invoke("PostToolUse", None)

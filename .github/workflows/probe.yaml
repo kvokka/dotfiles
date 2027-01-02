@@ -6,15 +6,27 @@ on:
 permissions:
   contents: read
 jobs:
-  bwrap:
+  kernel:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Try bubblewrap
-        run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          uname -r; docker version --format '{{.Server.Version}}'
-          tests/probe/run.sh
+      - run: tests/prepare.sh && tests/kernel-smoke.sh
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [agent_sandbox, agent_denials, agent_proxy, disk_guard_hook, pitchfork_logs, claude_state, cg_cmd, coder_profiles]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.9.0
+      - run: tests/prepare.sh
+      - run: mise exec -- python3 -B tests/test_${{ matrix.suite }}.py
+        env:
+          GITHUB_TOKEN: ""

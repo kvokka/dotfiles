@@ -1,23 +1,18 @@
-"""Read a real mise daemon's logs through the interactive Landlock profile."""
+"""Read a real mise daemon's logs in the sandbox of a session."""
 
 import os
-import shutil
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from dotfiles import REPOSITORY, run_isolated
-
-LINUX = REPOSITORY / "linux/dot-config"
-LAUNCH = LINUX / "docker-compose/local-dev/cg-cmd"
+import sandbox
+from dotfiles import run_isolated
 
 
-@unittest.skipUnless(sys.platform == "linux", "Landlock is Linux only")
+@sandbox.needs_sandbox
 class PitchforkLogs(unittest.TestCase):
     def setUp(self):
-        # The profile grants /tmp. Keep all data outside it and shorten only the supervisor's socket path.
-        folder = tempfile.TemporaryDirectory(dir=REPOSITORY)
+        folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
         self.project = self.home / "proj/work/o/sample"
@@ -29,13 +24,9 @@ class PitchforkLogs(unittest.TestCase):
         alias = Path(short.name) / "state"
         alias.symlink_to(self.state)
         self.env = {"HOME": folder.name, "PATH": os.environ["PATH"], "SHELL": "/bin/bash",
-                    "MISE_CEILING_PATHS": folder.name, "NONO_NO_UPDATE_CHECK": "1", "XDG_RUNTIME_DIR": short.name}
+                    "MISE_CEILING_PATHS": folder.name, "XDG_RUNTIME_DIR": short.name}
         self.owner = self.env | {"PITCHFORK_STATE_DIR": str(alias)}
-        profiles = self.home / ".config/nono/profiles"
-        shutil.copytree(LINUX / "nono/profiles", profiles)
-        # The installed binary normally lives in the owner's tool directory.
-        profile = profiles / "agent-cmd.json"
-        profile.write_text(profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("pitchfork")}",'))
+        sandbox.install(self.home)
 
     def start_pitchfork(self):
         config = self.home / ".config/mise/config.toml"
@@ -51,8 +42,9 @@ class PitchforkLogs(unittest.TestCase):
         return run_isolated(args, cwd=self.home, env=self.owner, timeout=6, check=True).stdout
 
     def session(self, *args, coder=False):
-        env = self.env | ({"NONO_PROFILE": "agent-cmd"} if coder else {})
-        return run_isolated([LAUNCH, "--session", *args], cwd=self.project, env=env, timeout=5)
+        # As agent-env sets them.
+        state = {"PITCHFORK_STATE_DIR": str(self.state / "diagnostics"), "PITCHFORK_LOGS_DIR": str(self.state / "logs")}
+        return sandbox.run(self.home, *args, coder=coder, cwd=self.project, env=self.env | state)
 
     def test_logs_are_read_only_and_the_owner_keeps_control(self):
         self.start_pitchfork()
@@ -69,22 +61,11 @@ class PitchforkLogs(unittest.TestCase):
         self.assertIn("Status: running", self.control("pitchfork", "status", "sample"))
         registry = self.home / ".config/pitchfork/registry.toml"
         for path in (registry, self.state / "logs/logs.db"):
-            self.assertIn("Permission denied", self.session("sh", "-c", 'echo x >> "$1"', "test", path).stderr)
-            self.assertIn("Permission denied", self.session("cat", path, coder=True).stderr)
-        self.assertIn("Permission denied", self.session("cat", self.state / "state.toml").stderr)
+            self.assertIn("Read-only file system", self.session("sh", "-c", 'echo x >> "$1"', "test", path).stderr)
+        self.assertIn("Permission denied", self.session("cat", self.state / "logs/logs.db", coder=True).stderr)
         denied = self.session(*logs, coder=True)
         self.assertNotEqual(denied.returncode, 0)
         self.assertNotIn("sample-ready", denied.stdout)
-
-    def test_redirected_log_directory_and_registry_cannot_grant_other_paths(self):
-        for path in (self.state / "logs", self.home / ".config/pitchfork/registry.toml"):
-            with self.subTest(path=path):
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.symlink_to(self.home if path.name == "logs" else self.home / ".private")
-                result = self.session("true")
-                path.unlink()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("symlink", result.stderr)
 
 
 if __name__ == "__main__":

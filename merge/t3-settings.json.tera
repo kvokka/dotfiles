@@ -53,7 +53,7 @@
       "displayName": "Claude coder",
       "usageAccess": "allowed",
 {% if os() == "linux" %}
-      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd", "sensitive": false}],
+      "environment": [{"name": "AGENT_SANDBOX", "value": "coder", "sensitive": false}],
 {% endif %}
       "config": { {% if os() == "linux" %}"binaryPath": "~/.local/bin/agent-claude", {% endif %}"launchArgs": "--settings ~/.t3/claude-coder/settings.json"}
     },
@@ -62,7 +62,7 @@
       "displayName": "Codex coder",
       "usageAccess": "allowed",
       "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/{% if os() == "linux" %}agent-codex{% else %}codex-trusted{% endif %}"},
-      "environment": [{"name": "NONO_PROFILE", "value": "agent-cmd", "sensitive": false}]
+      "environment": [{"name": "AGENT_SANDBOX", "value": "coder", "sensitive": false}]
     }
   },
   "textGenerators": {

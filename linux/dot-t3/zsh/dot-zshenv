@@ -1,4 +1,4 @@
-# T3 starts a terminal or asks a login shell for PATH. Enter nono before reading any startup file.
+# T3 starts a terminal or asks a login shell for PATH. Enter the sandbox before reading any startup file.
 unset ZDOTDIR
 if [[ $AGENT_CONTEXT == server ]]; then
   args=()

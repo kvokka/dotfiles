@@ -123,13 +123,13 @@ type = "command"
 command = "~/.config/docker-compose/local-dev/disk-guard-hook"
 {%- endif %}
 
-# Its shell commands run under nono (NONO_PROFILE in the instance's environment). T3 sends its own developer
+# The sandbox of a coder (AGENT_SANDBOX in the instance's environment) closes more than that of a chat. T3 sends its own developer
 # instructions with a thread, so the session is told by a hook, whose output reaches the model beside them.
 [[hooks.SessionStart]]
 
 [[hooks.SessionStart.hooks]]
 type = "command"
-command = "echo 'Your shell commands run in a sandbox (nono) that opens the project folders, /tmp and the caches. Permission denied on another path (keys, tokens, the home folder) or for sudo is that limit: do not work around it, name the path in your report. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
+command = "echo 'You run in a sandbox that hides keys, logins and the state of T3, and keeps the installed tools and settings read-only. Permission denied or Read-only file system there, or a refused sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
 
 # Codex adds its own entries to these tables.
 [projects."{{ env.HOME }}/proj/work"]
@@ -154,4 +154,4 @@ trusted_hash = "sha256:9449f6ea03145ea74f85197efbd3427a858353c0247573bba7755d281
 {% endif %}
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:session_start:0:0"]
-trusted_hash = "sha256:f7d49ea009934f508d09465398955c0fc1c197e4db2573da8f7ba45234e8f4ed"
+trusted_hash = "sha256:5b22f447934e3714e8c28a9888f66f7fae1421a63477bd08fcdaac1c21d9da47"

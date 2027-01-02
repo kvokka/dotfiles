@@ -1,36 +1,35 @@
-"""Deploy Claude's state and write it with the bare client and both Landlock profiles."""
+"""Deploy Claude's state and write it with the bare client and in both sandboxes."""
 
 import json
 import os
-import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from dotfiles import Dotfiles, REPOSITORY, run_isolated
+import sandbox
+from dotfiles import Dotfiles, run_isolated
 
 
 @unittest.skipUnless(sys.platform == "linux", "The Linux bootstrap configures Claude")
 class ClaudeState(unittest.TestCase):
     def setUp(self):
-        # Outside /tmp, which the profiles open for writing.
-        folder = tempfile.TemporaryDirectory(dir=REPOSITORY)
+        folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
         self.project = self.home / "proj/work/o/sample"
         self.project.mkdir(parents=True)
         self.dot = Dotfiles(self.home)
         self.dot.env["MISE_CEILING_PATHS"] = folder.name
-        self.launcher = self.home / ".config/docker-compose/local-dev/cg-cmd"
+        self.launcher = self.home / sandbox.LOCAL / "agent-sandbox"
         self.env = {"HOME": folder.name, "PATH": os.environ["PATH"], "SHELL": "/bin/bash",
-                    "NONO_NO_UPDATE_CHECK": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+                    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
         self.link = self.home / ".claude.json"
         self.state = self.home / ".claude/.config.json"
         self.previous = self.state.with_name(".claude.json")
 
     def deploy(self, fails=False):
-        result = run_isolated(["mise", "dot", "apply", "--yes", self.launcher, self.home / ".config/nono"],
+        result = run_isolated(["mise", "dot", "apply", "--yes", self.launcher.parent],
                               cwd=self.home, env=self.dot.env, timeout=6)
         if fails:
             self.assertNotEqual(result.returncode, 0, result.stderr)
@@ -40,19 +39,17 @@ class ClaudeState(unittest.TestCase):
         self.assertTrue(self.link.samefile(self.state))
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o600)
 
+    @sandbox.needs_sandbox
     def test_all_clients_write_the_same_file_and_keep_the_link(self):
         self.link.write_text(json.dumps({"numStartups": 42, "sample": "x" * 100000}))
         self.deploy()
-        # The real client normally lives in the user's tools directory.
-        profile = self.home / ".config/nono/profiles/agent-cmd.json"
-        profile.write_text(profile.read_text().replace('"read_file": [', f'"read_file": ["{shutil.which("claude")}",'))
         saved = set()
         for name in ("bare", "chat", "coder", "bare-again"):
             # A local entry changes the user file deterministically. No server starts.
             command = ["claude", "mcp", "add", "--scope", "user", name, "--", "echo", "sample"]
             if name in ("chat", "coder"):
-                command = [self.launcher, "--session", *command]
-            env = self.env | ({"NONO_PROFILE": "agent-cmd"} if name == "coder" else {})
+                command = [self.launcher, *command]
+            env = self.env | ({"AGENT_SANDBOX": "coder"} if name == "coder" else {})
             result = run_isolated(command, cwd=self.project, timeout=4, env=env)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(str(self.state), result.stdout)
@@ -61,10 +58,6 @@ class ClaudeState(unittest.TestCase):
             self.assertEqual(config["numStartups"], 42)
             self.assertEqual(set(config["mcpServers"]), saved)
             self.assertTrue(self.link.is_symlink() and self.link.samefile(self.state))
-        denied = run_isolated([self.launcher, "--session", "sh", "-c", 'echo x > "$HOME/unrelated"'],
-                              cwd=self.project, env=self.env, timeout=5)
-        self.assertIn("Permission denied", denied.stderr)
-        self.assertFalse((self.home / "unrelated").exists())
 
     def test_fresh_home_and_repeat_deployment(self):
         self.deploy()
