@@ -10,8 +10,8 @@ tags: [container, disk, caches, agents]
 `/tmp` and the `home` volume share one disk, and agents can fill it within hours. The daemon
 [`disk-guard`](../../linux/dot-config/docker-compose/local-dev/disk-guard) watches it. Find its percentages and periods at the top of the script.
 
-**You can't restore what it removes from `/tmp`**, including uncommitted work in a checkout. Anything unused for a day
-goes, and within hours when the disk fills up. Keep what must last outside `/tmp` and the package caches.
+**You can't restore what it removes from `/tmp`**, including uncommitted work in a checkout. What no running program uses
+goes after a day, and within hours when the disk fills up. Keep what must last outside `/tmp` and the package caches.
 
 As the disk fills, the guard:
 
@@ -42,9 +42,26 @@ On Linux, `claude-coder` inherits both events from the [Claude settings](../../l
 ## What it keeps
 
 The guard keeps or removes a folder in `/tmp`, or in `/tmp/agents/<session>`, as a whole. It keeps one if, within the
-period, something inside changed or a process read a data file there. It also keeps one that a process has open.
-An idle session and a directory listing don't protect files. The kernel may record a read once a day alone, so a file
-can go hours after its last read.
+period, something inside changed or a process read a data file there. An idle session and a directory listing don't
+protect files.
+
+**Decision (owner, 2027-01-02):** the guard leaves alone what a running program uses, whichever program it is. **Why:**
+it removed the certificate of the agents' proxy while the proxy ran, and every agent lost HTTPS. **Reopen when:** the
+disk fills up with what these rules keep.
+
+[`disk_guard_use.py`](../../linux/dot-config/docker-compose/local-dev/disk_guard_use.py) decides what is in use. It keeps:
+
+- What a process works in, has open, maps or listens on, and what its arguments or environment name.
+- What appeared within a minute after the start of a process that still runs. Its memory alone may hold the path.
+- The scratchpad of a Claude session while a process names the session.
+- A file somebody may have read unnoticed. After one read the kernel records no other for a day, unless the file changes.
+  On a full disk the guard sets the same permissions again, so that the kernel records the next read, and waits another
+  three hours. Otherwise it waits the day.
+- Anything below 1 MB for a full day, even on a full disk, because it frees no room.
+
+It can't know of a closed file that nothing read or changed for the whole period and only the memory or settings of a
+program name. Of a process of another user, such as `sshd`, it sees the arguments and the start alone. Keep such files
+outside `/tmp`.
 
 **Decision (owner, 2027-01-02):** ignore reads of `.gitignore`, `.git/info/exclude`, `.ignore`, `.rgignore` and
 `.fdignore`. **Why:** a search reads these rules in unused folders, while a read of a model can mean a program still
@@ -71,9 +88,12 @@ errors during deployment. **Why:** a sweep at startup can fill the terminal with
 
 ```sh
 ~/.config/docker-compose/local-dev/disk-guard --dry-run     # what a cleaning would remove now
-~/.config/docker-compose/local-dev/disk-guard --dry-run 3   # what nobody used for three hours
+~/.config/docker-compose/local-dev/disk-guard --dry-run 3   # the same on a full disk
 pitchfork logs disk-guard                                   # what it removed, and whom it told, held or killed
 ```
+
+Run `--dry-run` in a terminal of your own, because the sandbox of an agent hides most processes. `watched` and
+`watched_gb` count what waits because of a possible read.
 
 - It blames a session for its `TMPDIR` (`/tmp/agents/<session>`) and for recent writes elsewhere. It passes over a
   session without a recent command, because nobody would answer.
@@ -102,7 +122,9 @@ cleanup on logs larger than a third of the free space**, because it deletes ever
 ## Package caches
 
 Once a week, after a pause in which no agent worked and no installation ran, the guard prunes the caches of uv, Bun, npm,
-pnpm, and aube. Without a pause it leaves them alone. From `~/.npm` it removes what nobody used for a week. The tools pnpm and aube prune their own stores, because nothing else knows which projects link into them.
+pnpm, and aube. Without a pause it leaves them alone. If a running program uses or names a cache, the guard skips it
+until the next week and logs `prune-postponed`. From `~/.npm` it removes what nobody used for a week. The tools pnpm and
+aube prune their own stores, because nothing else knows which projects link into them.
 
 **Decision (owner, 2026-12-27):** also clean up after npm, pnpm, and aube, which the dotfiles don't install. **Why:**
 side projects and passing tools bring them.

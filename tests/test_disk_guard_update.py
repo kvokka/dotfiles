@@ -25,11 +25,20 @@ class Deployment(unittest.TestCase):
         self.tmp.mkdir()
         self.script = self.home / ".config/docker-compose/local-dev/disk-guard"
         self.script.parent.mkdir(parents=True)
-        self.code = SCRIPT.read_text()
-        for name, original, path in (("TMP", "/tmp", self.tmp), ("CGROUP", "/sys/fs/cgroup", self.home / "cgroup")):
-            assignment = f'{name} = Path("{original}")\n'
-            self.assertEqual(self.code.count(assignment), 1)
-            self.code = self.code.replace(assignment, f"{name} = Path({str(path)!r})\n")
+        # None of the other processes here counts, and no start of one falls on that of a file.
+        proc = self.home / "proc"
+        proc.mkdir()
+        (proc / "net").symlink_to("/proc/net")
+        (proc / "stat").write_text("btime 0\n")
+        self.code, self.module = SCRIPT.read_text(), SCRIPT.with_name("disk_guard_use.py").read_text()
+        self.code = self.place(self.code, "TMP", "/tmp", self.tmp)
+        self.code = self.place(self.code, "CGROUP", "/sys/fs/cgroup", self.home / "cgroup")
+        self.module = self.place(self.module, "PROC", "/proc", proc)
+
+    def place(self, code, name, original, path):
+        assignment = f'{name} = Path("{original}")\n'
+        self.assertEqual(code.count(assignment), 1)
+        return code.replace(assignment, f"{name} = Path({str(path)!r})\n")
 
     def command(self, *args, include_stderr=False, **env):
         ended = subprocess.run(args, env=self.env | env, cwd=self.home, text=True, capture_output=True, timeout=10)
@@ -38,8 +47,10 @@ class Deployment(unittest.TestCase):
 
     def test_dry_run_from_the_command_line(self):
         self.script.write_text(self.code)
+        self.script.with_name("disk_guard_use.py").write_text(self.module)
         old = self.tmp / "old"
         old.mkdir()
+        (old / "file").write_bytes(bytes(2 * 10**6))  # less than 1 MB would wait for a day
         self.assertIn(str(old), self.command(sys.executable, self.script, "--dry-run", "0"))
         self.assertTrue(old.exists())
         self.assertFalse((self.home / ".local/state/disk-guard").exists())
@@ -47,6 +58,7 @@ class Deployment(unittest.TestCase):
     def test_apply_reloads_the_running_guard_and_keeps_its_last_sweep(self):
         config = tomllib.loads(CONFIG.read_text())
         target = "~/.config/docker-compose/local-dev/disk-guard"
+        beside = ".config/docker-compose/local-dev/disk_guard_use.py"
         run = config["daemons"]["disk-guard"]["run"]
         installed = self.home / ".config/mise"
         installed.mkdir()
@@ -57,11 +69,14 @@ class Deployment(unittest.TestCase):
         source.mkdir()
         reloads = config.get("history", {}).get("reload", {})
         (source / "config.devcontainer.toml").write_text(
-            f'[dotfiles]\n"{target}" = {{ source = "guard", mode = "copy" }}\n[history.reload]\n'
+            f'[dotfiles]\n"{target}" = {{ source = "guard", mode = "copy" }}\n'
+            f'"~/{beside}" = {{ source = "module", mode = "copy" }}\n[history.reload]\n'
             + "".join(f'{json.dumps(key)} = {json.dumps(value)}\n' for key, value in reloads.items()))
         guard = source / "guard"
         guard.write_text(self.code)
         guard.chmod(0o755)
+        module = source / "module"
+        module.write_text(self.module)
         state = self.home / ".local/state/disk-guard"
         state.mkdir(parents=True)
         # The old daemon logged the sweep but kept its clock only in memory.
@@ -80,7 +95,7 @@ exec sleep 60
             return json.loads(self.command("pitchfork", "status", "disk-guard", "--json"))["pid"]
 
         def deploy():
-            return self.command("mise", "dot", "apply", "--yes", str(self.script), include_stderr=True,
+            return self.command("mise", "dot", "apply", "--yes", str(self.script), str(self.home / beside), include_stderr=True,
                                 MISE_CONFIG_DIR=str(source), MISE_ENV="devcontainer")
 
         before = pid()
@@ -92,6 +107,10 @@ exec sleep 60
         self.assertEqual(logs.count("event=cleaned what='/tmp'"), 1, logs)
         deploy()
         self.assertEqual(pid(), after)
+
+        module.write_text(self.module + "\n# next deployment\n")
+        deploy()
+        self.assertNotEqual(pid(), after, "the old module still runs")
 
         # A sweep due at startup belongs in the daemon log alone.
         (state / "cleaned").write_text("0")

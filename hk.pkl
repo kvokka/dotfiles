@@ -40,16 +40,23 @@ local suites = new Mapping {
   // The check of the encrypted secrets refuses what it should.
   ["test_secrets"] = List("tests/check-secrets.py")
   // What disk-guard removes, whom it holds and which command it kills (Linux).
-  ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk-guard")
+  ["test_disk_guard"] = List("linux/dot-config/docker-compose/local-dev/disk{-guard,_guard_use.py}", "tests/disk_guard.py")
+  // What of /tmp and of the package caches a running program needs (Linux).
+  ["test_disk_guard_use"] = List(
+    "linux/dot-config/docker-compose/local-dev/{disk-guard,disk_guard_use.py,agent-sandbox,sandbox.toml}",
+    "tests/disk_guard.py", "tests/sandbox.py", "tests/dotfiles.py"
+  )
   ["test_disk_guard_hook"] = List(
     "linux/dot-config/docker-compose/local-dev/{disk-guard*,cg-cmd,agent-sandbox,sandbox.toml}",
     "linux/dot-claude/settings.json", "home/dot-t3/claude-coder/settings.json", "merge/codex*.tera",
     "home/dot-config/mise/**", "tests/dotfiles.py", "tests/sandbox.py"
   )
-  ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
+  ["test_disk_guard_update"] = List(
+    "linux/dot-config/docker-compose/local-dev/disk{-guard,_guard_use.py}", "home/dot-config/mise/config.devcontainer.toml"
+  )
   // No daemon fills the disk with its log (Linux).
   ["test_daemon_logs"] = List(
-    "linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/pitchfork/config.toml",
+    "linux/dot-config/docker-compose/local-dev/disk{-guard,_guard_use.py}", "home/dot-config/pitchfork/config.toml",
     "home/dot-config/mise/**", "tests/dotfiles.py"
   )
   // The log of what the agents tried to reach.

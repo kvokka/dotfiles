@@ -1,25 +1,18 @@
 """Run disk-guard on folders, processes and cgroups of its own. Only the share of the disk in use is played."""
 
 import errno
-import importlib.machinery
-import importlib.util
 import mmap
 import os
 import socket
-import subprocess
 import sys
-import tempfile
 import time
-import unittest
 from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-SCRIPT = Path(__file__).resolve().parents[1] / "linux/dot-config/docker-compose/local-dev/disk-guard"
-FIRST, SECOND = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
-MB = 10**6
+from disk_guard import FIRST, MB, SECOND, GuardCase
+
 # Writes the megabytes it is told on stdin, one line at a time, and says when each lot is done.
 WRITER = """
 import sys
@@ -31,44 +24,7 @@ with open(sys.argv[1], "wb") as file:
 """
 
 
-@unittest.skipUnless(sys.platform == "linux", "disk-guard reads /proc and cgroups")
-class DiskGuard(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name).resolve()
-        loader = importlib.machinery.SourceFileLoader("disk_guard", str(SCRIPT))
-        self.guard = importlib.util.module_from_spec(importlib.util.spec_from_loader("disk_guard", loader))
-        # Whatever the guard finds from the home is this test's own: a path it gains later too.
-        self.home = self.root / "home"
-        with mock.patch.object(sys, "dont_write_bytecode", True), mock.patch.dict(os.environ, HOME=str(self.home)):
-            loader.exec_module(self.guard)
-        self.tmp, self.cgroup = self.root / "tmp", self.root / "cgroup"
-        self.guard.TMP, self.guard.AGENTS, self.guard.CGROUP = self.tmp, self.tmp / "agents", self.cgroup
-        for name, value in vars(self.guard).items():
-            if name.isupper() and isinstance(value, Path):
-                self.assertTrue(value.is_relative_to(self.root), f"{name} is not of this test: {value}")
-        for folder in (self.tmp / "agents", self.cgroup / "cmd", self.guard.STATE):
-            folder.mkdir(parents=True)
-        self.log = StringIO()
-
-    def tree(self, name):
-        folder = self.tmp / name
-        (folder / "sub").mkdir(parents=True)
-        (folder / "sub/file").write_text("x" * 5000)
-        return folder
-
-    def start(self, *args, **options):
-        process = subprocess.Popen(args, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, **options)
-        self.addCleanup(process.communicate)
-        self.addCleanup(process.kill)
-        return process
-
-    def clean(self, hours_later, unused=24, **options):
-        now = time.time() + hours_later * 3600
-        with mock.patch.object(self.guard.time, "time", lambda: now), redirect_stdout(self.log):
-            self.guard.clean(unused * 3600, **options)
-
+class DiskGuard(GuardCase):
     def test_only_unused_folders_go_and_they_go_whole(self):
         gone = [self.tree(name) for name in ("old", "name with 'spaces'", f"agents/{FIRST}/old", f"claude-1/p/{FIRST}")]
         gone.append(self.tmp / "file")
