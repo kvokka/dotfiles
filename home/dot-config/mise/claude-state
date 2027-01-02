@@ -1,71 +1,64 @@
-#!/usr/bin/python3 -I
-"""Give Claude and both agent profiles one state file and lock on Linux."""
+#!/usr/bin/env bash
+# The light installation runs pre-dotfiles before Python or mise tools are available.
+set -euo pipefail
+umask 077
 
-import os
-import stat
-import sys
-import tempfile
-from pathlib import Path
+folder=$HOME/.claude
+state=$folder/.config.json  # Claude reads this first, even without a launcher.
+link=$HOME/.claude.json
+previous=$folder/.claude.json  # Earlier launches with CLAUDE_CONFIG_DIR.
 
-HOME = Path.home()
-FOLDER = HOME / ".claude"
-STATE = FOLDER / ".config.json"  # Claude uses this file first when it exists.
-LINK = HOME / ".claude.json"
-PREVIOUS = FOLDER / ".claude.json"  # Earlier launches with CLAUDE_CONFIG_DIR.
+fail() {
+  echo "claude-state: $*" >&2
+  exit 1
+}
 
+[[ ! -L $folder ]] || fail "$folder must not be a symlink"
+mkdir -p "$folder"
 
-def read(path):
-    try:
-        info = path.lstat()
-    except FileNotFoundError:
-        return None
-    if stat.S_ISLNK(info.st_mode):
-        sys.exit(f"claude-state: unexpected symlink at {path}. Check its target before deploying.")
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-        sys.exit(f"claude-state: expected a private regular file at {path}")
-    return path.read_bytes()
+# Check every source before changing any. Never print configuration values.
+source_file=
+for file in "$state" "$link" "$previous"; do
+  if [[ -L $file ]]; then
+    target=$(readlink "$file")
+    if [[ $file != "$state" && ( $target == "$state" || ${file%/*}/$target == "$state" ) ]]; then
+      continue
+    fi
+    fail "unexpected symlink at $file. Check its target before deploying."
+  fi
+  [[ -e $file ]] || continue
+  [[ -f $file && $(stat -c %h "$file") == 1 ]] || fail "expected a private regular file at $file"
+  if [[ -z $source_file ]]; then
+    source_file=$file
+  elif ! cmp -s "$source_file" "$file"; then
+    fail "$source_file and $file differ or cannot be read. Reconcile the files, keep one and deploy again."
+  fi
+done
 
+if [[ $source_file != "$state" ]]; then
+  # Publish a complete private file without replacing another deployment's copy.
+  tmp=$(mktemp "$folder/.config.json.XXXXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  if [[ $source_file ]]; then
+    cat "$source_file" > "$tmp"
+  else
+    printf '{}\n' > "$tmp"
+  fi
+  ln -T "$tmp" "$state"
+  rm -f "$tmp"
+  trap - EXIT
+else
+  chmod 600 "$state"
+fi
 
-def main():
-    if FOLDER.is_symlink():
-        sys.exit(f"claude-state: {FOLDER} must not be a symlink")
-    FOLDER.mkdir(mode=0o700, exist_ok=True)
-    copies = {}
-    links = {}
-    for path in (STATE, LINK, PREVIOUS):
-        if path != STATE:
-            if path.is_symlink() and path.parent / path.readlink() == STATE:
-                continue
-            if path == LINK or path.exists() or path.is_symlink():
-                links[path] = STATE.relative_to(path.parent)
-        data = read(path)
-        if data is not None:
-            copies[path] = data
-
-    if len(set(copies.values())) > 1:
-        paths = ", ".join(map(str, copies))
-        sys.exit(f"claude-state: {paths} differ. Reconcile the files, keep one and deploy again.")
-
-    if STATE not in copies:
-        # Publish a complete private file without replacing one created during the import.
-        with tempfile.NamedTemporaryFile(dir=FOLDER) as new:
-            new.write(next(iter(copies.values()), b"{}\n"))
-            new.flush()
-            os.link(new.name, STATE)
-    else:
-        STATE.chmod(0o600)
-
-    for path, target in links.items():
-        if path not in copies:
-            path.symlink_to(target)
-            continue
-        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-            replacement = Path(tmp) / path.name
-            replacement.symlink_to(target)
-            if read(path) != copies[path] or read(STATE) != copies[path]:
-                sys.exit(f"claude-state: {path} or {STATE} changed. Close Claude and deploy again.")
-            replacement.replace(path)
-
-
-if __name__ == "__main__":
-    main()
+for file in "$link" "$previous"; do
+  [[ ! -L $file ]] || continue
+  target=.config.json
+  if [[ $file == "$link" ]]; then target=.claude/.config.json; fi
+  if [[ -e $file ]]; then
+    cmp -s "$file" "$state" || fail "$file or $state changed. Close Claude and deploy again."
+    ln -sfT "$target" "$file"
+  elif [[ $file == "$link" ]]; then
+    ln -sT "$target" "$file"
+  fi
+done

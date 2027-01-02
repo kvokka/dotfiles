@@ -65,7 +65,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 [bootstrap.packages]
 "apt:language-pack-en-base" = "latest"
 "apt:coreutils" = "latest"
-"apt:python3" = "latest"               # claude-state runs before mise installs tools
+"apt:diffutils" = "latest"             # cmp checks existing Claude state before linking
 "apt:curl" = "latest"
 "apt:git" = "latest"
 "apt:gnupg" = "latest"
