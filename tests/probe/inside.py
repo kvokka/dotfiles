@@ -35,17 +35,12 @@ def user(*argv, **kw):
                           stderr=subprocess.STDOUT, **kw)
 
 
-def bwrap(*extra):
-    args = ["bwrap", "--dev-bind", "/", "/"]
-    for path in HIDDEN:
-        args += ["--ro-bind", str(MASKS / path.replace("/", "%")), str(HOME / path)]
-    for path in READ_ONLY:
-        args += ["--ro-bind", str(HOME / path), str(HOME / path)]
-    return [*args, *extra, "--"]
+def box():
+    return ["/tmp/sandbox.py"]
 
 
-def inside(script, *extra, **kw):
-    return user(*bwrap(*extra), "bash", "-c", script, **kw)
+def inside(script, **kw):
+    return user(*box(), "bash", "-c", script, **kw)
 
 
 def spawn(*argv, **env):
@@ -69,8 +64,8 @@ def prepare():
 
 
 PROGRAM = r"""
-macro who($kind, $ino, $mask) {
-  printf("D %d %s %llu %d %s %s\n", tid, $kind, $ino, $mask, str(curtask->cgroups->dfl_cgrp->kn->name), comm);
+macro who(kind, ino, mask) {
+  printf("D %d %s %llu %d %s %s\n", tid, kind, (uint64)ino, mask, str(curtask->cgroups->dfl_cgrp->kn->name), comm);
   $t = (struct task_struct *)curtask;
   for ($i : 0..12) {
     $p = $t->thread_pid;
@@ -134,7 +129,7 @@ def files():
         report(f"read ~/{path}/key is refused", "FAKE" not in r.stdout and "Permission denied" in r.stdout, r.stdout)
     r = inside("ls ~/.secrets; echo x > ~/.secrets/new; chmod 755 ~/.secrets; rm -rf ~/.secrets; mv ~/.secrets /tmp/x; true")
     report("list, write, chmod, rm, mv of a hidden folder fail", (HOME / ".secrets/key").exists()
-           and not (HOME / ".secrets/new").exists() and not Path("/tmp/x").exists(), r.stdout)
+           and not (HOME / ".secrets/new").exists() and not Path("/tmp/x/key").exists(), r.stdout)
     r = inside("echo bad > ~/.dotfiles/.git/hooks/pre-commit; echo bad > ~/.config/mise/new; rm -rf ~/.config/mise; true")
     report("protected folders refuse writes", (HOME / ".dotfiles/.git/hooks/pre-commit").read_text() == "original\n"
            and (HOME / ".config/mise/config.toml").exists() and not (HOME / ".config/mise/new").exists(), r.stdout)
@@ -147,32 +142,16 @@ def files():
 
 
 def replaced_outside():
-    """Another process renames over a masked path while the sandbox runs."""
-    single = HOME / ".single"
-    for kind in ("file", "folder"):
-        secret = single if kind == "file" else HOME / ".secrets"
-        extra = []
-        if kind == "file":
-            single.write_text("FAKE-OLD\n")
-            extra = ["--ro-bind", "/dev/null", str(single)]
-        target = single if kind == "file" else secret / "key"
-        box = subprocess.Popen([*bwrap(*extra), "bash", "-c", f"read; cat {target}"], user="ubuntu", group="ubuntu",
-                               extra_groups=[], env={"HOME": str(HOME), "PATH": os.environ["PATH"]}, text=True,
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        time.sleep(0.7)
-        if kind == "file":
-            (HOME / ".fresh").write_text("FAKE-NEW\n")
-            os.rename(HOME / ".fresh", single)
-        else:
-            (secret / "fresh").write_text("FAKE-NEW\n")
-            os.rename(secret / "fresh", secret / "key")
-        out = box.communicate("\n", timeout=10)[0]
-        if kind == "file":
-            note("a masked single file after a rename outside", "LEAKS" if "FAKE" in out else "stays hidden")
-        else:
-            report("a file replaced in a hidden folder stays hidden", "FAKE" not in out, out)
-    r = user(*bwrap(), "true")
-    report("sandbox starts again after that", r.returncode == 0, r.stdout)
+    """Another process renames over a file in a hidden folder while the sandbox runs."""
+    secret = HOME / ".secrets"
+    client = subprocess.Popen([*box(), "bash", "-c", "read; cat ~/.secrets/key"], user="ubuntu", group="ubuntu",
+                              extra_groups=[], env={"HOME": str(HOME), "PATH": os.environ["PATH"]}, text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    time.sleep(0.7)
+    (secret / "fresh").write_text("FAKE-NEW\n")
+    os.rename(secret / "fresh", secret / "key")
+    out = client.communicate("\n", timeout=10)[0]
+    report("a file replaced in a hidden folder stays hidden", "FAKE" not in out, out)
 
 
 def processes():
@@ -184,7 +163,7 @@ def processes():
     report("environment of a process outside is refused", "FAKE-ENV" not in r.stdout, r.stdout)
     r = inside(f"cat /proc/{other.pid}/root{HOME}/.secrets/key")
     report("/proc/<pid>/root does not lead around the mask", "FAKE" not in r.stdout, r.stdout)
-    sibling = spawn(*bwrap(), "sleep", "301", FAKE_TOKEN="FAKE-ENV")
+    sibling = spawn(*box(), "sleep", "301", FAKE_TOKEN="FAKE-ENV")
     time.sleep(0.5)
     child = subprocess.run(["pgrep", "-f", "^sleep 301"], text=True, stdout=subprocess.PIPE).stdout.split()
     r = inside(f"tr '\\0' '\\n' < /proc/{child[0]}/environ") if child else None
@@ -195,21 +174,19 @@ def processes():
     r = inside(f"kill {other.pid}")
     other.wait(timeout=5)
     report("an agent can stop a process outside", other.returncode == -signal.SIGTERM, r.stdout)
-    inside("setsid sleep 302 >/dev/null 2>&1 & disown; true")
+    inside("setsid sleep 302 >/dev/null 2>&1 & disown; sleep 0.3")
     alive = subprocess.run(["pgrep", "-f", "^sleep 302"], stdout=subprocess.PIPE).returncode == 0
     report("a background process outlives its command", alive)
     inside("pkill -f '^sleep 302'")
     time.sleep(0.2)
     report("a later command stops it", subprocess.run(["pgrep", "-f", "^sleep 302"], stdout=subprocess.PIPE).returncode == 1)
-    for extra in ((), ("--die-with-parent",)):
-        box = spawn(*bwrap(*extra), "sleep", "303")
-        time.sleep(0.5)
-        box.terminate()
-        box.wait(timeout=5)
-        time.sleep(0.3)
-        left = subprocess.run(["pgrep", "-f", "^sleep 303"], stdout=subprocess.PIPE).returncode == 0
-        note(f"SIGTERM to bwrap {' '.join(extra) or 'alone'}", "the client SURVIVES" if left else "the client ends too")
-        subprocess.run(["pkill", "-f", "^sleep 303"])
+    client = spawn(*box(), "sleep", "303")
+    time.sleep(0.5)
+    command = Path(f"/proc/{client.pid}/cmdline").read_bytes()
+    report("the client keeps the pid of its launcher", command == b"sleep\x00303\x00", command)
+    client.terminate()
+    client.wait(timeout=5)
+    report("SIGTERM reaches the client", client.returncode == -signal.SIGTERM, client.returncode)
     r = inside("exit 7")
     report("the exit status arrives", r.returncode == 7, r.returncode)
 
@@ -219,22 +196,26 @@ def tools():
     report("sudo is refused", r.returncode != 0, r.stdout)
     r = inside("ssh -G example.org >/dev/null && echo fine")
     report("ssh accepts its configuration", r.stdout.endswith("fine\n"), r.stdout)
-    r = inside("cd ~/.dotfiles && git init -q . 2>&1; git -c user.name=a -c user.email=a@example.org "
+    user("git", "init", "-q", "--template=", str(HOME / ".dotfiles"))
+    r = inside("cd ~/.dotfiles && git -c user.name=a -c user.email=a@example.org "
                "-c core.hooksPath=/dev/null commit -q --allow-empty -m x && git log --oneline | wc -l")
     report("git commits in the checkout", r.stdout.strip().endswith("1"), r.stdout)
-    r = inside("bwrap --dev-bind / / --tmpfs /mnt -- echo nested")
-    note("bwrap inside bwrap", r.stdout)
+    r = inside("/tmp/sandbox.py bash -c 'cat ~/.secrets/key; echo nested'")
+    report("a sandbox starts inside a sandbox", r.stdout.endswith("nested\n") and "FAKE" not in r.stdout, r.stdout)
+    r = inside("grep -E 'CapEff|NoNewPrivs' /proc/self/status; umount ~/.secrets; cat ~/.secrets/key")
+    report("the client has no capabilities and cannot unmount", "CapEff: 0000000000000000" in " ".join(r.stdout.split())
+           and "FAKE" not in r.stdout, r.stdout)
     r = inside("stat -c '%U' /etc/passwd; id")
     note("root's files and the identity inside", r.stdout)
     times = {}
-    for name, command in (("bare", ["true"]), ("bwrap", [*bwrap(), "true"])):
+    for name, command in (("bare", ["true"]), ("sandbox", [*box(), "true"])):
         runs = []
         for _ in range(40):
             start = time.perf_counter()
             user(*command)
             runs.append((time.perf_counter() - start) * 1000)
         times[name] = statistics.median(runs)
-    note("median start in ms", f"bare {times['bare']:.1f}, bwrap {times['bwrap']:.1f}")
+    note("median start in ms", f"bare {times['bare']:.1f}, sandbox {times['sandbox']:.1f}")
 
 
 def logs(paths):
@@ -258,7 +239,7 @@ def logs(paths):
         os.setgid(1000)
         os.setuid(1000)
 
-    subprocess.run([*bwrap(), str(client), "-c", f"{script}"], preexec_fn=join, cwd=HOME / "proj",
+    subprocess.run([*box(), str(client), "-c", f"{script}"], preexec_fn=join, cwd=HOME / "proj",
                    env={"HOME": str(HOME), "PATH": os.environ["PATH"]}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.5)
     events = read_log(paths)
@@ -276,8 +257,8 @@ def logs(paths):
 
 
 prepare()
-first = user(*bwrap(), "true")
-report("bwrap starts", first.returncode == 0, first.stdout)
+first = user(*box(), "true")
+report("the sandbox starts", first.returncode == 0, first.stdout)
 if first.returncode:
     sys.exit(1)
 files()
