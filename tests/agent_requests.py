@@ -1,11 +1,13 @@
 """Use synthetic project credentials from both T3 clients against the local HTTPS origin."""
 
 import json
+import select
+import subprocess
 import shutil
 import tomllib
 
 from agent_proxy import AgentProxy, HOST
-from dotfiles import run_isolated
+from dotfiles import kill, run_isolated
 
 BUILD = "/client/v4/accounts/example/builds/triggers/sample/environment_variables"
 
@@ -207,3 +209,141 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
                   input=self.values[1] * 126)
         shutil.copyfile(self.project_file, self.approved)
         self.run_client("claudeAgent", self.build, "expected a build value")
+
+    def test_t3_reopens_files_in_one_session_without_approved_projects(self):
+        self.install_t3('''#!/usr/bin/python3 -I
+import os, sys
+from pathlib import Path
+home = Path.home()
+assert not {"AGENT_REQUEST", "OTHER", "NODE_OPTIONS", "T3CODE_HOME", "FNOX_AGE_KEY_FILE"} & os.environ.keys()
+assert os.environ["T3CODE_THREAD_ID"] == "sample"
+assert sys.argv[1:] == ["workflow", "questions", "--json"]
+state = home / ".t3/userdata"
+try:
+    (state / "secrets/private").read_bytes()
+except PermissionError:
+    pass
+else:
+    sys.exit("unrelated private file opened")
+for name in ["statev2.sqlite", "statev2.sqlite-wal", "statev2.sqlite-shm"]:
+    with (state / name).open("a") as out:
+        out.write("called")
+print((state / "server-runtime.json").read_text())
+''')
+        data = self.home / ".t3/userdata"
+        (data / "secrets").mkdir(parents=True, exist_ok=True)
+        (data / "secrets/private").write_text("private")
+        for name in ("t3", "nono"):
+            fake = self.project / name
+            fake.write_text("#!/bin/sh\nexit 93\n")
+            fake.chmod(0o755)
+        # The outer sandbox knows neither the original runtime file nor the replacement.
+        script = """set -eu
+test -n "$AGENT_REQUEST"
+test "$(command -v t3)" = "$HOME/.config/docker-compose/local-dev/agent-bin/t3"
+echo ready
+while read -r line; do
+    NODE_OPTIONS=unused PATH="$PWD:$PATH" "$HOME/.config/docker-compose/local-dev/agent-bin/t3" workflow questions --json
+done
+"""
+        agent = subprocess.Popen([self.local / "agent-env", "session", "/bin/sh", "-c", script],
+                                 env=self.env | {"T3CODE_THREAD_ID": "sample"}, cwd=self.project, start_new_session=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(kill, agent)
+
+        def receive():
+            self.assertTrue(select.select([agent.stdout], [], [], 4)[0])
+            return agent.stdout.readline().strip()
+
+        self.assertEqual(receive(), "ready")
+        for value in ("first", "replaced"):
+            for name in ("server-runtime.json", "statev2.sqlite", "statev2.sqlite-wal", "statev2.sqlite-shm"):
+                tmp = data / "replacement"
+                tmp.write_text(value)
+                tmp.replace(data / name)
+            agent.stdin.write("go\n")
+            agent.stdin.flush()
+            self.assertEqual(receive(), value)
+            self.assertEqual((data / "statev2.sqlite-wal").read_text(), value + "called")
+        self.assertEqual(agent.communicate(timeout=3), ("", ""))
+        self.assertEqual(agent.returncode, 0)
+        self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])
+
+    def test_t3_with_project_requests_in_both_shells(self):
+        self.prepare()
+        self.install_t3('''#!/usr/bin/python3 -I
+import sys
+assert sys.argv[1:] == ["workflow", "show", "sample run", "--json"]
+sys.stdout.buffer.write(b"x"*300000)
+sys.stderr.write("diagnostic\\n")
+sys.exit(17)
+''')
+        command = """t3 workflow show "sample run" --json >out 2>err
+test "$?" = 17 && test "$(wc -c < out)" = 300000 && test "$(cat err)" = diagnostic || exit 1
+""" + self.read
+        for name in ("claudeAgent", "codex"):
+            self.assertIn("HTTP 200", self.run_client(name, command))
+        for name in ("claude-coder", "codex-coder"):
+            self.run_client(name, "unset NONO_PROFILE; agent-request t3 workflow questions", "interactive session")
+
+    def test_t3_session_rejects_other_targets_and_commands(self):
+        self.install_t3("""#!/bin/sh
+if [ -n "$AGENT_REQUEST" ]; then echo direct; else echo helper; fi
+""")
+        launcher = self.local / "agent-env"
+        # --cli falls back inside the caller for unrelated commands and explicit alternative homes.
+        # The helper must check independently when its client deliberately skips that routing.
+        output = self.launch(launcher, "session", launcher, "session", "/bin/sh", "-ec", """
+t3 --version
+t3 workflow list --base-dir=/elsewhere
+T3CODE_HOME=/elsewhere t3 workflow questions
+t3 workflow questions
+""")
+        self.assertEqual(output.splitlines(), ["direct", "direct", "direct", "helper"])
+        for args in (["serve"], ["workflow", "list", "--base-dir", "/elsewhere"],
+                     ["workflow", "questions", "--base-dir=/elsewhere"], ["workflow", "store", "unknown"]):
+            proc = run_isolated([launcher, "session", "agent-request", "t3", *args], env=self.env, cwd=self.project, timeout=4)
+            self.assertEqual((proc.returncode, proc.stdout), (1, ""), proc.stderr)
+            self.assertIn("unsupported session request", proc.stderr)
+        output = self.launch(launcher, "session", "/bin/sh", "-ec", """
+AGENT_REQUEST="${AGENT_REQUEST%% *} invalid" t3 workflow questions
+""", expected_codes=(1,))
+        self.assertEqual(output, "")
+
+    def test_t3_does_not_run_bare_when_the_profile_is_invalid(self):
+        self.install_t3("""#!/bin/sh
+echo ran
+""")
+        profile = self.home / ".config/nono/profiles/agent-t3.json"
+        profile.write_text("{ broken")
+        proc = run_isolated([self.local / "agent-env", "session", "sh", "-c", "t3 workflow questions"],
+                            cwd=self.project, env=self.env, timeout=5)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, "")
+        self.assertIn("nono", proc.stderr)
+
+    def test_t3_client_disconnect_releases_the_same_helper(self):
+        self.install_t3("""#!/usr/bin/python3 -I
+import os, signal, sys
+if sys.argv[1:] == ["workflow", "questions"]:
+    print(os.getpid(), flush=True)
+    signal.pause()
+print("done")
+""")
+        # Hold one call open, then drop its client. The next call must see the previous CLI gone.
+        result = self.launch(self.local / "agent-env", "session", "/usr/bin/python3", "-I", "-c", """
+import os, subprocess
+with subprocess.Popen(["t3", "workflow", "questions"], stdout=subprocess.PIPE, text=True) as client:
+    pid = int(client.stdout.readline())
+    client.terminate()
+    client.wait(timeout=2)
+subprocess.run(["t3", "workflow", "list"], timeout=3, check=True)
+try:
+    os.kill(pid, 0)
+except ProcessLookupError:
+    pass
+else:
+    raise SystemExit("orphaned CLI")
+""")
+        self.assertEqual(result, "done\n")
+        self.assertEqual(list((self.home / ".local/state/agent-fnox").glob("request-*")), [])

@@ -52,11 +52,12 @@ def launch(mode, *args):
     if mode == "session":
         args = (CG_CMD, "--session", *args)
         if not env.get("NONO_PROFILE"):
+            env["PATH"] = f"{HOME}/.config/docker-compose/local-dev/agent-bin:" + env["PATH"]
             if os.environ.get("AGENT_CONTEXT") == "session":
                 # A nested client in a T3 terminal already runs under Landlock.
                 if "AGENT_REQUEST" in os.environ:
                     env["AGENT_REQUEST"] = os.environ["AGENT_REQUEST"]
-            elif any((HOME / ".config/fnox/projects").glob("*.toml")):
+            else:
                 args = (str(HOME / ".local/bin/agent-request"), "--session", *args)
     elif mode == "server":
         # T3 uses its own CLIProxy keys. Keep GitHub on fnox and restore

@@ -136,6 +136,17 @@ class AgentProxy(unittest.TestCase):
         self.assertEqual(state.stat().st_mode & 0o777, 0o600)
         self.assert_safe(state.read_text())
 
+    def install_t3(self, program):
+        installs = self.home / ".local/share/mise/installs"
+        nono = installs / "nono/global/nono"
+        nono.parent.mkdir(parents=True)
+        nono.symlink_to(shutil.which("nono"))
+        cli = installs / "github-pingdotgg-t3code/global/t3"
+        cli.parent.mkdir(parents=True)
+        cli.write_text(program)
+        cli.chmod(0o755)
+        return cli
+
     def rpc(self, method, params):
         conn = http.client.HTTPConnection(HOST, self.port, timeout=4)
         try:

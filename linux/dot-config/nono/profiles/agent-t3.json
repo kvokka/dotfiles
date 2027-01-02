@@ -1,0 +1,19 @@
+// One invocation of the installed CLI. Resolve the runtime file and SQLite side files at every launch.
+{
+  "meta": { "name": "agent-t3", "version": "1.0.0" },
+  "extends": "default",
+  "workdir": { "access": "none" },
+  "filesystem": {
+    "read": [
+      "$HOME/.local/share/mise/installs/github-pingdotgg-t3code"
+    ],
+    "read_file": [
+      "$HOME/.t3/userdata/settings.json", "$HOME/.t3/userdata/environment-id",
+      "$HOME/.t3/userdata/server-runtime.json", "$HOME/.t3/userdata/secrets/server-signing-key.bin"
+    ],
+    "allow_file": [
+      "$HOME/.t3/userdata/statev2.sqlite", "$HOME/.t3/userdata/statev2.sqlite-shm",
+      "$HOME/.t3/userdata/statev2.sqlite-wal"
+    ]
+  }
+}

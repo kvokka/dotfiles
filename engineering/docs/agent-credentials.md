@@ -43,8 +43,8 @@ Neither command follows redirects. They exit with 0 on success and 1 on failure.
 or [credential substitution in JSON fields (#1540)](https://github.com/jdx/fnox/discussions/1540).
 
 Replace the local rule comparison with the trusted policy and the custom PATCH code with JSON substitution.
-Remove `agent-request` and its launch step in `agent-env` once both clients pass the delivery and refusal tests
-with fnox alone.
+Remove the GET and PATCH handlers once both clients pass the delivery and refusal tests with fnox alone.
+Keep the helper for the [T3 CLI](t3-server.md#cli-in-agent-sessions).
 
 If fnox adds [secret name patterns with zero matches (#1542)](https://github.com/jdx/fnox/discussions/1542),
 move repeated account routes into a shared rule. Check that the proxy starts without a matching key and that
@@ -66,7 +66,7 @@ each account's placeholder selects only its own token.
    as `~/.config/fnox/projects/sample.toml`. Use a distinct name per project. Keep it private. Imports, symlinks
    and hard links don't work. Never automate approval from a writable checkout.
 
-3. Start a new interactive session after the first approval. Try the GET. Expect `HTTP 200` and the page.
+3. Try the GET in an interactive session. Expect `HTTP 200` and the page.
    In the dotfiles checkout, `mise exec -- python3 -B tests/test_agent_proxy.py Requests` tests both methods and
    both coder refusals against a local HTTPS site.
 
@@ -130,9 +130,10 @@ file contains the proxy's password, so keep it and the proxy address out of logs
 but merges secrets by name. A project can redirect a global agent key even with `--no-defaults`.
 The shared proxy therefore reads only the installed configuration.
 
-When approved projects exist, the interactive launcher starts a [helper](../../linux/dot-local/bin/agent-request)
-outside Landlock for the lifetime of the session. Keep its private socket credentials in `AGENT_REQUEST` out of logs.
-It runs fnox on the approved configuration in an isolated home. GET uses `fnox proxy run`.
+The interactive launcher starts one [helper](../../linux/dot-local/bin/agent-request) outside Landlock for the
+lifetime of the session. The [T3 CLI](t3-server.md#cli-in-agent-sessions) uses it even without an approved project.
+Keep its private socket credentials in `AGENT_REQUEST` out of logs. For project requests the helper runs fnox on the
+approved configuration in an isolated home. GET uses `fnox proxy run`.
 The proxy leaves JSON untouched and [fnox push](https://github.com/jdx/fnox/blob/v1.59.0/docs/targets/cloudflare-workers.md)
 writes Worker secrets. For build variables the helper reads `fnox env --json --keys` through a pipe and sends the PATCH.
 It handles one request at a time with a 15 second deadline and a 128 KiB limit per message, including the project file.
