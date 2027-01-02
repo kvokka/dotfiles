@@ -9,6 +9,7 @@ outlive the signal that ends it.
 
 import ctypes
 import os
+import shutil
 import sys
 import tomllib
 from pathlib import Path
@@ -19,7 +20,7 @@ STATE = HOME / ".local/state/agent-sandbox"
 MASKS = STATE / "hidden"
 LISTS = {"hidden", "open", "read_only"}
 # linux/mount.h and linux/prctl.h
-MS_RDONLY, MS_REMOUNT, MS_BIND, MS_REC, MS_SLAVE, PR_SET_NO_NEW_PRIVS = 1, 32, 4096, 16384, 1 << 19, 38
+MS_RDONLY, MS_REMOUNT, MS_BIND, PR_SET_NO_NEW_PRIVS = 1, 32, 4096, 38
 libc = ctypes.CDLL(None, use_errno=True)
 
 
@@ -46,6 +47,10 @@ def rules(profile):
 def stand_in(path, opened):
     """Nothing in it can be read. One with something open inside can be passed through, but not listed."""
     mask = MASKS / str(path).replace("/", "%")
+    # From a time when the path was the other kind. Docker makes a folder of a socket that is missing at its start.
+    if mask.exists() and mask.is_dir() != path.is_dir():
+        mask.chmod(0o700)
+        shutil.rmtree(mask) if mask.is_dir() else mask.unlink()
     if path.is_dir():
         mask.mkdir(exist_ok=True)
     else:
@@ -95,8 +100,6 @@ def enter(profile):
     Path("/proc/self/setgroups").write_text("deny")
     Path("/proc/self/uid_map").write_text(f"{uid} {uid} 1")
     Path("/proc/self/gid_map").write_text(f"{gid} {gid} 1")
-    # Mounts made outside later still arrive. Those made here stay here.
-    call("mount", None, b"/", None, MS_REC | MS_SLAVE, None)
     binds = [(path, path, False) for path in found["read_only"] if path.exists()]
     for path, mask in hidden.items():
         binds.append((mask, path, False))

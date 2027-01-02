@@ -8,7 +8,9 @@ hidden = [
   ".secrets", ".ssh", ".gnupg",
   ".aws", ".azure", ".kube", ".docker", ".terraform.d", ".config/gcloud", ".config/configstore",
   ".config/tokscale", ".gemini", ".local/share/atuin", ".local/share/opencode",
-  ".cargo/credentials.toml", ".git-credentials", ".netrc",
+  ".config/sops",
+  ".cargo/credentials.toml", ".cache/huggingface/token", ".cache/huggingface/stored_tokens", ".local/share/uv/credentials",
+  ".git-credentials", ".netrc", ".npmrc",
   # A container started through it could reach everything.
   "/var/run/docker.sock",
   # Through it an agent could restart T3 and the other daemons. Their logs stay readable.
@@ -28,8 +30,9 @@ open = [
 read_only = [
   ".dotfiles/.git/hooks", ".dotfiles/.git/config",
   ".bashrc", ".profile", ".zprofile", ".zshenv", ".zshrc", ".gitconfig",
-  ".config/docker-compose", ".config/fnox", ".config/git", ".config/hk", ".config/mise", ".config/oh-my-posh",
-  ".config/oh-my-zsh", ".config/pitchfork", ".config/t3-workflows", ".config/zshrc.d",
+  ".config/direnv", ".config/docker-compose", ".config/engineering-principles", ".config/fnox", ".config/git", ".config/hk", ".config/mise", ".config/oh-my-posh",
+  ".config/oh-my-zsh", ".config/pitchfork", ".config/t3-workflows", ".config/tmux",
+  ".config/zshrc.d",
   ".local/bin", ".oh-my-zsh",
   ".t3/claude-coder", ".t3/identity.mjs", ".t3/runtime", ".t3/tools", ".t3/workflows", ".t3/zsh",
   # A supervisor started in a session would run every daemon a second time.

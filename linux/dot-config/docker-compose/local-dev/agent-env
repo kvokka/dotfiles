@@ -50,6 +50,8 @@ def launch(mode, *args):
                DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
+        # Otherwise terraform and tofu complain about the hidden ~/.terraform.d at each command.
+        env["TF_CLI_CONFIG_FILE"] = str(HOME / ".terraformrc")
         args = (str(LOCAL / "agent-sandbox"), *args)
         if not env.get("AGENT_SANDBOX"):
             if os.environ.get("AGENT_CONTEXT") == "session":

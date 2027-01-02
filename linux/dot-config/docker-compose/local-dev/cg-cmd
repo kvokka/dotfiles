@@ -62,14 +62,13 @@ if [[ $AGENT_CONTEXT && $CODEX_TOOL_CALL_ID ]]; then
 fi
 
 # Each session has its own temporary folder, by which disk-guard tells whose
-# files fill the disk. Claude marks the hooks and MCP servers of a plugin with
-# CLAUDE_PLUGIN_ROOT.
-if [[ $session && ! $CLAUDE_PLUGIN_ROOT ]] && mkdir -p "/tmp/agents/$session"; then
+# files fill the disk.
+if [[ $session ]] && mkdir -p "/tmp/agents/$session"; then
   run=(env "TMPDIR=/tmp/agents/$session" "${run[@]}")
 fi
 
-# No group where the tree is not writable: a container started without
-# `writable-cgroups`, a command inside a sandbox.
+# No group where the tree is not writable, as in a container started without
+# `writable-cgroups`.
 make $$ || exec "${run[@]}"
 echo 1 > "$group/memory.oom.group" # the kernel kills the whole tree, not its largest process
 

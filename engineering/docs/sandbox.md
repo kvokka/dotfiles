@@ -16,7 +16,7 @@ paths. The list covers native tools, hooks, and subagents too, and a session can
 | --- | --- | --- |
 | `hidden` | Nobody in the session can read or write them | `Permission denied` |
 | `open` | Exceptions directly in a hidden folder | |
-| `read_only` | Code and settings that later run outside the sandbox | `Read-only file system` |
+| `read_only` | Code and settings that later run outside the sandbox | `Read-only file system`, or `Device or resource busy` for a single file |
 
 The part `[session]` covers all of them. The part `[coder]` closes the state of T3, the daemons and the proxy as well. A
 coder instance sets `AGENT_SANDBOX=coder` for it.
@@ -34,17 +34,18 @@ enters the container.
    hidden file uncovers it.
 2. Run `mise exec -- python3 -B tests/test_agent_sandbox.py`. Without user namespaces it skips its tests, as in a session
    of an agent. CI always runs them.
-3. Deploy with `dotfiles-apply` and start a new session. A running one keeps its list.
+3. Deploy with `dotfiles-apply` and start a new session. A running one keeps its list, but loses a single
+   file that a deployment replaces.
 
 A path that doesn't exist yet stays open until the next session starts.
 
 ## Log of attempts
 
-Each refusal goes to `~/.local/state/agent-sandbox/denials.log`:
+Each refusal goes to `~/.local/state/agent-sandbox/denials.log`, except an attempt to replace, move or delete a listed file:
 
 ```text
 2026-01-02 10:20:30  codex     cat              open   ~/.config/gcloud  (session <id>)
-2026-01-02 10:20:41  claude    claude           write  ~/.config/mise  (T3 thread <id>)
+2026-01-02 10:20:41  codex     codex            write  ~/.config/mise  (T3 thread <id>)
 ```
 
 The columns are the time, the provider, the program, the operation and the entry of the list.
@@ -52,8 +53,8 @@ The columns are the time, the provider, the program, the operation and the entry
 **Decision (owner, 2027-01-02):** the log must name the session and the provider. The file within a hidden folder can
 stay out of it. **Why:** the session has a log of its own. **Reopen when:** that log doesn't show the file.
 
-- A shell command has the ID of its session. A native tool runs in the client, so its line has the T3 thread, or
-  `client PID` without one.
+- Claude and every shell command have the ID of their session. A native tool of Codex has the T3 thread, or `client PID`
+  outside T3.
 - The collector writes one line a minute for the same process, operation and entry.
 - A hidden folder with an open part, such as `~/.t3/userdata/secrets`, answers `No such file or directory` for other names
   in it. The log shows an attempt to list the folder alone.
@@ -101,7 +102,7 @@ A chat can read the logs of **all daemons**. Check the output for private data b
 the running turns.
 
 Use a personal shell for `pitchfork list` and daemon control. In a T3 terminal, mise tries to reach the socket after each
-change of the directory. It then prints `daemon session enter failed`, which you can ignore.
+change of the directory. It then prints `daemon session enter failed`, which you can ignore. The log leaves that out.
 
 ## Claude state
 
@@ -124,7 +125,7 @@ deployment.
 | `terraform`, `tofu` | Can't reach Google Cloud | Set `GOOGLE_OAUTH_ACCESS_TOKEN` for them |
 | `firebase` | Fails with the user's `~/.config/configstore` | Give the test its own `HOME` or `XDG_CONFIG_HOME` |
 | `cargo publish` | No registry token | Run that step outside the sandbox |
-| `mise use -g`, a change of an installed setting | Fails | Change the dotfiles |
+| `mise use -g`, a change of a listed setting | Fails | Change the dotfiles |
 | `git config` in a worktree of `~/.dotfiles` | Fails | |
 | `git push -u`, `git branch -d` there | Works, but prints `could not write config` | |
 | `t3 workflow`, the T3 database, the key of fnox | Fails for a coder alone | |

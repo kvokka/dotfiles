@@ -129,7 +129,7 @@ command = "~/.config/docker-compose/local-dev/disk-guard-hook"
 
 [[hooks.SessionStart.hooks]]
 type = "command"
-command = "echo 'You run in a sandbox that hides keys, logins and the state of T3, and keeps the installed tools and settings read-only. Permission denied or Read-only file system there, or a refused sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
+command = "echo 'On Linux you run in a sandbox that hides keys, logins and the state of T3, and keeps the deployed settings and ~/.local/bin read-only. A refusal there, or of sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open, and mise install works. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
 
 # Codex adds its own entries to these tables.
 [projects."{{ env.HOME }}/proj/work"]
@@ -154,4 +154,4 @@ trusted_hash = "sha256:9449f6ea03145ea74f85197efbd3427a858353c0247573bba7755d281
 {% endif %}
 
 [hooks.state."{{ env.HOME }}/.t3/codex-coder/config.toml:session_start:0:0"]
-trusted_hash = "sha256:5b22f447934e3714e8c28a9888f66f7fae1421a63477bd08fcdaac1c21d9da47"
+trusted_hash = "sha256:55f4c5cc3b9a483542ab7d6087cd23eef63f0f7c4ec5d662ffb376705e3806c6"

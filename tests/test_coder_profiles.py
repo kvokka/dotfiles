@@ -280,7 +280,7 @@ enabled = false
         self.assertTrue(any(".t3/workflows" in text for text in started))
         self.assertEqual([text for text in started if "/proj/" in text], [])
 
-    def test_both_coder_profiles_use_the_sandbox_and_keep_cargo_credentials_private(self):
+    def test_both_coder_profiles_use_the_sandbox(self):
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
         script = "linux/dot-config/docker-compose/local-dev/t3-server"
@@ -309,8 +309,8 @@ enabled = false
         self.assertIn("Workflow", claude["permissions"]["deny"])
 
         instance = instances["codex-coder"]
-        env = {entry["name"]: entry["value"] for entry in instance["environment"]}
-        self.assertEqual(env["AGENT_SANDBOX"], "coder")
+        env = {entry["name"]: entry["value"] for entry in instance.get("environment", [])}
+        self.assertEqual(env.get("AGENT_SANDBOX"), "coder" if sys.platform == "linux" else None)
         self.assertNotIn("CODEX_TRUSTED_MARKETPLACES", env)
         for name in ("codex", "codex-coder"):
             binary = "agent-codex" if sys.platform == "linux" else "codex-trusted"

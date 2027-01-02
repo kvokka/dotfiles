@@ -83,7 +83,6 @@ except OSError:
 else:
     sys.exit("native write permitted")
 assert os.environ["OTHER"].startswith("fnox_proxy_")
-assert not {"MISE_DATA_DIR", "CARGO_HOME", "RUSTUP_HOME", "UV_TOOL_DIR"} & os.environ.keys()
 assert os.environ["AGENT_CONTEXT"] == "session"
 (home / ".local/state/disk-guard/killed/probe").unlink()
 if "--settings" in sys.argv:
@@ -110,8 +109,6 @@ if sys.argv[0].endswith("codex"):
     subprocess.run(["zsh", "-lc", script], check=True)
 else:
     subprocess.run([os.environ["CLAUDE_CODE_SHELL_PREFIX"], script], check=True)
-    os.environ["CLAUDE_PLUGIN_ROOT"] = str(home)
-    subprocess.run([os.environ["CLAUDE_CODE_SHELL_PREFIX"], "test ! -r /nonexistent && echo $OTHER"], check=True)
 # A descendant and a background job inherit the kernel restriction, even without shell markers.
 subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null & wait $!; test $? != 0'], check=True)
 ''')
@@ -135,9 +132,6 @@ subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null &
                 self.assertFalse(key)
                 if name.startswith("codex"):
                     self.assertEqual(sample, "configured")
-                else:
-                    self.assertRegex(result[1], "^fnox_proxy_[0-9a-f]+$")
-                    self.assertEqual(result[1], mask)
 
     def test_owner_and_terminal(self):
         self.dot.deploy(".config/aicommit2", ".config/oh-my-posh", ".config/oh-my-zsh")
@@ -268,8 +262,7 @@ paths = ["/ok"]
         self.assertEqual(self.command(request(host="127.0.0.2")), "refused")
         self.assertEqual(len(self.seen), 1)
         self.set_secret(self.name, self.values[1])
-        # Editors and dotfile deployment can replace the file itself. The running
-        # proxy reads the new inode even when the client's file grant is stale.
+        # Editors and a deployment replace the file itself.
         replacement = self.config.with_suffix(".new")
         replacement.write_text(self.config.read_text())
         replacement.replace(self.config)

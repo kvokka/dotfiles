@@ -23,7 +23,7 @@ local suites = new Mapping {
     "home/dot-config/oh-my-zsh/plugins/atuin/**", "home/dot-config/aicommit2/**", "home/dot-config/oh-my-posh/**",
     "linux/dot-config/docker-compose/local-dev/**", "linux/dot-t3/zsh/**",
     "linux/dot-config/zshrc.d/510-agents.zsh", "linux/dot-local/bin/agent-*", "home/dot-local/bin/codex-trusted",
-    "home/dot-t3/claude-coder/settings.json", "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py"
+    "home/dot-t3/claude-coder/settings.json", "merge/t3-settings.json.tera", "merge/codex*", "tests/dotfiles.py", "tests/sandbox.py"
   )
   // cg-cmd limits a command and names it after its session (Linux).
   ["test_cg_cmd"] = List(
@@ -38,7 +38,7 @@ local suites = new Mapping {
     "tests/sandbox.py"
   )
   ["test_pitchfork_logs"] = List(
-    "linux/dot-config/docker-compose/local-dev/{agent-env,agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
+    "linux/dot-config/docker-compose/local-dev/{agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
     "tests/sandbox.py"
   )
   // The check of the encrypted secrets refuses what it should.
@@ -48,13 +48,13 @@ local suites = new Mapping {
   ["test_disk_guard_hook"] = List(
     "linux/dot-config/docker-compose/local-dev/{disk-guard*,cg-cmd,agent-sandbox,sandbox.toml}",
     "linux/dot-claude/settings.json", "home/dot-t3/claude-coder/settings.json", "merge/codex*.tera",
-    "home/dot-config/mise/**", "tests/dotfiles.py"
+    "home/dot-config/mise/**", "tests/dotfiles.py", "tests/sandbox.py"
   )
   ["test_disk_guard_update"] = List("linux/dot-config/docker-compose/local-dev/disk-guard", "home/dot-config/mise/config.devcontainer.toml")
   // The log of what the agents tried to reach.
   ["test_agent_denials"] = List(
-    "linux/dot-config/docker-compose/local-dev/{agent-denials,agent-sandbox,sandbox.toml}",
-    "home/dot-config/mise/config.devcontainer.toml", "tests/dotfiles.py", "tests/sandbox.py"
+    "linux/dot-config/docker-compose/local-dev/{agent-denials,sandbox.toml}",
+    "home/dot-config/mise/config.devcontainer.toml", "tests/dotfiles.py"
   )
   // The proxy keys follow the names in T3's settings.
   ["test_t3_settings"] = List("merge/t3-*.tera", "home/dot-config/mise/**", "tests/dotfiles.py")

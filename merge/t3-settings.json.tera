@@ -61,8 +61,10 @@
       "driver": "codex",
       "displayName": "Codex coder",
       "usageAccess": "allowed",
-      "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/{% if os() == "linux" %}agent-codex{% else %}codex-trusted{% endif %}"},
+      "config": {"homePath": "~/.t3/codex-coder", "binaryPath": "~/.local/bin/{% if os() == "linux" %}agent-codex{% else %}codex-trusted{% endif %}"}
+{%- if os() == "linux" %},
       "environment": [{"name": "AGENT_SANDBOX", "value": "coder", "sensitive": false}]
+{%- endif %}
     }
   },
   "textGenerators": {

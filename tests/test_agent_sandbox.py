@@ -1,8 +1,10 @@
 """Run programs in the sandbox of the agents, in a home of their own with synthetic secrets."""
 
 import os
+import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,13 +75,30 @@ class AgentSandbox(unittest.TestCase):
         self.assertEqual({file.read_text() for file in files}, {"synthetic secret\n"})
         self.assertFalse((self.home / "moved").exists())
 
+    @unittest.skipUnless(Path("/var/run/docker.sock").exists(), "this machine has no Docker")
+    def test_docker_is_closed(self):
+        connect = "import socket; socket.socket(socket.AF_UNIX).connect('/var/run/docker.sock')"
+        result = sandbox.run(self.home, sys.executable, "-c", connect)
+        self.assertIn("PermissionError", result.stderr)
+
+    def test_a_path_that_became_a_folder_stays_closed(self):
+        file = self.write(".netrc")
+        self.refused("cat ~/.netrc", "Permission denied")
+        file.unlink()
+        self.write(".netrc/key")
+        self.refused("cat ~/.netrc/key", "Permission denied")
+        shutil.rmtree(file)
+        self.write(".netrc")
+        self.refused("cat ~/.netrc", "Permission denied")
+
     def test_what_runs_outside_is_read_only(self):
         for path in (".config/mise/config.toml", ".local/bin/tool", ".zshrc", ".dotfiles/.git/hooks/pre-commit"):
             file = self.write(path, "original\n")
             with self.subTest(path):
                 self.assertEqual(self.sh(f"cat ~/{path}").stdout, "original\n")
                 self.refused(f"echo x > ~/{path}", "Read-only file system")
-                self.assertNotEqual(self.sh(f"echo x > ~/new && mv ~/new ~/{path}").returncode, 0)
+                # A single file is a mount of its own, one in a folder is part of it.
+                self.refused(f"echo x > ~/new && mv ~/new ~/{path}", "busy" if path == ".zshrc" else "Read-only file system")
                 self.assertEqual(file.read_text(), "original\n")
 
     def test_a_secret_replaced_while_the_agent_runs_stays_closed(self):

@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'You run in a sandbox that hides keys, logins and the state of T3, and keeps the installed tools and settings read-only. Permission denied or Read-only file system there, or a refused sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
+            "command": "echo 'On Linux you run in a sandbox that hides keys, logins and the state of T3, and keeps the deployed settings and ~/.local/bin read-only. A refusal there, or of sudo or docker, is that limit: do not work around it, name the path in your report. Everything else is open, and mise install works. Use the fnox placeholders through the configured HTTPS proxy. Only approved routes receive credentials.'"
           }
         ]
       }

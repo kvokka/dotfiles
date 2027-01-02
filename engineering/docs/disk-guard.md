@@ -37,10 +37,7 @@ For a Codex subagent the hook also checks its own thread ID.
   other tools and running commands alone. It checks shell words and operators, so it can't tell what an option like
   `find -exec` runs.
 
-On Linux, `claude-coder` inherits both events from Claude Code. Keep the exact hook command in
-[`cg-cmd`](../../linux/dot-config/docker-compose/local-dev/cg-cmd) and the [Claude settings](../../linux/dot-claude/settings.json)
-in sync.
-Each Codex profile [trusts its own declarations](mcp-servers.md#changes-to-a-clients-configuration).
+On Linux, `claude-coder` inherits both events from the [Claude settings](../../linux/dot-claude/settings.json). Each Codex profile [trusts its own declarations](mcp-servers.md#changes-to-a-clients-configuration).
 
 ## What it keeps
 

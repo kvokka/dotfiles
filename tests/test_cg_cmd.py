@@ -109,8 +109,7 @@ class CgCmd(unittest.TestCase):
                 self.assertEqual(tmpdir(CODEX_THREAD_ID=SESSION), own)
                 made = self.run_in(script, "mktemp -d", CLAUDE_CODE_SESSION_ID=SESSION)
                 self.assertEqual(Path(made.stdout.strip()).parent, Path(own), made.stderr)
-                for env in ({}, {"CLAUDE_CODE_SESSION_ID": "../escape"},
-                            {"CLAUDE_CODE_SESSION_ID": SESSION, "CLAUDE_PLUGIN_ROOT": "/plugin"}):
+                for env in ({}, {"CLAUDE_CODE_SESSION_ID": "../escape"}):
                     self.assertNotIn(str(self.agents), tmpdir(**env))
         self.assertEqual([path.name for path in self.agents.iterdir()], [SESSION])
 

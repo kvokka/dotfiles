@@ -77,9 +77,7 @@ env = { MBX_CARGO_SHIM_MODE = "1" }
 "apt:libc6" = "latest"                 #jpackage
 "apt:imagemagick" = "latest"           #jpackage
 "apt:gcc" = "latest"                   #jpackage
-"apt:bubblewrap" = "latest"
 "apt:keychain" = "latest"
-"apt:socat" = "latest"                 # claude code
 
 "apt:openssh-server" = "latest"
 # The shared libraries T3's headless browser (`~/.t3/tools/chrome-headless-shell`)

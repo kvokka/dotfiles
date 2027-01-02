@@ -1,5 +1,6 @@
 """Run agent-denials on the lines of a bpftrace that is played here. The kernel's side needs a real one."""
 
+import json
 import os
 import re
 import subprocess
@@ -49,8 +50,8 @@ class AgentDenials(unittest.TestCase):
         self.assertEqual(log.stat().st_mode & 0o777, 0o600)
         return [re.split("  +", line)[1:] for line in log.read_text().splitlines()]
 
-    def process(self, **env):
-        process = subprocess.Popen(["sleep", "60"], env={"PATH": os.environ["PATH"]} | env, start_new_session=True,
+    def process(self, *args, **env):
+        process = subprocess.Popen(["sh", "-c", "sleep 60; :", *args], env={"PATH": os.environ["PATH"]} | env, start_new_session=True,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.addCleanup(kill, process)
         return process.pid
@@ -61,12 +62,17 @@ class AgentDenials(unittest.TestCase):
         command, main = f"5-6-{SESSION}", "main"
         client, orphan = self.process(T3CODE_THREAD_ID="thread"), self.process(CODEX_THREAD_ID=SESSION)
         terminal, other = self.process(T3CODE_THREAD_ID="thread"), self.process()
+        personal = self.process()
+        sessions = self.home / ".claude/sessions"
+        sessions.mkdir(parents=True)
+        (sessions / f"{personal}.json").write_text(json.dumps({"pid": personal, "sessionId": SESSION}))
         report = "".join((
             self.event(1, "open", hidden, command, (gone, "cat"), (gone, "bash"), (client, "claude"), (1, "tini")),
             self.event(2, "write", tools, command, (gone, "tool with spaces"), (client, "codex"), (1, "tini")),
             # A native tool of the client.
             self.event(3, "open", hidden, main, (client, "claude"), (1, "tini")),
             self.event(4, "open", hidden, main, (other, "codex"), (1, "tini")),
+            self.event(9, "open", hidden, main, (personal, "claude"), (1, "tini")),
             # Its client has ended.
             self.event(5, "open", hidden, main, (orphan, "sleep"), (1, "tini")),
             self.event(6, "open", hidden, command, (gone, "sleep"), (1, "tini")),
@@ -79,11 +85,18 @@ class AgentDenials(unittest.TestCase):
             ["codex", "tool with spaces", "write", "~/.local/bin", session],
             ["claude", "claude", "open", secrets, "(T3 thread thread)"],
             ["codex", "codex", "open", secrets, f"(client PID {other})"],
+            ["claude", "claude", "open", secrets, session],
             ["codex", "sleep", "open", secrets, session],
             ["unknown", "sleep", "open", secrets, session],
             ["terminal", "sleep", "open", secrets, "(T3 thread thread)"],
             ["unknown", "sleep", "open", secrets, f"(PID {gone + 1})"],
         ])
+
+    def test_the_shell_hook_of_mise_stays_out_and_a_restart_does_not(self):
+        hook, restart = self.process("pitchfork", "project", "enter", "."), self.process("pitchfork", "restart", "t3")
+        report = "".join(self.event(n, "open", self.mask.stat().st_ino, "main", (pid, "pitchfork"), (1, "tini"))
+                         for n, pid in enumerate((hook, restart)))
+        self.assertEqual([line[-1] for line in self.replay(report)], [f"(PID {restart})"])
 
     def test_repeats_other_files_and_lost_lines_stay_out(self):
         hidden = self.mask.stat().st_ino
