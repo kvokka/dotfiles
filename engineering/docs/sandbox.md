@@ -86,13 +86,18 @@ sandbox for `pitchfork list`, `pitchfork status` and daemon control. In a chat, 
 
 ## Claude state
 
-On Linux, `agent-claude` starts both Claude profiles with `CLAUDE_CONFIG_DIR=$HOME/.claude`. Claude can lock and
-replace `~/.claude/.claude.json` there. With only a grant for `~/.claude.json`, Claude Code 2.1.358 falls back to
-writing in place or fails on first use. The log shows `Bun Pool` refusals in `~`, including writes to `~/#<number>`.
+**Decision (owner, 2027-01-02):** On Linux, link `~/.claude.json` to `~/.claude/.config.json` at deployment.
+**Why:** The bare Claude binary, interactive chats and coders need one file and one lock.
+**Reopen when:** Claude stops choosing that file first.
 
-Close old Claude sessions before the first launch after deployment. The launcher copies a regular `~/.claude.json`
-once unless Claude already has `.claude.json` or `.config.json` in `~/.claude`. The original stays in place.
-A direct call to the vendor binary without the variable can still use the old file. Later edits do not sync.
+Close Claude before the first deployment. The [mise hook](../../home/dot-config/mise/claude-state) moves the
+contents of a regular `~/.claude.json` or `~/.claude/.claude.json` into the private file and replaces each source
+with a link. On a new machine it starts with an empty JSON object. If copies differ, the hook leaves them intact.
+Reconcile them privately, keep the result at `~/.claude/.config.json`, move the other copies aside and repeat the
+deployment.
+
+Claude Code 2.1.358 locks and replaces the file inside the writable `~/.claude` directory. With the file in the
+home directory, `Bun Pool` could neither create the lock nor write temporary files there.
 
 ## Claude core dumps
 

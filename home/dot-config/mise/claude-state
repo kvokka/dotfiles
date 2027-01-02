@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+"""Give Claude and both agent profiles one state file and lock on Linux."""
+
+import os
+import stat
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path.home()
+FOLDER = HOME / ".claude"
+STATE = FOLDER / ".config.json"  # Claude uses this file first when it exists.
+LINK = HOME / ".claude.json"
+PREVIOUS = FOLDER / ".claude.json"  # Earlier launches with CLAUDE_CONFIG_DIR.
+
+
+def read(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(info.st_mode):
+        sys.exit(f"claude-state: unexpected symlink at {path}. Check its target before deploying.")
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        sys.exit(f"claude-state: expected a private regular file at {path}")
+    return path.read_bytes()
+
+
+def main():
+    if FOLDER.is_symlink():
+        sys.exit(f"claude-state: {FOLDER} must not be a symlink")
+    FOLDER.mkdir(mode=0o700, exist_ok=True)
+    copies = {}
+    links = {}
+    for path in (STATE, LINK, PREVIOUS):
+        if path != STATE:
+            if path.is_symlink() and path.parent / path.readlink() == STATE:
+                continue
+            if path == LINK or path.exists() or path.is_symlink():
+                links[path] = STATE.relative_to(path.parent)
+        data = read(path)
+        if data is not None:
+            copies[path] = data
+
+    if len(set(copies.values())) > 1:
+        paths = ", ".join(map(str, copies))
+        sys.exit(f"claude-state: {paths} differ. Reconcile the files, keep one and deploy again.")
+
+    if STATE not in copies:
+        # Publish a complete private file without replacing one created during the import.
+        with tempfile.NamedTemporaryFile(dir=FOLDER) as new:
+            new.write(next(iter(copies.values()), b"{}\n"))
+            new.flush()
+            os.link(new.name, STATE)
+    else:
+        STATE.chmod(0o600)
+
+    for path, target in links.items():
+        if path not in copies:
+            path.symlink_to(target)
+            continue
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            replacement = Path(tmp) / path.name
+            replacement.symlink_to(target)
+            if read(path) != copies[path] or read(STATE) != copies[path]:
+                sys.exit(f"claude-state: {path} or {STATE} changed. Close Claude and deploy again.")
+            replacement.replace(path)
+
+
+if __name__ == "__main__":
+    main()
