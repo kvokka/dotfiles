@@ -113,6 +113,7 @@ on_exit = '"$HOME/.local/bin/dotfiles-pager" hook exit'
 [history.reload]
 "~/.local/bin/dotfiles-pager" = '"$HOME/.local/bin/dotfiles-pager" reload'
 "~/.config/pager/alertmanager.yml" = '"$HOME/.local/bin/dotfiles-pager" reload'
+"~/.config/pager/t3-task.mjs" = '"$HOME/.local/bin/dotfiles-pager" reload'
 "~/.config/docker-compose/local-dev/agent-denials" = '"$HOME/.config/docker-compose/local-dev/agent-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
 "~/.config/docker-compose/local-dev/disk_guard_use.py" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'

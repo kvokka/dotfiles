@@ -61,7 +61,8 @@ local suites = new Mapping {
   )
   // Who hears of a problem, how often and through which service (Linux).
   ["test_pager"] = List(
-    "linux/dot-local/bin/dotfiles-pager", "linux/dot-config/pager/**", "home/dot-config/mise/**", "tests/dotfiles.py"
+    "linux/dot-local/bin/dotfiles-pager", "linux/dot-config/pager/**", "home/dot-config/mise/**", "tests/dotfiles.py",
+    "tests/fake_t3.mjs"
   )
   // The log of what the agents tried to reach.
   ["test_agent_denials"] = List(

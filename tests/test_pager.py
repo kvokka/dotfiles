@@ -5,7 +5,7 @@ import json
 import os
 import re
 import secrets
-import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -18,6 +18,7 @@ from pathlib import Path
 from dotfiles import REPOSITORY
 
 SCRIPT = REPOSITORY / "linux/dot-local/bin/dotfiles-pager"
+T3_TASK = REPOSITORY / "linux/dot-config/pager/t3-task.mjs"
 RECEIVERS = REPOSITORY / "linux/dot-config/pager/alertmanager.yml"
 CONFIGS = [REPOSITORY / f"home/dot-config/mise/config.{part}.toml" for part in ("devcontainer", "linux")]
 DAEMONS = {name: daemon for file in CONFIGS for name, daemon in tomllib.loads(file.read_text())["daemons"].items()}
@@ -70,7 +71,7 @@ class Pager(unittest.TestCase):
         self.pager = self.home / ".local/bin/dotfiles-pager"
         self.pager.parent.mkdir(parents=True)
         self.pager.write_text(self.replace(SCRIPT.read_text(), {
-            '"127.0.0.1:9093"': f'"{self.address}"', '"http://127.0.0.1:3773"': f'"{origin}"', '"https://api.telegram.org"': f'"{origin}"',
+            '"127.0.0.1:9093"': f'"{self.address}"', '"https://api.telegram.org"': f'"{origin}"',
             "\nPATIENCE = 60 ": "\nPATIENCE = 1 ", "\nRESTARTED = 5 ": "\nRESTARTED = 0.06 "}))
         self.pager.chmod(0o755)
         self.receivers = self.home / ".config/pager/alertmanager.yml"
@@ -80,7 +81,7 @@ class Pager(unittest.TestCase):
             "- bot_token_file:": f"- api_url: {origin}\n        bot_token_file:"}))
         self.hook = self.home / ".local/state/pager/t3-hook"
         self.hook.parent.mkdir(parents=True)
-        self.hook.write_text(HOOK.replace("/api/hooks", "https://relay.example.invalid/v1/hooks/0a1b") + "\n")
+        self.hook.write_text(origin + HOOK)
         self.call("ssh-keygen", "-qt", "ed25519", "-N", "", "-f", str(self.home / "key"))
         self.keys = self.home / ".config/fnox/config.toml"
         self.keys.parent.mkdir(parents=True)
@@ -134,6 +135,36 @@ class Pager(unittest.TestCase):
         self.call(self.pager, "hook", event, *options,
                   env={"PITCHFORK_DAEMON_ID": f"sample/{name}"} | {f"PITCHFORK_{key}": value for key, value in details.items()})
 
+    def active(self):
+        """The problems that the daemon knows, whether or not somebody heard of them yet."""
+        told = json.loads(self.call("curl", "--noproxy", "*", "-sf", f"http://{self.address}/api/v2/alerts"))
+        return {(each["labels"]["alertname"], each["labels"]["where"], each["labels"]["level"]) for each in told}
+
+    def fake_t3(self, **state):
+        """A T3 with its command, and the pager on it. Returns what reads its state."""
+        file = self.home / "t3.json"
+        file.write_text(json.dumps({"token": "synthetic-bearer", "projects": [], "tasks": []} | state))
+        server = subprocess.Popen(["bun", REPOSITORY / "tests/fake_t3.mjs", file, self.home / ".dotfiles"], env=self.env,
+                                  stdout=subprocess.PIPE, text=True)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait)
+        self.addCleanup(server.terminate)
+        port = server.stdout.readline().strip()
+        command = self.home / ".local/bin/t3"
+        command.write_text(f"""#!/bin/sh
+case "$1 $2 $3" in
+  "auth session issue") jq -r .token {file} ;;
+  "project add $HOME/.dotfiles") jq '.projects = ["sample-project"]' {file} > {file}.new && mv {file}.new {file} ;;
+  *) echo "unknown: $*" >&2; exit 1 ;;
+esac
+""")
+        command.chmod(0o755)
+        self.env["PATH"] = f"{command.parent}:{self.env['PATH']}"
+        (self.receivers.parent / "t3-task.mjs").write_text(self.replace(T3_TASK.read_text(), {"127.0.0.1:3773": f"127.0.0.1:{port}"}))
+        self.pager.write_text(self.replace(self.pager.read_text(), {'("127.0.0.1", 3773)': f'("127.0.0.1", {port})'}))
+        self.hook.unlink()
+        return lambda: json.loads(file.read_text())
+
     def names(self):
         return [(body["groupLabels"]["alertname"], body["groupLabels"]["where"]) for body in self.service.threads]
 
@@ -163,7 +194,7 @@ class Pager(unittest.TestCase):
         self.call(self.pager, "resolve", "DiskFull", "disk", error="does not answer")
 
     def test_one_receiver_works_without_the_other(self):
-        for missing, working in ((self.hook, "messages"), (self.keys, "threads")):
+        for missing, working, said in ((self.hook, "messages", "webhook URL is empty"), (self.keys, "threads", "event=receiver-off")):
             with self.subTest(missing=missing.name):
                 kept = missing.read_text()
                 missing.write_text("" if missing == self.hook else self.keyless(kept))
@@ -171,7 +202,7 @@ class Pager(unittest.TestCase):
                 self.call(self.pager, "report", "DiskFull", working, "The disk is 90% full.")
                 self.wait(lambda: getattr(self.service, working))
                 self.output.seek(0)
-                self.assertIn("event=receiver-off", self.output.read())
+                self.assertIn(said, self.output.read())
                 daemon.terminate()
                 daemon.wait()
                 missing.write_text(kept)
@@ -186,6 +217,52 @@ class Pager(unittest.TestCase):
                 self.wait(lambda: self.service.messages and self.service.threads)
                 daemon.terminate()
                 daemon.wait()
+
+    def test_t3_gets_its_task_without_the_owner(self):
+        state = self.fake_t3()
+        self.serve()
+        self.hooked("pager", "ready")
+        self.assertRegex(self.hook.read_text(), r"^http://127\.0\.0\.1:\d+/api/hooks/scheduled-task%3Adotfiles-pager/synthetic$")
+        self.assertEqual(self.hook.stat().st_mode & 0o777, 0o600)
+        [task] = state()["tasks"]
+        self.assertEqual((task["projectId"], task["enabled"], task["threadMode"]), ("sample-project", True, "new_thread"))
+        # A new start keeps the task and what the owner changed in the settings of T3.
+        changed = {"enabled": False, "modelSelection": {"instanceId": "codex", "model": "sample"}}
+        (self.home / "t3.json").write_text(json.dumps(state() | {"tasks": [task | changed | {"prompt": "old"}]}))
+        self.hooked("t3", "ready")
+        self.assertEqual(state()["tasks"], [task | changed])
+        self.assertEqual(self.active(), set())
+
+    def test_telegram_hears_that_t3_gives_no_task(self):
+        self.fake_t3(token="")
+        self.serve()
+        self.hooked("t3", "ready")
+        self.wait(lambda: self.service.messages)
+        self.assertRegex(self.service.messages[0], r"^🔥 AgentsOff, pager .*\nT3 gave no webhook task, so alerts start no agent\. t3-task: T3 answered 401")
+        (self.home / "t3.json").write_text(json.dumps({"token": "synthetic-bearer", "projects": [], "tasks": []}))
+        self.hooked("t3", "ready")
+        self.assertEqual(self.active(), set())
+
+    def test_a_new_container_reports_no_daemon_that_came_up(self):
+        self.pager.write_text(self.replace(self.pager.read_text(), {"\nPATIENCE = 1 ": "\nPATIENCE = 15 "}))
+        # Both wait for the pager, as in a container that starts, and the older event gets its turn last.
+        hooks = []
+        for event in ("retry", "ready"):
+            hooks.append(subprocess.Popen([self.pager, "hook", event], env=self.env | {
+                "PITCHFORK_DAEMON_ID": "sample/sample-0", "PITCHFORK_RETRY_COUNT": "6"}))
+            time.sleep(0.3)
+        retry, ready = hooks
+        retry.send_signal(signal.SIGSTOP)
+        self.serve()
+        self.assertEqual(ready.wait(), 0)
+        retry.send_signal(signal.SIGCONT)
+        self.assertEqual(retry.wait(), 0)
+        self.assertEqual(self.active(), set())
+        self.hooked("sample-0", "retry", RETRY_COUNT="1")
+        self.hooked("sample-1", "exit", EXIT_CODE="127", EXIT_REASON="fail")
+        self.hooked("sample-2", "exit", EXIT_CODE="0", EXIT_REASON="exit")
+        self.assertEqual({each for each in self.active() if each[0] == "DaemonDown"}, {
+            ("DaemonDown", "sample-0", "warning"), ("DaemonDown", "sample-1", "warning"), ("DaemonDown", "sample-2", "critical")})
 
     def test_a_task_may_fail_four_times_in_a_row(self):
         self.serve()
