@@ -44,8 +44,12 @@ The [launcher](../../linux/dot-config/docker-compose/local-dev/agent-env.tera) p
 [wrapper](../../linux/dot-config/docker-compose/local-dev/agent-bin/t3) first on the session's `PATH`.
 The [helper](../../linux/dot-local/bin/agent-request) checks the command again and runs the installed binary with
 [its own profile](../../linux/dot-config/nono/profiles/agent-t3.json) and a clean environment. It keeps the
-launcher's thread ID. No project chooses the binary, the profile or the address of the server. The profile turns off
-Node's compile cache in `~/.cache`, where agents can write.
+launcher's thread ID. No project chooses the binary, the profile or the address of the server.
+
+**Decision (owner, 2027-01-02):** The CLI reads and writes Node's compile cache in `~/.cache/t3code`, although agents can
+change it. **Why:** The container is a place to work, not a defence against hostile agents, so speed comes first. On
+2027-01-02 `t3 workflow questions` of T3 0.1.18 took a median of 351 ms with the cache and 417 ms without it, in 12 runs
+each in the container. **Reopen when:** untrusted code enters the container.
 
 - The helper handles `workflow` commands except `hooks`, plus `usage`, `environment list`, `theme show`,
   `thread show` and `mcp url`. It forwards both output streams and the exit status.
