@@ -23,6 +23,8 @@
       // Claude puts its own `rm` from here first on PATH; a bash script fails on it when it is closed.
       "$HOME/.claude/rm-guard",
       "$HOME/.codex/plugins", "$HOME/.codex/skills",
+      // mise reads the mise.toml of every checkout it has seen, and Codex clones its marketplaces here.
+      "$HOME/.codex/.tmp/marketplaces", "$HOME/.t3/codex-coder/.tmp/marketplaces",
       "$HOME/.config/docker-compose", "$HOME/.config/engineering-principles", "$HOME/.config/gh", "$HOME/.config/git", "$HOME/.config/hk", "$HOME/.config/mbx", "$HOME/.config/mise", "$HOME/.config/pnpm", "$HOME/.config/uv", "$HOME/.config/zshrc.d",
       // For a cg-cmd inside a sandboxed command.
       "$HOME/.config/nono",
@@ -56,6 +58,8 @@
       // Only the agent home, sources and cache locks are writable. Registry credentials stay in ~/.cargo.
       "$HOME/.cargo/agent", "$HOME/.cargo/git", "$HOME/.cargo/registry",
       "$HOME/.claude/plugins/data",
+      // HyperFrames keeps its settings and the list of its running previews there.
+      "$HOME/.hyperframes",
       // buildx locks and writes its state for every build. The logins of docker (~/.docker/config.json) stay closed.
       "$HOME/.docker/buildx",
       "$HOME/.local/state/engineering-principles", "$HOME/.local/state/gh", "$HOME/.local/state/kvokka-harness-plugins", "$HOME/.local/state/mise", "$HOME/.local/state/pnpm"
