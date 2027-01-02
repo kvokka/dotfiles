@@ -30,6 +30,10 @@ local suites = new Mapping {
     "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
     "linux/dot-config/mbx/config.toml", "home/dot-config/mise/**", "tests/dotfiles.py"
   )
+  ["test_claude_state"] = List(
+    "home/dot-config/mise/**",
+    "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**", "tests/dotfiles.py"
+  )
   ["test_pitchfork_logs"] = List(
     "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**", "tests/dotfiles.py"
   )

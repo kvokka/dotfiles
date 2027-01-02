@@ -95,6 +95,21 @@ private data before sharing it. Coders have neither grant.
 Pitchfork looks for its supervisor in a separate state directory in these sessions. Use a personal shell outside the
 sandbox for `pitchfork list`, `pitchfork status` and daemon control. In a chat, `available` can mean the daemon is running.
 
+## Claude state
+
+**Decision (owner, 2027-01-02):** On Linux, link `~/.claude.json` to `~/.claude/.config.json` at deployment.
+**Why:** The bare Claude binary, interactive chats and coders need one file and one lock.
+**Reopen when:** Claude stops choosing that file first.
+
+Close Claude before the first deployment. The [mise hook](../../home/dot-config/mise/claude-state) moves the
+contents of a regular `~/.claude.json` or `~/.claude/.claude.json` into the private file and replaces each source
+with a link. On a new machine it starts with an empty JSON object. If copies differ, the hook leaves them intact.
+Reconcile them privately, keep the result at `~/.claude/.config.json`, move the other copies aside and repeat the
+deployment.
+
+Claude Code 2.1.358 locks and replaces the file inside the writable `~/.claude` directory. With the file in the
+home directory, `Bun Pool` could neither create the lock nor write temporary files there.
+
 ## Claude core dumps
 
 **Decision (owner, 2027-01-02):** Set `/proc/self/coredump_filter` to zero before Claude enters Landlock.

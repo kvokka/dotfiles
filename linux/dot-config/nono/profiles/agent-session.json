@@ -8,7 +8,6 @@
       "$HOME/.local/state/disk-guard/sessions", "$HOME/.local/state/disk-guard/killed", "/sys/fs/cgroup/cmd",
       // cg-cmd appends across rotations. The denial log itself stays outside this folder.
       "$HOME/.local/state/nono-denials/sessions"
-    ],
-    "allow_file": ["$HOME/.claude.json"]
+    ]
   }
 }
