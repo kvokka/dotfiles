@@ -23,9 +23,8 @@ class PitchforkLogs(unittest.TestCase):
         self.addCleanup(short.cleanup)
         alias = Path(short.name) / "state"
         alias.symlink_to(self.state)
-        self.env = {"HOME": folder.name, "PATH": os.environ["PATH"], "SHELL": "/bin/bash",
-                    "MISE_CEILING_PATHS": folder.name, "XDG_RUNTIME_DIR": short.name}
-        self.owner = self.env | {"PITCHFORK_STATE_DIR": str(alias)}
+        self.env = {"HOME": folder.name, "PATH": os.environ["PATH"], "SHELL": "/bin/bash", "MISE_CEILING_PATHS": folder.name,
+                    "XDG_RUNTIME_DIR": short.name, "PITCHFORK_STATE_DIR": str(alias)}
         sandbox.install(self.home)
 
     def start_pitchfork(self):
@@ -39,12 +38,10 @@ class PitchforkLogs(unittest.TestCase):
         self.control("pitchfork", "start", "sample")
 
     def control(self, *args):
-        return run_isolated(args, cwd=self.home, env=self.owner, timeout=6, check=True).stdout
+        return run_isolated(args, cwd=self.home, env=self.env, timeout=6, check=True).stdout
 
     def session(self, *args, coder=False):
-        # As agent-env sets them.
-        state = {"PITCHFORK_STATE_DIR": str(self.state / "diagnostics"), "PITCHFORK_LOGS_DIR": str(self.state / "logs")}
-        return sandbox.run(self.home, *args, coder=coder, cwd=self.project, env=self.env | state)
+        return sandbox.run(self.home, *args, coder=coder, cwd=self.project, env=self.env)
 
     def test_logs_are_read_only_and_the_owner_keeps_control(self):
         self.start_pitchfork()
@@ -57,7 +54,7 @@ class PitchforkLogs(unittest.TestCase):
         self.assertIn("readonly", clear.stderr)
         self.assertEqual(self.control(*logs), "sample-ready\n")
         stop = self.session("pitchfork", "stop", "sample")
-        self.assertIn("Supervisor is not running", stop.stderr)
+        self.assertIn("Permission denied", stop.stderr)
         self.assertIn("Status: running", self.control("pitchfork", "status", "sample"))
         registry = self.home / ".config/pitchfork/registry.toml"
         for path in (registry, self.state / "logs/logs.db"):

@@ -97,8 +97,11 @@ In an interactive Claude or Codex chat or a T3 terminal, run `pitchfork logs age
 
 A chat can read the logs of **all daemons**. Check the output for private data before sharing it. Coders can't read them.
 
-Pitchfork looks for its supervisor in a separate state directory in these sessions. Use a personal shell outside the
-sandbox for `pitchfork list`, `pitchfork status` and daemon control. In a chat, `available` can mean the daemon is running.
+**Decision (owner, 2027-01-02):** hide the socket of Pitchfork from every agent. **Why:** a restart of T3 by mistake ends
+the running turns.
+
+Use a personal shell for `pitchfork list` and daemon control. In a T3 terminal, mise tries to reach the socket after each
+change of the directory. It then prints `daemon session enter failed`, which you can ignore.
 
 ## Claude state
 

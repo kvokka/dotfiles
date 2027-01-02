@@ -18,11 +18,6 @@ HOST_PORT_PREFIX HYPERFRAMES_BROWSER_PATH CODEX_HOME AGENT_SANDBOX
 T3CODE_THREAD_ID T3CODE_PROJECT_ID T3CODE_SERVER_BROWSER_SANDBOX
 MY_CLI_LLM_PROXY_HOST MY_CLI_LLM_PROXY_URL AICOMMIT_CONFIG_PATH
 """.split()
-# The sandbox keeps the state of pitchfork read-only. The CLI reads the logs of the daemons and finds no supervisor to control.
-SESSION = {
-    "PITCHFORK_STATE_DIR": f"{HOME}/.local/state/pitchfork/diagnostics",
-    "PITCHFORK_LOGS_DIR": f"{HOME}/.local/state/pitchfork/logs",
-}
 
 
 def launch(mode, *args):
@@ -55,7 +50,6 @@ def launch(mode, *args):
                DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
-        env.update(SESSION)
         args = (str(LOCAL / "agent-sandbox"), *args)
         if not env.get("AGENT_SANDBOX"):
             if os.environ.get("AGENT_CONTEXT") == "session":

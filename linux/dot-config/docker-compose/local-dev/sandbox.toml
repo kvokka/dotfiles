@@ -11,6 +11,8 @@ hidden = [
   ".cargo/credentials.toml", ".git-credentials", ".netrc",
   # A container started through it could reach everything.
   "/var/run/docker.sock",
+  # Through it an agent could restart T3 and the other daemons. Their logs stay readable.
+  ".local/state/pitchfork/sock",
   # Shared with the host.
   "proj/share",
   # The keys of T3's providers and the credential of T3 Connect.
