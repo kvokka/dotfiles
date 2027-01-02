@@ -5,8 +5,14 @@
   "extends": "agent-session",
   "filesystem": {
     // T3 delivers request_secret files for all threads here, even after the session starts.
-    "read": ["$HOME/.t3/userdata/secrets/files"],
+    "read": [
+      "$HOME/.t3/userdata/secrets/files",
+      // The SQLite log, its WAL and shared memory can be replaced while a chat runs.
+      "$HOME/.local/state/pitchfork/logs"
+    ],
     "read_file": [
+      // Resolve short daemon names through mise's registered configuration.
+      "$HOME/.config/pitchfork/registry.toml",
       // Only the active log. The collector retains its inode across rotation.
       "$HOME/.local/state/nono-denials/denials.log",
       // A T3 terminal can launch another client with the same proxy.
@@ -20,5 +26,12 @@
       "$HOME/.t3/userdata/statev2.sqlite", "$HOME/.t3/userdata/statev2.sqlite-shm",
       "$HOME/.t3/userdata/statev2.sqlite-wal"
     ]
+  },
+  "environment": {
+    "set_vars": {
+      // Keep the CLI away from the running supervisor's socket and private state.
+      "PITCHFORK_STATE_DIR": "$HOME/.local/state/pitchfork/diagnostics",
+      "PITCHFORK_LOGS_DIR": "$HOME/.local/state/pitchfork/logs"
+    }
   }
 }
