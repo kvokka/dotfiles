@@ -84,6 +84,8 @@ else:
     sys.exit("native write permitted")
 assert os.environ["OTHER"].startswith("fnox_proxy_")
 assert os.environ["AGENT_CONTEXT"] == "session"
+# Without it terraform complains about the hidden ~/.terraform.d.
+assert os.environ["TF_CLI_CONFIG_FILE"] == str(home / ".terraformrc")
 (home / ".local/state/disk-guard/killed/probe").unlink()
 if "--settings" in sys.argv:
     os.environ.update(json.loads(Path(sys.argv[-1]).read_text())["env"])

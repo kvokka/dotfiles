@@ -68,7 +68,8 @@ def claude_session(pid):
 
 
 def shell_hook(pid, comm):
-    """mise tries to reach the daemons after each change of the directory in a terminal. Nobody asked for that."""
+    """mise tries to reach the daemons after each change of the directory in a terminal. Nobody asked for that,
+    nor for the supervisor it then tries to start."""
     try:
         return comm == "pitchfork" and b"\0project\0enter\0" in Path(f"/proc/{pid}/cmdline").read_bytes()
     except OSError:
@@ -130,7 +131,7 @@ def main():
             # One call can fail several checks, and a program repeats it.
             attempt, now = (action, path, *chain[:2]), time.monotonic()
             recent = {key: then for key, then in recent.items() if now - then < 60}
-            if path and attempt not in recent and not shell_hook(*chain[0]):
+            if path and attempt not in recent and not any(shell_hook(*process) for process in chain):
                 recent[attempt] = now
                 record(action, path, group, chain)
     raise SystemExit(observer.wait() or 1)

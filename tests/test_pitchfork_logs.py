@@ -1,6 +1,7 @@
 """Read a real mise daemon's logs in the sandbox of a session."""
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,8 +54,11 @@ class PitchforkLogs(unittest.TestCase):
         self.assertNotEqual(clear.returncode, 0)
         self.assertIn("readonly", clear.stderr)
         self.assertEqual(self.control(*logs), "sample-ready\n")
-        stop = self.session("pitchfork", "stop", "sample")
-        self.assertIn("Permission denied", stop.stderr)
+        # The CLI would retry for seconds.
+        connect = "import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])"
+        socket = Path(self.env["PITCHFORK_STATE_DIR"]) / "sock/main.sock"
+        self.assertTrue(socket.exists())
+        self.assertIn("PermissionError", self.session(sys.executable, "-c", connect, socket).stderr)
         self.assertIn("Status: running", self.control("pitchfork", "status", "sample"))
         registry = self.home / ".config/pitchfork/registry.toml"
         for path in (registry, self.state / "logs/logs.db"):

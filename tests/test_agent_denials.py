@@ -94,8 +94,10 @@ class AgentDenials(unittest.TestCase):
 
     def test_the_shell_hook_of_mise_stays_out_and_a_restart_does_not(self):
         hook, restart = self.process("pitchfork", "project", "enter", "."), self.process("pitchfork", "restart", "t3")
-        report = "".join(self.event(n, "open", self.mask.stat().st_ino, "main", (pid, "pitchfork"), (1, "tini"))
-                         for n, pid in enumerate((hook, restart)))
+        supervisor = self.process("pitchfork", "supervisor", "run")
+        chains = ([(hook, "pitchfork")], [(supervisor, "pitchfork"), (hook, "pitchfork")], [(restart, "pitchfork")])
+        report = "".join(self.event(n, "open", self.mask.stat().st_ino, "main", *chain, (1, "tini"))
+                         for n, chain in enumerate(chains))
         self.assertEqual([line[-1] for line in self.replay(report)], [f"(PID {restart})"])
 
     def test_repeats_other_files_and_lost_lines_stay_out(self):

@@ -16,7 +16,7 @@ paths. The list covers native tools, hooks, and subagents too, and a session can
 | --- | --- | --- |
 | `hidden` | Nobody in the session can read or write them | `Permission denied` |
 | `open` | Exceptions directly in a hidden folder | |
-| `read_only` | Code and settings that later run outside the sandbox | `Read-only file system`, or `Device or resource busy` for a single file |
+| `read_only` | Code and settings that later run outside the sandbox | `Read-only file system` |
 
 The part `[session]` covers all of them. The part `[coder]` closes the state of T3, the daemons and the proxy as well. A
 coder instance sets `AGENT_SANDBOX=coder` for it.
@@ -41,7 +41,8 @@ A path that doesn't exist yet stays open until the next session starts.
 
 ## Log of attempts
 
-Each refusal goes to `~/.local/state/agent-sandbox/denials.log`, except an attempt to replace, move or delete a listed file:
+Each refusal goes to `~/.local/state/agent-sandbox/denials.log`, except an attempt to replace,
+move or delete a listed path itself. That fails with `Device or resource busy` and leaves no line.
 
 ```text
 2026-01-02 10:20:30  codex     cat              open   ~/.config/gcloud  (session <id>)
