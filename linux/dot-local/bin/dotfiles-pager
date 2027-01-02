@@ -170,8 +170,9 @@ def serve():
             log("error", "receiver-off", missing=name, remedy=remedy)
         file = os.memfd_create(name, 0)
         os.write(file, value.encode())
-        os.dup2(file, number)
-        os.close(file)
+        if file != number:  # the system may have given this very number
+            os.dup2(file, number)  # replaces whatever this process inherited there
+            os.close(file)
 
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     guide = "engineering/docs/pager.md"

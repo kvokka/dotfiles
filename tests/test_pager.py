@@ -112,12 +112,13 @@ class Pager(unittest.TestCase):
         """What fnox makes of secrets it can't decrypt: nothing, and the command runs."""
         return re.sub(r"(?m)^(TELEGRAM_\w+) ?= .*", r'\1 = { default = "", env = "exec" }', config)
 
-    def serve(self):
-        """Start the daemon as mise/config.devcontainer.toml does."""
+    def serve(self, taken=()):
+        """Start the daemon as mise/config.devcontainer.toml does. `taken` are file numbers that its parent left open."""
         command = DAEMONS["pager"]["run"].replace("{{ env.HOME }}", str(self.home))
+        command = "".join(f"exec {number}</dev/null\n" for number in taken) + command
         self.output = open(self.home / "output", "w+")
         self.addCleanup(self.output.close)
-        daemon = self.daemon = subprocess.Popen(["sh", "-c", command], env=self.env, cwd=self.home, stdout=self.output, stderr=self.output)
+        daemon = self.daemon = subprocess.Popen(["bash" if taken else "sh", "-c", command], env=self.env, cwd=self.home, stdout=self.output, stderr=self.output)
         self.addCleanup(daemon.wait)
         self.addCleanup(daemon.terminate)
         self.wait(lambda: subprocess.run(["curl", "--noproxy", "*", "-sf", f"http://{self.address}/-/ready"], capture_output=True).returncode == 0)
@@ -174,6 +175,17 @@ class Pager(unittest.TestCase):
                 daemon.terminate()
                 daemon.wait()
                 missing.write_text(kept)
+
+    def test_the_keys_arrive_even_if_their_file_numbers_are_taken(self):
+        for last in (9, 12):  # the next free number is the first of the keys, or all of theirs are taken
+            with self.subTest(last=last):
+                self.service.messages.clear()
+                self.service.threads.clear()
+                daemon = self.serve(taken=range(3, last + 1))
+                self.call(self.pager, "report", "DiskFull", f"disk-{last}", "The disk is 90% full.")
+                self.wait(lambda: self.service.messages and self.service.threads)
+                daemon.terminate()
+                daemon.wait()
 
     def test_a_task_may_fail_four_times_in_a_row(self):
         self.serve()
