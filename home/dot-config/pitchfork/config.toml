@@ -1,0 +1,4 @@
+[daemons]
+
+[settings.logs]
+line_retention = 100000

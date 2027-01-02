@@ -95,6 +95,8 @@ auto = ["start"]
 [history.reload]
 "~/.config/docker-compose/local-dev/nono-denials" = '"$HOME/.config/docker-compose/local-dev/nono-denials" --reload'
 "~/.config/docker-compose/local-dev/disk-guard" = '"$HOME/.config/docker-compose/local-dev/disk-guard" --reload'
+# Only `settings set` tells a running supervisor to read its settings again. It rewrites the file without comments.
+"~/.config/pitchfork/config.toml" = 'pitchfork settings set --global logs.line_retention "$(pitchfork settings get logs.line_retention)"'
 
 [daemons.disk-guard]
 run = "exec {{ env.HOME }}/.config/docker-compose/local-dev/disk-guard"

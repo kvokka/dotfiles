@@ -83,6 +83,25 @@ pitchfork logs disk-guard                                   # what it removed, a
 - It never kills a terminal, and it doesn't tell or hold an agent started in one.
 - Without the [cgroups](command-limits.md) it neither kills commands nor prunes caches.
 
+## Daemon logs
+
+Pitchfork keeps the output of all daemons in `~/.local/state/pitchfork/logs/logs.db`. Two limits cover every daemon,
+including those you add later:
+
+- Once an hour Pitchfork drops all but the newest lines of each daemon and returns the space to the disk. Set
+  `line_retention` in its [settings](../../home/dot-config/pitchfork/config.toml). `dotfiles-apply` passes a new value to
+  the running supervisor.
+- Every few seconds the guard checks the size of all logs together. Above `LOGS_FULL` **it deletes the whole log of the
+  daemon that wrote most of the last lines**. You can't restore it. The daemon keeps running, and
+  `pitchfork logs disk-guard` shows `event=logs-cleared` with its name. If that repeats, fix or stop the daemon.
+
+`event=logs-not-cleared` means that the disk has too little room. SQLite can write more than twice the size of the
+logs before it frees anything. Free some space, or delete the rows in small batches. **Never start Pitchfork's hourly
+cleanup on logs larger than a third of the free space**, because it deletes everything in one step too.
+
+**Decision (owner, 2027-01-02):** no daemon may fill the disk with its output, even if it breaks and never stops writing.
+**Why:** warnings of one daemon took 80 GB in a morning. **Reopen when:** Pitchfork limits logs by size itself.
+
 ## Package caches
 
 Once a week, after a pause in which no agent worked and no installation ran, the guard prunes the caches of uv, Bun, npm,
