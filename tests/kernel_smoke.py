@@ -91,5 +91,8 @@ time.sleep(0.5)
 stopped.send_signal(signal.SIGTERM)
 check("SIGTERM reaches the client", stopped.wait(timeout=5) == -signal.SIGTERM)
 subprocess.run(["pkill", "-x", "bpftrace"])
+# Pitchfork keeps what the collector prints, without a limit.
+said = collector.communicate(timeout=10)[0]
+check("the collector itself stays silent", "WARNING" not in said and len(said.splitlines()) < 5, said)
 print(f"\n{failures} failed")
 sys.exit(bool(failures))

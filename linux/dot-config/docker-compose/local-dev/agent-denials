@@ -24,17 +24,19 @@ SESSION = re.compile(r"-([0-9a-f-]{36})$")  # the end of the name that cg-cmd gi
 # Clang builds inode_permission into its callers, so this asks generic_permission, which btrfs calls from outside.
 # An open of an existing file for writing fails in vfs_open alone. The check below it, mnt_get_write_access, also fails
 # for each read that would update the access time. -13 is EACCES and -30 EROFS.
+# `tid` would ask for the pid namespace, which fails for a process outside the container. bpftrace prints each failure of
+# a helper in several lines, and with a busy probe they fill the disk. --no-warnings keeps them out of the daemon's log.
 PROGRAM = r"""
 macro report(action, ino) {
-  printf("D %d %s %llu %s\n", tid, action, (uint64)ino, str(curtask->cgroups->dfl_cgrp->kn->name));
+  printf("D %d %s %llu %s\n", curtask->pid, action, (uint64)ino, str(curtask->cgroups->dfl_cgrp->kn->name));
   $task = (struct task_struct *)curtask;
   for ($i : 0..16) {
     $task = $task->group_leader;
     $pid = $task->thread_pid;
-    printf("A %d %d %s\n", tid, $pid->numbers[$pid->level].nr, str($task->comm));
+    printf("A %d %d %s\n", curtask->pid, $pid->numbers[$pid->level].nr, str($task->comm));
     $task = $task->real_parent;
   }
-  printf("E %d\n", tid);
+  printf("E %d\n", curtask->pid);
 }
 fexit:vmlinux:generic_permission
   /retval == -13 && (args.inode->i_mode & 0666) == 0 && args.inode->i_uid.val == OWNER/ { report("open", args.inode->i_ino); }
@@ -112,7 +114,7 @@ def record(action, path, group, chain):
 def main():
     MASKS.mkdir(mode=0o700, parents=True, exist_ok=True)
     LOG.touch(mode=0o600)
-    observer = subprocess.Popen(["sudo", "bpftrace", "-B", "line", "-e", PROGRAM], stdout=subprocess.PIPE, text=True,
+    observer = subprocess.Popen(["sudo", "bpftrace", "--no-warnings", "-B", "line", "-e", PROGRAM], stdout=subprocess.PIPE, text=True,
                                 errors="replace")
     pending, recent, known = {}, {}, protected()
     for line in observer.stdout:
