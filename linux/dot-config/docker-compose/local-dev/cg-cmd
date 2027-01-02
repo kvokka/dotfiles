@@ -15,7 +15,7 @@ prepare() {
     exit 1
   fi
   for dir in ~/.cache ~/.npm ~/.bun/install/cache ~/go/pkg ~/.local/share/pnpm/{store,package-manager-store} \
-    ~/.local/state/pnpm ~/.cargo/{agent,git,registry}; do
+    ~/.local/state/pnpm ~/.cargo/{agent,git,registry} ~/.hyperframes; do
     [[ -d $dir ]] || mkdir -p "$dir" || exit 1
   done
   # The checkout may be missing on a machine that mounts none.

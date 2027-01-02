@@ -176,6 +176,10 @@ they take too much disk ([settings](../../linux/dot-config/mbx/config.toml)).
 
 ## Decisions
 
+- **Decision (owner, 2027-01-02):** commands can write to `~/.hyperframes` and read the marketplaces that Codex clones
+  into `.tmp/marketplaces`. **Why:** HyperFrames keeps its settings and running previews in its folder, and mise reads the
+  `mise.toml` of every checkout it has seen. **Reopen when:** either folder holds credentials or code that runs outside
+  the sandbox.
 - **Decision (owner, 2026-12-30):** the sandbox covers the whole session. **Why:** an accidental read of the age key or
   a local edit of the installed configuration must fail, also through native tools. Change the dotfiles instead. Shared
   caches and processes of the same user stay outside this guarantee. **Reopen when:** untrusted code needs isolation.

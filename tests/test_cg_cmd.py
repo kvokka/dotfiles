@@ -242,7 +242,7 @@ else:
         credentials.write_text("synthetic credentials\n")
         result = self.run_in(script, """
             set -eu
-            for dir in "$CARGO_HOME"/{registry,git} "$PNPM_CONFIG_STORE_DIR" ~/go/pkg ~/.bun/install/cache ~/.npm; do
+            for dir in "$CARGO_HOME"/{registry,git} "$PNPM_CONFIG_STORE_DIR" ~/go/pkg ~/.bun/install/cache ~/.npm ~/.hyperframes; do
                 touch "$dir/package"
             done
             for dir in "$CARGO_HOME/bin" "$RUSTUP_HOME" "$UV_PYTHON_INSTALL_DIR"; do
@@ -321,13 +321,13 @@ else:
         for blocked in (f'cat "{config}"', f'echo edit >> "{skill}"', f'echo edit >> "{claude}"', f'echo edit >> "{chrome}"'):
             self.refused(script, blocked, [config, skill, claude, chrome])
 
-    def test_workflows_of_t3_are_open_to_run_and_cannot_be_changed(self):
-        program = self.home / ".t3/workflows/bin/sample.sh"
-        program.parent.mkdir(parents=True)
-        program.write_text("echo ran\n")
-        script = self.scripts["no tree"]
-        self.assertEqual(self.run_in(script, "sh ~/.t3/workflows/bin/sample.sh").stdout, "ran\n")
-        self.refused(script, "echo >> ~/.t3/workflows/bin/sample.sh", [program])
+    def test_workflows_and_marketplaces_are_open_to_read_and_cannot_be_changed(self):
+        for path in (".t3/workflows/a.sh", ".codex/.tmp/marketplaces/a.sh", ".t3/codex-coder/.tmp/marketplaces/a.sh"):
+            program = self.home / path
+            program.parent.mkdir(parents=True)
+            program.write_text("echo ran\n")
+            self.assertEqual(self.run_in(self.scripts["no tree"], f"sh ~/{path}").stdout, "ran\n")
+            self.refused(self.scripts["no tree"], f"echo >> ~/{path}", [program])
 
     def test_session_is_left_for_the_log_of_refusals(self):
         commands = self.home / ".local/state/nono-denials/sessions/commands"
