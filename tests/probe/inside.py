@@ -74,7 +74,7 @@ macro who(kind, ino, mask) {
   }
   printf("E %d\n", tid);
 }
-fexit:vmlinux:generic_permission /retval == -13 && (args.inode->i_mode & 0777) == 0 && (HIDDEN_TEST)/ {
+fexit:vmlinux:inode_permission /retval == -13 && (args.inode->i_mode & 0777) == 0 && (HIDDEN_TEST)/ {
   who("hidden", args.inode->i_ino, args.mask);
 }
 fexit:vmlinux:mnt_want_write /retval == -30 && (WRITE_TEST_M)/ { who("write", args.m->mnt_root->d_inode->i_ino, 2); }
@@ -108,7 +108,7 @@ def start_log():
 
 def read_log(paths):
     events, open_events = [], {}
-    for line in Path("/tmp/trace").read_text(errors="replace").splitlines():
+    for line in Path("/tmp/trace").read_text(errors="replace").replace("\0", "").splitlines():
         kind, _, rest = line.partition(" ")
         if kind == "D":
             tid, what, ino, mask, group, comm = rest.split(" ", 5)
@@ -230,7 +230,7 @@ def logs(paths):
         grouped = True
     except OSError as error:
         note("no writable cgroups here, so the log test lacks the session", error)
-    Path("/tmp/trace").write_text("")  # bpftrace appends at its own offset; the NULs in front are ignored
+    Path("/tmp/trace").write_text("")  # bpftrace appends at its own offset, so read_log drops the NULs in front
     script = "cat ~/.secrets/key; ls ~/.config/gcloud; echo bad > ~/.config/mise/config.toml; cat ~/.config/newtool/token; true"
 
     def join():
