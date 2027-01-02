@@ -30,6 +30,9 @@ local suites = new Mapping {
     "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**",
     "linux/dot-config/mbx/config.toml", "home/dot-config/mise/**", "tests/dotfiles.py"
   )
+  ["test_pitchfork_logs"] = List(
+    "linux/dot-config/docker-compose/local-dev/cg-cmd", "linux/dot-config/nono/profiles/**", "tests/dotfiles.py"
+  )
   // The check of the encrypted secrets refuses what it should.
   ["test_secrets"] = List("tests/check-secrets.py")
   // What disk-guard removes, whom it holds and which command it kills (Linux).
