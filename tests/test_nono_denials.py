@@ -61,7 +61,7 @@ class NonoDenials(unittest.TestCase):
                 report += f"D {i} 99 {access:x} 999:1 {program}\n"
                 report += "".join(f"N {i} {name}\n" for name in reversed(Path(path).parts[1:]))
                 report += f"E {i} -13 {len(Path(path).parts) - 1}\n"
-            paths = [line.partition("  (in ")[0].split()[-1] for line in self.replay(home, report)]
+            paths = [line.partition("  (")[0].split()[-1] for line in self.replay(home, report)]
             self.assertEqual(paths, ["~/.ssh", "~", "~/.t3", "~/.t3/userdata", "~/.t3", "~/.t3",
                                      "/proc/123/other", "/proc/123/comm",
                                      "/sys/fs/cgroup/container/sample/memory.max"])
@@ -123,7 +123,7 @@ N 11 unconfirmed
 E 11
 """
             lines = self.replay(Path(tmp), report)
-            self.assertEqual([line.split("  (in ")[0].split()[-1] for line in lines],
+            self.assertEqual([line.split("  (")[0].split()[-1] for line in lines],
                              ["/private", "/protected", "/destination"])
 
     def test_log(self):
@@ -140,7 +140,57 @@ E 11
             self.assertEqual([[part.strip() for part in line if part.strip()] for line in lines], [
                 ["codex", "zsh", "create in", "/folder", "(in /work, session two)"],
                 ["claude", "python3", "read", "/.secret/key", "(in ~/proj, session one)"],
-                ["-", "tool with spaces", "read", "/name with spaces", "(in -, session -)"],
+                ["unknown", "tool with spaces", "read", "/name with spaces", "(unregistered sandbox PID 77)"],
+            ])
+
+    def test_nested_domains_find_the_nearest_session_across_rotation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            sessions = home / ".local/state/nono-denials/sessions"
+            sessions.mkdir(parents=True)
+            (sessions / "commands.1").write_text(
+                "40\tcodex\tpid-40\t/\n41\tcodex\tfirst\t/work\n42\tclaude\tstale\t/old\n"
+            )
+            (sessions / "commands").write_text(
+                "42\tclaude\tsecond\t/review\tcore=0\n43\tcodex\tchild\t/child\n44\tcodex\tpid-44\t/\n"
+            )
+            # Interleaved denials. The inner sandbox runs with a private HOME and never registered here.
+            lines = self.replay(home, """D 1 71 4 999:1 cat
+D 2 72 4 999:1 git
+P 1 0 70
+P 2 0 42
+P 1 1 41
+P 2 1 41
+P 1 2 40
+E 2 -13 0
+E 1 -13 0
+D 3 43 4 999:1 cat
+P 3 0 41
+P 3 1 40
+E 3 -13 0
+D 4 40 4 999:1 bun
+E 4 -13 0
+D 5 44 4 999:1 cat
+P 5 0 41
+E 5 -13 0
+D 6 73 2 999:1 zsh
+P 6 0 42
+N 6 coredump_filter
+N 6 73
+N 6 proc
+E 6 -13 3
+D 7 74 4 999:1 cat
+P 7 1 41
+E 7 -13 0
+D 8 75 4 999:1 cat
+P 8 0 41
+E 8 0 0
+""")
+            self.assertEqual([s.partition("  (")[2] for s in lines], [
+                "in /review, session second)", "in /work, client PID 40, session first)",
+                "in /child, client PID 40, session child)", "in /, client PID 40)",
+                "in /work, client PID 44, session first)", "in /review, session second)",
+                "unregistered sandbox PID 74)",
             ])
 
     def test_only_claudes_repeated_writes_to_its_own_zero_filter_are_quiet(self):
@@ -150,16 +200,18 @@ E 11
             sessions.mkdir(parents=True)
             (sessions / "commands").write_text(
                 "41\tclaude\tprotected\t/work\tcore=0\n42\tclaude\tother\t/work\n43\tcodex\tthird\t/work\n"
+                "45\tclaude\tpid-45\t/\tcore=0\n"
             )
             report = ""
             for n, (pid, target, program) in enumerate([
                 (41, 41, "zsh"), (41, 41, "claude"), (41, 99, "zsh"), (41, 41, "other"),
-                (42, 42, "zsh"), (43, 43, "zsh"), (44, 44, "zsh"),
+                (42, 42, "zsh"), (43, 43, "zsh"), (44, 44, "zsh"), (45, 45, "claude"),
             ]):
                 report += f"D {n} {pid} 2 999:1 {program}\nN {n} coredump_filter\nN {n} {target}\nN {n} proc\nE {n} -13 3\n"
             lines = self.replay(home, report)
-            self.assertEqual([line.split("session ")[-1] for line in lines],
-                             ["protected)", "protected)", "other)", "third)", "-)"])
+            self.assertEqual([line.split("session ")[-1] for line in lines[:-1]],
+                             ["protected)", "protected)", "other)", "third)"])
+            self.assertTrue(lines[-1].endswith("(unregistered sandbox PID 44)"))
             self.assertIn("/proc/99/coredump_filter", lines[0])
             self.assertIn("other", lines[1])
 
