@@ -19,7 +19,8 @@ const TASK = {
   id: ID,
   title: "Pager",
   prompt: `Alert {{body.groupLabels.alertname}} for {{body.groupLabels.where}}: {{body.commonAnnotations.summary}}
-Follow the section "When an alert starts you" of engineering/docs/pager.md.`,
+Before anything else, run \`dotfiles-pager thread <alert> <where>\` with these two names. The message to the owner waits for it.
+Then follow the section "When an alert starts you" of engineering/docs/pager.md.`,
   schedule: { type: "webhook" },
   threadId: null,
   threadMode: "new_thread",

@@ -3,6 +3,7 @@
 
     dotfiles-pager report ALERT WHERE SUMMARY [--level LEVEL] [--minutes N]   tell about a problem, again while it lasts
     dotfiles-pager resolve ALERT WHERE                                        it is over
+    dotfiles-pager thread ALERT WHERE   give the message the button to this thread of T3: the first step of an agent
     dotfiles-pager hook EVENT      what the hooks of pitchfork call: ready, retry, exit or stop
     dotfiles-pager test            send a message to Telegram, past the daemon
     dotfiles-pager serve, reload   the daemon, and its restart after a deployment
@@ -20,6 +21,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -33,7 +35,12 @@ LATEST = STATE / "latest"  # when the newest event of each daemon that the pager
 T3_TASK = HOME / ".config/pager/t3-task.mjs"
 T3 = ("127.0.0.1", 3773)
 ADDRESS = "127.0.0.1:9093"  # also the ready_port in mise/config.devcontainer.toml
+T3_APP = "https://app.t3.codes"  # its links open the app of T3 on a phone
 TELEGRAM = "https://api.telegram.org"
+# A template of Alertmanager. Each method takes its own fields of the payload in alertmanager.yml and ignores the other's.
+METHOD = '{{ if eq .Status "firing" }}sendAnimation{{ else }}sendMessage{{ end }}'
+TELEGRAM_FILE = 10  # the url_file in alertmanager.yml
+CAPTION = 700  # characters of a summary. Telegram refuses a caption over 1024
 TOKEN, CHAT = "TELEGRAM_KVOKKA_ALERTS_BOT_TOKEN", "TELEGRAM_KVOKKA_ALERTS_CHAT_ID"
 FNOX = ("fnox", "-c", str(HOME / ".config/fnox/config.toml"), "-P", "agent", "--no-daemon", "--non-interactive", "exec",
         "--only", TOKEN, "--only", CHAT, "--")
@@ -50,8 +57,9 @@ def log(severity, event, **fields):
     print(f"severity={severity} event={event}", *(f"{k}={str(v)!r}" for k, v in fields.items()), file=sys.stderr, flush=True)
 
 
-def post(url, body, timeout=15):
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+def call(url, body=None, timeout=15):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data, {"Content-Type": "application/json"})
     # Past the proxy of an agent session or a shell: it may be what broke.
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=timeout) as reply:
         return json.load(reply) if reply.headers.get_content_type() == "application/json" else None
@@ -61,14 +69,35 @@ def alert(name, where, summary="", level="critical", minutes=60):
     """`minutes` is how long it stays without another report. 0 ends it."""
     ends = datetime.now(timezone.utc) + timedelta(minutes=minutes)
     return {"labels": {"alertname": name, "where": where, "level": level, "host": socket.gethostname()},
-            "annotations": {"summary": summary}, "endsAt": ends.isoformat()}
+            "annotations": {"summary": summary[:CAPTION]}, "endsAt": ends.isoformat()}
+
+
+def tell(alerts):
+    """Alertmanager keeps only what the newest report says. The thread of the agent and the last summary have to stay."""
+    known = call(f"http://{ADDRESS}/api/v2/alerts")
+    for each in alerts:
+        said = {key: value for key, value in each["annotations"].items() if value}
+        each["annotations"] = next((old["annotations"] for old in known if old["labels"] == each["labels"]), {}) | said
+    call(f"http://{ADDRESS}/api/v2/alerts", alerts)
+
+
+def add_thread(name, where):
+    """The agent that an alert started puts its thread into the message, which waits for it (alertmanager.yml)."""
+    environment = call("http://{}:{}/.well-known/t3/environment".format(*T3))["environmentId"]
+    path = "/".join(urllib.parse.quote(part, safe="") for part in (environment, os.environ["T3CODE_THREAD_ID"]))
+    found = [{"labels": each["labels"], "annotations": {"thread": f"{T3_APP}/threads/{path}"}, "endsAt": each["endsAt"]}
+             for each in call(f"http://{ADDRESS}/api/v2/alerts")
+             if (each["labels"]["alertname"], each["labels"]["where"]) == (name, where)]
+    if not found:
+        sys.exit(f"dotfiles-pager: no alert {name} for {where} is going on")
+    tell(found)
 
 
 def deliver(*alerts, resolved=False, newest=lambda send: send()):
     until = time.monotonic() + PATIENCE
     while True:
         try:
-            newest(lambda: post(f"http://{ADDRESS}/api/v2/alerts", alerts))
+            newest(lambda: tell(alerts))
             return
         except urllib.error.HTTPError as error:
             sys.exit(f"dotfiles-pager: the daemon refused the alert: {error.read().decode(errors='replace')[:500]}")
@@ -109,13 +138,13 @@ def send():
     try:
         if not re.fullmatch(r"-?\d+", chat):
             # Whoever finds the bot can write to it, so the owner has to choose.
-            chats = {m["chat"]["id"]: m["chat"] for update in post(f"{TELEGRAM}/bot{token}/getUpdates", {})["result"]
+            chats = {m["chat"]["id"]: m["chat"] for update in call(f"{TELEGRAM}/bot{token}/getUpdates", {})["result"]
                      if (m := update.get("message"))}
             print(f"{CHAT} is missing. Chats that wrote to the bot in the last day:", file=sys.stderr)
             for number, who in chats.items():
                 print(f"  {number}  {who.get('username') or who.get('title') or who.get('first_name')}", file=sys.stderr)
             sys.exit("Without yours, write /start to the bot and repeat. Then see engineering/docs/pager.md of the dotfiles.")
-        post(f"{TELEGRAM}/bot{token}/sendMessage", {"chat_id": int(chat), "text": sys.stdin.read()[:4000]})
+        call(f"{TELEGRAM}/bot{token}/sendMessage", {"chat_id": int(chat), "text": sys.stdin.read()[:4000]})
     except urllib.error.HTTPError as error:
         sys.exit(f"dotfiles-pager: Telegram answered {error.code}: {error.read().decode(errors='replace')[:300]}")
     except OSError as error:
@@ -217,20 +246,18 @@ def task(event):
 
 
 def serve():
-    def hand_over(number, name, pattern):
-        value = os.environ.pop(name, "")
-        if not re.fullmatch(pattern, value):
-            # The other receiver still works.
-            log("error", "receiver-off", missing=name, remedy="engineering/docs/pager.md")
-        file = os.memfd_create(name, 0)
-        os.write(file, value.encode())
-        if file != number:  # the system may have given this very number
-            os.dup2(file, number)  # replaces whatever this process inherited there
-            os.close(file)
-
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
-    hand_over(10, TOKEN, r"\d+:[\w-]+")
-    hand_over(11, CHAT, r"-?\d+")
+    token, chat = (os.environ.pop(name, "") for name in (TOKEN, CHAT))
+    url = ""
+    if re.fullmatch(r"\d+:[\w-]+", token) and re.fullmatch(r"-?\d+", chat):
+        url = f"{TELEGRAM}/bot{token}/{METHOD}?chat_id={chat}"
+    else:  # the agents still start
+        log("error", "receiver-off", missing=f"{TOKEN} or {CHAT}", remedy="engineering/docs/pager.md")
+    file = os.memfd_create("telegram", 0)
+    os.write(file, url.encode())
+    if file != TELEGRAM_FILE:  # the system may have given this very number
+        os.dup2(file, TELEGRAM_FILE)  # replaces whatever this process inherited there
+        os.close(file)
     os.chdir(HOME)  # the url_file of alertmanager.yml starts here
     os.execvp("alertmanager", ["alertmanager", f"--config.file={CONFIG}", f"--storage.path={STATE / 'alertmanager'}",
                                f"--web.listen-address={ADDRESS}", "--cluster.listen-address=", "--log.level=warn"])
@@ -250,11 +277,12 @@ def reload_daemon():
 def main():
     parser = argparse.ArgumentParser(description="Tell the owner and an agent that something broke.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("report", "resolve"):
+    for name in ("report", "resolve", "thread"):
         command = commands.add_parser(name)
         command.add_argument("alert")
         command.add_argument("where")
-        command.add_argument("--level", choices=LEVELS, default="critical")
+        if name != "thread":
+            command.add_argument("--level", choices=LEVELS, default="critical")
         if name == "report":
             command.add_argument("summary")
             command.add_argument("--minutes", type=int, default=60, help="how long it stays without another report")
@@ -268,6 +296,8 @@ def main():
         deliver(alert(args.alert, args.where, args.summary, args.level, args.minutes))
     elif args.command == "resolve":
         deliver(alert(args.alert, args.where, level=args.level, minutes=0), resolved=True)
+    elif args.command == "thread":
+        add_thread(args.alert, args.where)
     elif args.command == "hook":
         (task if args.task else hook)(args.event)
     elif args.command == "test":
