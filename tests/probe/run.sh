@@ -21,21 +21,14 @@ profile["syscalls"].insert(0, {"names": ["mount", "unshare"], "action": "SCMP_AC
 (work / "narrow.json").write_text(json.dumps(profile))
 PY
 
-status=1
-for seccomp in "$work/narrow.json" unconfined; do
-  echo "== seccomp: ${seccomp##*/}"
-  options=(--rm --init -i --cap-add BPF --cap-add PERFMON --security-opt "seccomp=$seccomp" --security-opt apparmor=unconfined
-    -v /home/ubuntu -v /sys/kernel/tracing:/sys/kernel/tracing:ro)
-  if [[ ${WRITABLE_CGROUPS:-1} == 1 ]]; then options+=(--security-opt writable-cgroups=true); fi
-  if timeout 600 sudo "$docker" run "${options[@]}" ubuntu:26.04 bash -c '
-    tar -xC /tmp
-    export DEBIAN_FRONTEND=noninteractive
-    { apt-get update -q && apt-get install -yq --no-install-recommends bpftrace python3 openssh-client git procps sudo; } \
-      > /tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; exit 1; }
-    echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu
-    exec python3 -B /tmp/inside.py' < <(tar -cC "$here" inside.py sandbox.py); then
-    status=0
-    break
-  fi
-done
-exit "$status"
+options=(--rm --init -i --cap-add BPF --cap-add PERFMON --security-opt "seccomp=$work/narrow.json"
+  --security-opt apparmor=unconfined --security-opt writable-cgroups=true
+  -v /home/ubuntu -v /sys/kernel/tracing:/sys/kernel/tracing:ro)
+timeout 600 sudo "$docker" run "${options[@]}" ubuntu:26.04 bash -c '
+  tar -xC /tmp
+  export DEBIAN_FRONTEND=noninteractive
+  { apt-get update -q && apt-get install -yq --no-install-recommends bpftrace python3 openssh-client git procps sudo; } \
+    > /tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; exit 1; }
+  echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu
+  uname -r
+  exec python3 -B /tmp/inside.py' < <(tar -cC "$here" inside.py sandbox.py)

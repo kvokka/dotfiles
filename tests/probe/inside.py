@@ -74,7 +74,7 @@ macro who(kind, ino, mask) {
   }
   printf("E %d\n", tid);
 }
-fexit:vmlinux:inode_permission /retval == -13 && (args.inode->i_mode & 0777) == 0 && (HIDDEN_TEST)/ {
+fexit:vmlinux:generic_permission /retval == -13 && (args.inode->i_mode & 0777) == 0 && (HIDDEN_TEST)/ {
   who("hidden", args.inode->i_ino, args.mask);
 }
 fexit:vmlinux:mnt_want_write /retval == -30 && (WRITE_TEST_M)/ { who("write", args.m->mnt_root->d_inode->i_ino, 2); }
