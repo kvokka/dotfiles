@@ -211,26 +211,7 @@ exec "$CLAUDE_CODE_SHELL_PREFIX" "$(cat command)"
 
 
 class Tools(AgentProxy):
-    def test_agents_share_packages_but_keep_separate_installs(self):
-        protected = (".cargo/bin", ".rustup", "go/bin", ".bun/bin", ".local/share/uv")
-        for directory in protected:
-            (self.home / directory).mkdir(parents=True, exist_ok=True)
-        script = f"""
-            for dir in "$CARGO_HOME/registry" "$CARGO_HOME/git"; do touch "$dir/package"; done
-            for dir in "$CARGO_HOME/bin" "$RUSTUP_HOME" "$UV_PYTHON_INSTALL_DIR"; do mkdir -p "$dir"; touch "$dir/installed"; done
-            test "$CARGO_INSTALL_ROOT" = "$HOME/.cargo"
-            for dir in {' '.join(protected)}; do
-                if touch "$HOME/$dir/changed" 2>/dev/null; then exit 1; fi
-            done
-            """
-        for coder in ("", "coder"):
-            self.launch(self.local / "agent-env", "session", "sh", "-ec", script, AGENT_SANDBOX=coder)
-        for directory in (".cargo/registry", ".cargo/git"):
-            self.assertTrue((self.home / directory / "package").is_file(), directory)
-        for lock in (".package-cache", ".package-cache-mutate"):
-            self.assertTrue((self.home / ".cargo/agent" / lock).samefile(self.home / ".cargo" / lock))
-
-    def test_mise_installs_only_missing_tools_in_the_agent_cache(self):
+    def test_sessions_and_the_owner_share_the_tools_of_mise(self):
         shared = self.home / ".local/share/mise/installs"
         shutil.rmtree(self.home / ".config/mise")
         settings = {"MISE_OFFLINE": "1", "MISE_CEILING_PATHS": str(self.home), "MISE_TRUSTED_CONFIG_PATHS": str(self.project)}
@@ -247,4 +228,6 @@ class Tools(AgentProxy):
         result = self.launch(self.local / "agent-env", "session", "sh", "-ec", f"export {exports}; mise install && mise which sample && mise which extra")
         sample, extra = result.splitlines()
         self.assertTrue(Path(sample).is_relative_to(shared))
-        self.assertTrue(Path(extra).is_relative_to(self.home / ".cache"))
+        self.assertTrue(Path(extra).is_relative_to(shared))
+        owner = run_isolated(["mise", "which", "extra"], cwd=self.project, env=self.env | settings, timeout=6)
+        self.assertEqual(owner.stdout.strip(), extra, owner.stderr)

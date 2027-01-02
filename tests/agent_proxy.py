@@ -81,7 +81,7 @@ class AgentProxy(unittest.TestCase):
         self.home = Path(tmp.name)
         self.project = self.home / "proj/work/o/sample"
         self.project.mkdir(parents=True)
-        self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"]}
+        self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"], "MY_CLI_LLM_PROXY_HOST": "https://example.invalid"}
         self.local = self.home / LOCAL
         self.config = self.home / ".config/fnox/config.toml"
         self.key = self.home / ".secrets/ssh/kvokka-agent"

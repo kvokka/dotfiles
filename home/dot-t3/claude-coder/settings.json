@@ -9,9 +9,7 @@
   "permissions": {
     "deny": [
       "NotebookEdit",
-      "Workflow",
-      "Read(~/.cargo/credentials*)",
-      "Edit(~/.cargo/credentials*)"
+      "Workflow"
     ],
     "defaultMode": "auto"
   },

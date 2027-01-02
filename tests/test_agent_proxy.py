@@ -12,7 +12,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from agent_proxy import AgentProxy, HOST, LOCAL
+from agent_proxy import AgentProxy, HOST
 from dotfiles import REPOSITORY
 
 
@@ -83,11 +83,9 @@ except OSError:
 else:
     sys.exit("native write permitted")
 assert os.environ["OTHER"].startswith("fnox_proxy_")
-assert os.environ["MISE_DATA_DIR"] == str(home / ".cache/agent-mise")
+assert not {"MISE_DATA_DIR", "CARGO_HOME", "RUSTUP_HOME", "UV_TOOL_DIR"} & os.environ.keys()
 assert os.environ["AGENT_CONTEXT"] == "session"
 (home / ".local/state/disk-guard/killed/probe").unlink()
-(Path(os.environ["CARGO_HOME"]) / ".global-cache").touch()
-Path(os.environ["UV_TOOL_DIR"]).mkdir(exist_ok=True)
 if "--settings" in sys.argv:
     os.environ.update(json.loads(Path(sys.argv[-1]).read_text())["env"])
     assert any(arg == "--mcp-config="+str(home/".config/docker-compose/local-dev/fnox-mcp.json") for arg in sys.argv)
@@ -101,7 +99,7 @@ key = home / ".secrets/ssh/kvokka-agent"
 result = subprocess.run(["fnox", "get", "OTHER"], cwd=home, env=dict(os.environ, FNOX_AGE_KEY_FILE=str(key)),
                         capture_output=True, timeout=3)
 assert result.stdout.strip() in (b"", os.environ["OTHER"].encode())
-script = 'echo shell >> ~/proj/share/out/result && echo "$OTHER:$FNOX_AGE_KEY_FILE:$CARGO_HOME:$SAMPLE"'
+script = 'echo shell >> ~/proj/share/out/result && echo "$OTHER:$FNOX_AGE_KEY_FILE:$SAMPLE"'
 read_card = 'cat < ~/.t3/userdata/secrets/files/probe > /dev/null'
 if os.environ.get("AGENT_SANDBOX"):
     read_card = '! ' + read_card
@@ -132,10 +130,9 @@ subprocess.run(["sh", "-c", 'cat "$HOME/.secrets/ssh/kvokka-agent" 2>/dev/null &
                 result = self.launch(*args, **env).splitlines()
                 self.assertEqual((share / "out/result").read_text(), "nativeshell\n")
                 self.assertFalse((share / "private").exists())
-                mask, key, cargo, sample = result[0].split(":")
+                mask, key, sample = result[0].split(":")
                 self.assertTrue(mask.startswith("fnox_proxy_"))
                 self.assertFalse(key)
-                self.assertEqual(cargo, str(self.home / ".cargo/agent"))
                 if name.startswith("codex"):
                     self.assertEqual(sample, "configured")
                 else:
@@ -184,9 +181,6 @@ echo "$SSL_CERT_FILE"
         self.assertTrue(Path(command).is_file())
 
     def test_only_t3_contacts_cliproxy_management_directly(self):
-        config = self.home / ".config/mise/config.local.toml"
-        config.write_text(f'[vars]\nproxy_host = "https://{HOST}"\n')
-        self.dot.deploy(LOCAL)
         self.config.write_text(self.config.read_text() + 'paths = ["/v1/**"]\n')
         launcher = self.local / "agent-env"
         probe = self.home / ".local/bin/probe"
@@ -201,7 +195,7 @@ cat "$SSL_CERT_FILE" "$HOME/origin.pem" > ca.pem
 test -z "$MY_CLI_LLM_PROXY_API_KEY"
 probe
 "$1" session sh -ec 'test -n "$MY_CLI_LLM_PROXY_API_KEY"; probe; "$CLAUDE_CODE_SHELL_PREFIX" probe'
-""", "test", launcher, AGENT_SANDBOX="coder")
+""", "test", launcher, AGENT_SANDBOX="coder", MY_CLI_LLM_PROXY_HOST=f"https://{HOST}")
         self.assertEqual(output.splitlines(), ["200", "403", "403"])
         self.assertEqual(self.seen, [""])
 

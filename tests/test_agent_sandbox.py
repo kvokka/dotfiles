@@ -50,6 +50,15 @@ class AgentSandbox(unittest.TestCase):
                          "echo x > ~/file && ls ~ > /dev/null && echo written")
         self.assertEqual((result.returncode, result.stdout), (0, "read\nwritten\n"), result.stderr)
 
+    def test_sessions_install_into_the_tools_of_the_owner(self):
+        self.write(".cargo/credentials.toml")
+        folders = (".cargo/bin", ".rustup", ".bun/bin", "go/bin", ".local/share/mise/installs", ".local/share/uv")
+        for folder in folders:
+            self.write(f"{folder}/tool", "old\n")
+        for coder in (False, True):
+            result = self.sh("".join(f"echo new > ~/{folder}/tool && " for folder in folders) + "echo written", coder=coder)
+            self.assertEqual(result.stdout, "written\n", result.stderr)
+
     def test_keys_and_logins_are_closed_to_every_profile(self):
         files = [self.write(path) for path in (".secrets/ssh/key", ".ssh/id", ".config/gcloud/token", ".cargo/credentials.toml")]
         for coder in (False, True):

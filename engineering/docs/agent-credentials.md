@@ -121,7 +121,7 @@ The daemon `agent-fnox` runs `fnox proxy run --reload` with the installed config
 `mcp-proxy` with the relay `fnox mcp` under it. Both use fnox 1.59.0. **Never run a standalone fnox MCP server for the agents.** It
 could return real values.
 
-[`agent-env`](../../linux/dot-config/docker-compose/local-dev/agent-env.tera) saves the environment of the proxy in
+[`agent-env`](../../linux/dot-config/docker-compose/local-dev/agent-env) saves the environment of the proxy in
 `~/.local/state/agent-fnox`. Each client loads it at launch and drops all but a fixed list of its parent's variables. The
 file contains the proxy's password, so keep it and the proxy address out of logs.
 

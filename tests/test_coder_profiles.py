@@ -284,7 +284,8 @@ enabled = false
         instances = json.loads(self.dotfiles.deploy(".t3/userdata/settings.json"))["providerInstances"]
         daemons = tomllib.loads((REPOSITORY / "home/dot-config/mise/config.devcontainer.toml").read_text())["daemons"]
         script = "linux/dot-config/docker-compose/local-dev/t3-server"
-        self.assertEqual(daemons["t3"]["run"], f"exec {{{{ env.HOME }}}}/{script.replace('linux/dot-', '.')}")
+        self.assertEqual(daemons["t3"]["run"], "exec env MY_CLI_LLM_PROXY_HOST={{ vars.proxy_host }} {{ env.HOME }}/"
+                         + script.replace("linux/dot-", "."))
         launch = (REPOSITORY / script).read_text().replace("\\\n  ", "").splitlines()
         self.assertEqual(daemons["t3"]["depends"], ["agent-fnox"])
         daemon = daemons["agent-fnox"]
@@ -305,9 +306,7 @@ enabled = false
 
         args = shlex.split(instances["claude-coder"]["config"]["launchArgs"])
         claude = json.loads(self.dotfiles.deploy(args[args.index("--settings") + 1].removeprefix("~/")))
-        # The sandbox hides the file only if it exists when the session starts.
-        for tool in ("Read", "Edit"):
-            self.assertIn(f"{tool}(~/.cargo/credentials*)", claude["permissions"]["deny"])
+        self.assertIn("Workflow", claude["permissions"]["deny"])
 
         instance = instances["codex-coder"]
         env = {entry["name"]: entry["value"] for entry in instance["environment"]}

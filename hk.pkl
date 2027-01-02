@@ -38,7 +38,7 @@ local suites = new Mapping {
     "tests/sandbox.py"
   )
   ["test_pitchfork_logs"] = List(
-    "linux/dot-config/docker-compose/local-dev/{agent-env.tera,agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
+    "linux/dot-config/docker-compose/local-dev/{agent-env,agent-sandbox,sandbox.toml}", "tests/dotfiles.py",
     "tests/sandbox.py"
   )
   // The check of the encrypted secrets refuses what it should.

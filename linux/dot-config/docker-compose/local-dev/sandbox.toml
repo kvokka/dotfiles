@@ -28,7 +28,7 @@ read_only = [
   ".bashrc", ".profile", ".zprofile", ".zshenv", ".zshrc", ".gitconfig",
   ".config/docker-compose", ".config/fnox", ".config/git", ".config/hk", ".config/mise", ".config/oh-my-posh",
   ".config/oh-my-zsh", ".config/pitchfork", ".config/t3-workflows", ".config/zshrc.d",
-  ".local/bin", ".local/share/mise", ".local/share/uv", ".bun/bin", ".cargo/bin", ".rustup", "go/bin", ".oh-my-zsh",
+  ".local/bin", ".oh-my-zsh",
   ".t3/claude-coder", ".t3/identity.mjs", ".t3/runtime", ".t3/tools", ".t3/workflows", ".t3/zsh",
   # A supervisor started in a session would run every daemon a second time.
   ".local/state/pitchfork",

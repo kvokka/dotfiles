@@ -120,7 +120,7 @@ deployment.
 | `gcloud` | Fails, its folder contains tokens | |
 | `terraform`, `tofu` | Can't reach Google Cloud | Set `GOOGLE_OAUTH_ACCESS_TOKEN` for them |
 | `firebase` | Fails with the user's `~/.config/configstore` | Give the test its own `HOME` or `XDG_CONFIG_HOME` |
-| Publishing a crate | No registry token | Run that step outside the sandbox |
+| `cargo publish` | No registry token | Run that step outside the sandbox |
 | `mise use -g`, a change of an installed setting | Fails | Change the dotfiles |
 | `git config` in a worktree of `~/.dotfiles` | Fails | |
 | `git push -u`, `git branch -d` there | Works, but prints `could not write config` | |
@@ -132,12 +132,15 @@ The login of a client in `~/.claude` or `~/.codex` stays open to its commands, b
 
 ## Tools and caches
 
-- **Project tools:** pin them in the project's `mise.toml` and run `mise install`. In a session, mise installs into
-  `~/.cache/agent-mise` and reads the owner's versions in `~/.local/share/mise/installs`.
-- **Caches:** all commands share those of npm, Bun, pnpm, Go, uv, and Cargo. The
-  [disk guard](disk-guard.md#package-caches) prunes them except those of Go and Cargo.
-- **Cargo:** agents use `~/.cargo/agent` as `CARGO_HOME`. Its `registry`, `git`, and locks link to the owner's. Rust
-  toolchains and the Python versions of uv can download again.
+**Decision (owner, 2027-01-02):** agents share the tools, caches and browsers of the owner. **Why:** the sandbox guards
+against accidents, not attacks, and a second set only fills the disk. **Reopen when:** untrusted code enters the container.
+
+- **Project tools:** pin them in the project's `mise.toml` and run `mise install`. Other projects and the owner then reuse
+  the version.
+- **An upgrade or removal reaches everyone.** `mise upgrade` of T3 also [restarts its server](t3-server.md#update-or-restart).
+- **Cargo:** `~/.cargo` is open except for `credentials.toml`. Builds and searches work, and `cargo publish` fails.
+- **Programs in `~/.local/bin`** belong to the dotfiles, so `uv tool install` fails. Use `mise use pipx:<tool>` in the project.
+- The [disk guard](disk-guard.md#package-caches) prunes the caches except those of Go and Cargo.
 
 ### Rust builds
 
@@ -162,12 +165,6 @@ they take too much disk ([settings](../../linux/dot-config/mbx/config.toml)).
 - **Decision (owner, 2026-12-23):** HTTPS remotes for Git, and closed SSH keys. **Why:** no command can read a key. On
   Linux, Git rewrites GitHub's SSH remotes to HTTPS and `gh` gives the token. **Reopen when:** a repository accepts SSH
   alone.
-- **Decision (owner, 2026-12-24):** agents and builds outside the sandbox share the dependency caches and compiled Rust
-  output, although an agent can change both. **Why:** the container isolates already. Inside it, autonomy and stable builds
-  matter more than hostile code. **Reopen when:** untrusted code enters the container, or cache changes make builds disturb
-  one another.
-- **Decision (owner, 2026-12-24):** agents have their own mise installations and read the owner's. **Why:** they can't
-  overwrite tools that run outside the sandbox.
 - **Decision (owner, 2026-12-24):** tools of a project belong in its `mise.toml`. **Why:** an agent doesn't need a
   global installation or help from the owner. **Reopen when:** a project needs a tool mise can't install.
 - **Decision (owner, 2026-12-26):** mbx instead of a disk scanner that ran as root. **Why:** mbx also makes the builds

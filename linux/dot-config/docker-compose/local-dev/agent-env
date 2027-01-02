@@ -18,41 +18,11 @@ HOST_PORT_PREFIX HYPERFRAMES_BROWSER_PATH CODEX_HOME AGENT_SANDBOX
 T3CODE_THREAD_ID T3CODE_PROJECT_ID T3CODE_SERVER_BROWSER_SANDBOX
 MY_CLI_LLM_PROXY_HOST MY_CLI_LLM_PROXY_URL AICOMMIT_CONFIG_PATH
 """.split()
-# The owner's tools run outside the sandbox too, so they are read-only in it. Agents install theirs into folders of their own.
+# The sandbox keeps the state of pitchfork read-only. The CLI reads the logs of the daemons and finds no supervisor to control.
 SESSION = {
-    "MISE_DATA_DIR": f"{HOME}/.cache/agent-mise",
-    "MISE_SHARED_INSTALL_DIRS": f"{HOME}/.local/share/mise/installs",
-    # The first cargo: build needs both homes before mise activates the new Rust toolchain.
-    "CARGO_HOME": f"{HOME}/.cargo/agent",
-    "RUSTUP_HOME": f"{HOME}/.cache/agent-rustup",
-    # Only the owner's Cargo cleans shared sources by age. Each home tracks its own use.
-    "CARGO_CACHE_AUTO_CLEAN_FREQUENCY": "never",
-    # Keep bare cargo install at the read-only global destination. mise supplies --root per tool.
-    "CARGO_INSTALL_ROOT": f"{HOME}/.cargo",
-    "UV_PYTHON_INSTALL_DIR": f"{HOME}/.cache/agent-python",
-    "UV_TOOL_DIR": f"{HOME}/.cache/uv-tools",
-    "AGENT_BROWSER_SOCKET_DIR": "/tmp/agent-browser",
-    # With it tofu and terraform do not read ~/.terraform.d, where their logins lie.
-    "TF_CLI_CONFIG_FILE": f"{HOME}/.terraformrc",
-    # The CLI reads the logs of the daemons and finds no supervisor to control.
     "PITCHFORK_STATE_DIR": f"{HOME}/.local/state/pitchfork/diagnostics",
     "PITCHFORK_LOGS_DIR": f"{HOME}/.local/state/pitchfork/logs",
 }
-
-
-def prepare():
-    """The agents' CARGO_HOME takes the packages of the owner's and keeps the rest to itself."""
-    agent = Path(SESSION["CARGO_HOME"])
-    agent.mkdir(parents=True, exist_ok=True)
-    for shared in ("registry", "git"):
-        (agent.parent / shared).mkdir(exist_ok=True)
-    for lock in (".package-cache", ".package-cache-mutate"):
-        (agent.parent / lock).touch()
-    for shared in ("registry", "git", ".package-cache", ".package-cache-mutate"):
-        try:
-            (agent / shared).symlink_to(f"../{shared}")
-        except FileExistsError:
-            pass  # from an earlier session, or one that starts at the same moment
 
 
 def launch(mode, *args):
@@ -85,7 +55,6 @@ def launch(mode, *args):
                DO_NOT_TRACK="1", SHELL="/usr/bin/zsh",
                CODEX_CA_CERTIFICATE=env["SSL_CERT_FILE"])
     if mode == "session":
-        prepare()
         env.update(SESSION)
         args = (str(LOCAL / "agent-sandbox"), *args)
         if not env.get("AGENT_SANDBOX"):
@@ -98,9 +67,9 @@ def launch(mode, *args):
     elif mode == "server":
         # T3 uses its own CLIProxy keys. Keep GitHub on fnox and restore
         # the original proxy routes at every client and terminal launch.
-        host = urlsplit({{ vars.proxy_host | json_encode }}).hostname
+        host = urlsplit(os.environ.get("MY_CLI_LLM_PROXY_HOST", "")).hostname
         if not host:
-            sys.exit("agent-env: proxy_host must include the CLIProxy hostname")
+            sys.exit("agent-env: MY_CLI_LLM_PROXY_HOST must hold the address of CLIProxy")
         for key in ("NO_PROXY", "no_proxy"):
             env[key] = ",".join(filter(None, (env.get(key), host)))
         env.pop("MY_CLI_LLM_PROXY_API_KEY", None)
