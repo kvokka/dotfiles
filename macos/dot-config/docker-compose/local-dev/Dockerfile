@@ -31,7 +31,6 @@ RUN apt-get update \
 # The base image's ubuntu user owns the directories Docker copies into a fresh home volume.
 USER 1000
 WORKDIR /home/ubuntu/proj/work
-RUN mkdir -p /home/ubuntu/.local/share/mise/installs
 
 COPY entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
