@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Docker's own profile plus the calls that bubblewrap needs.
 curl -fsSL --retry 3 --max-time 60 -o "$work/default.json" \
-  https://raw.githubusercontent.com/moby/profiles/main/seccomp/default.json
+  https://raw.githubusercontent.com/moby/profiles/seccomp/v0.3.0/seccomp/default.json
 python3 -I - "$work" <<'PY'
 import json, sys
 from pathlib import Path

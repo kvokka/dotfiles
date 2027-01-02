@@ -2,7 +2,7 @@
 name: probe
 on:
   push:
-    branches: [t3/rethink-agent-sandbox-tools]
+    tags: [probe-sandbox]
 permissions:
   contents: read
 jobs:
